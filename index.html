@@ -1,0 +1,2173 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Personal Study Hub — Không Gian Học Tập Riêng Tư</title>
+<link id="dynamic-favicon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23111111'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>📚</text></svg>" />
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f7f7f8;
+    --surface-2: #efefef;
+    --text: #111111;
+    --muted: #666666;
+    --border: #e2e2e5;
+    --accent: #111111;
+    --accent-contrast: #ffffff;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --ok: #15803d;
+    --ok-bg: #f0fdf4;
+    --shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+  }
+
+  [data-theme="dark"] {
+    --bg: #0c0c0d;
+    --surface: #161618;
+    --surface-2: #222226;
+    --text: #f5f5f6;
+    --muted: #a1a1aa;
+    --border: #2a2a2f;
+    --accent-contrast: #ffffff;
+    --danger: #f87171;
+    --danger-bg: #2a1416;
+    --ok: #4ade80;
+    --ok-bg: #11261a;
+    --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    min-height: 100dvh;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--text);
+  }
+
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-weight: 600;
+    transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+  }
+
+  button:active {
+    transform: scale(0.98);
+  }
+
+  button.primary {
+    background: var(--accent);
+    color: var(--accent-contrast);
+    border-color: var(--accent);
+  }
+
+  button.danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-color: transparent;
+  }
+
+  button.ghost {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  button.small {
+    padding: 6px 10px;
+    font-size: 13px;
+    border-radius: 10px;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    outline: none;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+
+  textarea {
+    min-height: 76px;
+    resize: vertical;
+  }
+
+  .app-shell {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+
+  @media (max-width: 480px) {
+    .app-shell {
+      border: none;
+    }
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: var(--accent-contrast);
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .brand-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .brand-title {
+    font-weight: 700;
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .content {
+    flex: 1;
+    padding: 14px 16px 90px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .muted {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .stat-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .stat-lbl {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .badge.owner {
+    background: var(--accent);
+    color: var(--accent-contrast);
+    border-color: var(--accent);
+  }
+
+  .avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 16px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .avatar.lg {
+    width: 68px;
+    height: 68px;
+    font-size: 24px;
+  }
+
+  .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .drum-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .drum-icon {
+    font-size: 26px;
+    display: inline-block;
+    animation: drumBeat 1.1s infinite ease-in-out;
+  }
+
+  @keyframes drumBeat {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    25% { transform: scale(1.14) rotate(-8deg); }
+    50% { transform: scale(0.96) rotate(6deg); }
+    75% { transform: scale(1.1) rotate(-4deg); }
+  }
+
+  .alert-box {
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+
+  .alert-box.danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid rgba(185, 28, 28, 0.25);
+  }
+
+  .alert-box.ok {
+    background: var(--ok-bg);
+    color: var(--ok);
+    border: 1px solid rgba(21, 128, 61, 0.25);
+  }
+
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    z-index: 25;
+  }
+
+  .nav-btn {
+    border: none;
+    background: transparent;
+    border-radius: 0;
+    padding: 8px 4px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .nav-btn.active {
+    color: var(--accent);
+  }
+
+  .nav-ico {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 440px;
+    max-height: 88dvh;
+    overflow-y: auto;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .lock-screen {
+    position: fixed;
+    inset: 0;
+    background: #09090b;
+    color: #ffffff;
+    z-index: 60;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+  }
+
+  .lock-screen.open {
+    display: flex;
+  }
+
+  .chart-bars {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    align-items: end;
+    height: 120px;
+    padding-top: 12px;
+  }
+
+  .bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .bar-fill {
+    width: 100%;
+    max-width: 28px;
+    border-radius: 8px 8px 4px 4px;
+    background: var(--accent);
+    min-height: 4px;
+    transition: height 0.25s ease;
+  }
+
+  .bar-lbl {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .pill-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-size: 13px;
+  }
+
+  .chip.selected {
+    background: var(--accent);
+    color: var(--accent-contrast);
+    border-color: var(--accent);
+  }
+
+  .list-item {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .list-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .qr-box {
+    background: #ffffff;
+    color: #111111;
+    border: 1px solid #d4d4d8;
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .field-label {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .toast {
+    position: fixed;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent);
+    color: var(--accent-contrast);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 70;
+    display: none;
+    box-shadow: var(--shadow);
+    max-width: 90%;
+    text-align: center;
+  }
+
+  .toast.show {
+    display: block;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell" id="app">
+  <header class="topbar">
+    <div class="brand-box">
+      <div class="brand-icon" id="header-brand-icon">📚</div>
+      <div style="min-width:0;">
+        <div class="brand-title" id="header-brand-title">Personal Study Hub</div>
+        <div class="brand-sub" id="header-brand-sub">Học tập tiến bộ · Riêng tư tuyệt đối</div>
+      </div>
+    </div>
+    <div class="row" id="header-actions"></div>
+  </header>
+
+  <main class="content" id="main-content"></main>
+
+  <nav class="bottom-nav" id="bottom-nav" style="display:none;">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+      <span class="nav-ico">🏠</span><span>Học tập</span>
+    </button>
+    <button class="nav-btn" data-tab="social" onclick="switchTab('social')">
+      <span class="nav-ico">🌐</span><span>Bảng tin</span>
+    </button>
+    <button class="nav-btn" data-tab="progress" onclick="switchTab('progress')">
+      <span class="nav-ico">📊</span><span>Tiến độ</span>
+    </button>
+    <button class="nav-btn" data-tab="journal" onclick="switchTab('journal')">
+      <span class="nav-ico">📓</span><span>Nhật ký</span>
+    </button>
+    <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')">
+      <span class="nav-ico">⚙️</span><span>Cá nhân</span>
+    </button>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="lock-screen" id="focus-lock-screen">
+  <div style="font-size:44px;margin-bottom:8px;">🛡️</div>
+  <div style="font-size:13px;opacity:0.75;margin-bottom:4px;">KHIÊN CHẶN ỨNG DỤNG ĐANG BẬT</div>
+  <div id="lock-subject" style="font-size:22px;font-weight:800;margin-bottom:6px;">Môn học</div>
+  <div id="lock-timer" style="font-size:46px;font-weight:900;letter-spacing:2px;margin:10px 0;">25:00</div>
+  <p style="max-width:340px;font-size:13px;opacity:0.8;margin:0 0 14px;">
+    Các ứng dụng gây xao nhãng đã chọn đang bị chặn trong lúc tập trung. Hoàn tất phiên học để mở khóa và nộp ảnh minh chứng trong 24 giờ.
+  </p>
+  <div id="lock-blocked-apps" class="pill-list" style="justify-content:center;margin-bottom:20px;"></div>
+  <div class="row" style="gap:10px;">
+    <button class="primary" onclick="completeFocusSessionEarly()">Hoàn tất phiên học</button>
+    <button onclick="cancelFocusSession()">Hủy phiên</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this)closeModal()">
+  <div class="modal-card" id="modal-card"></div>
+</div>
+
+<script>
+const STORAGE_KEY = "PSH_WEB_V1_DATA";
+
+const DEFAULT_BRAND = {
+  name: "Personal Study Hub",
+  subtitle: "Học tập tiến bộ · Riêng tư tuyệt đối",
+  iconType: "emoji",
+  iconEmoji: "📚",
+  iconImage: ""
+};
+
+const DEFAULT_PENALTIES = [
+  "Ôn lại toàn bộ từ vựng/công thức cốt lõi của môn vừa học trong 20 phút.",
+  "Làm thêm 10 bài tập thực hành và ghi lỗi sai vào nhật ký.",
+  "Tóm tắt kiến thức hôm nay thành sơ đồ ý chính không nhìn tài liệu.",
+  "Hoàn thành 1 phiên tập trung 30 phút không rời bàn học."
+];
+
+const DEFAULT_CHALLENGES = [
+  "Học liên tục 3 ngày đúng giờ và nộp đủ ảnh minh chứng trước 24h.",
+  "Tích lũy 120 phút học tập trong tuần này.",
+  "Hoàn thành 5 buổi điểm danh môn học và viết 3 trang nhật ký."
+];
+
+const DEFAULT_BLOCKABLE_APPS = [
+  "TikTok", "Facebook", "Instagram", "YouTube Shorts", "Game", "Messenger"
+];
+
+function todayKey(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+function formatDateTimeVi(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return d.toLocaleString("vi-VN", { hour12: false });
+}
+
+function createDefaultDb() {
+  return {
+    sessionUserId: null,
+    activeTab: "home",
+    brand: { ...DEFAULT_BRAND },
+    penalties: [...DEFAULT_PENALTIES],
+    challenges: [...DEFAULT_CHALLENGES],
+    broadcasts: [
+      {
+        id: "bc-init",
+        title: "Trống điểm danh học tập tiến bộ!",
+        message: "Mỗi ngày học tập đều tạo nên bước tiến. Hết giờ học nhớ chụp ảnh minh chứng trong 24h nhé!",
+        createdAt: nowIso()
+      }
+    ],
+    users: [
+      {
+        id: "ID-0001",
+        email: "admin@studyhub.vn",
+        passwordHash: btoa("admin123"),
+        role: "owner",
+        active: true,
+        nickname: "Chủ Sở Hữu",
+        gender: "Khác",
+        birthDate: "2000-01-01",
+        avatar: "",
+        theme: "light",
+        accent: "#111111",
+        checkinMethod: null,
+        focusMinutes: 25,
+        blockedApps: ["TikTok", "Game"],
+        customSubjects: [
+          { name: "Toán học", code: "TOAN-01" },
+          { name: "Tiếng Anh", code: "ANH-02" },
+          { name: "Kiến trúc / Mỹ thuật", code: "KT-03" }
+        ],
+        friends: ["ID-1002"],
+        friendRequests: [],
+        privateData: {
+          streak: 1,
+          studyLogs: [],
+          pendingProofs: [],
+          penaltyHistory: [],
+          completedChallenges: [],
+          journals: [],
+          posts: []
+        }
+      },
+      {
+        id: "ID-1002",
+        email: "hocvien@studyhub.vn",
+        passwordHash: btoa("123456"),
+        role: "member",
+        active: true,
+        nickname: "Học Viên Mẫu",
+        gender: "Nữ",
+        birthDate: "2007-05-15",
+        avatar: "",
+        theme: "light",
+        accent: "#111111",
+        checkinMethod: "direct",
+        focusMinutes: 25,
+        blockedApps: ["TikTok", "Facebook"],
+        customSubjects: [
+          { name: "Ngữ văn", code: "VAN-01" },
+          { name: "Ngoại ngữ", code: "NN-02" }
+        ],
+        friends: ["ID-0001"],
+        friendRequests: [],
+        privateData: {
+          streak: 1,
+          studyLogs: [],
+          pendingProofs: [],
+          penaltyHistory: [],
+          completedChallenges: [],
+          journals: [],
+          posts: []
+        }
+      }
+    ]
+  };
+}
+
+let db = loadDb();
+let focusInterval = null;
+let focusRemainingSec = 0;
+let activeFocusSubject = "";
+
+function loadDb() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      const init = createDefaultDb();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
+      return init;
+    }
+    return JSON.parse(raw);
+  } catch (e) {
+    return createDefaultDb();
+  }
+}
+
+function saveDb() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function currentUser() {
+  if (!db.sessionUserId) return null;
+  return db.users.find((u) => u.id === db.sessionUserId) || null;
+}
+
+function applyBrandAndTheme() {
+  const b = db.brand || DEFAULT_BRAND;
+  document.title = b.name || DEFAULT_BRAND.name;
+  document.getElementById("header-brand-title").textContent = b.name || DEFAULT_BRAND.name;
+  document.getElementById("header-brand-sub").textContent = b.subtitle || DEFAULT_BRAND.subtitle;
+
+  const iconBox = document.getElementById("header-brand-icon");
+  if (b.iconType === "image" && b.iconImage) {
+    iconBox.innerHTML = `<img src="${b.iconImage}" alt="Logo" />`;
+    document.getElementById("dynamic-favicon").href = b.iconImage;
+  } else {
+    const emo = b.iconEmoji || "📚";
+    iconBox.textContent = emo;
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23111111'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>${emo}</text></svg>`;
+    document.getElementById("dynamic-favicon").href = "data:image/svg+xml," + encodeURIComponent(svg);
+  }
+
+  const u = currentUser();
+  const theme = u ? u.theme || "light" : "light";
+  const accent = u ? u.accent || "#111111" : "#111111";
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.style.setProperty("--accent", accent);
+}
+
+function enforceRulesForUser(u) {
+  if (!u || !u.privateData) return false;
+  let changed = false;
+  const now = Date.now();
+  const twentyFourHoursMs = 24 * 60 * 60 * 1000;
+
+  // 1. Kiểm tra minh chứng quá 24h
+  const stillPending = [];
+  for (const p of u.privateData.pendingProofs || []) {
+    const elapsed = now - new Date(p.deadlineOrCreatedAt).getTime();
+    if (elapsed >= twentyFourHoursMs) {
+      const penaltyText = pickRandomPenalty(`Quá 24h chưa nộp ảnh minh chứng cho môn "${p.subject}".`);
+      u.privateData.penaltyHistory.unshift({
+        id: "pen-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        reason: `Quá 24h không có ảnh minh chứng (${p.subject})`,
+        penalty: penaltyText,
+        createdAt: nowIso(),
+        completed: false
+      });
+      changed = true;
+    } else {
+      stillPending.push(p);
+    }
+  }
+  if (changed) u.privateData.pendingProofs = stillPending;
+
+  // 2. Kiểm tra ngày hôm qua không học môn gì
+  const yesterday = todayKey(-1);
+  const alreadyCheckedYesterday = (u.privateData.penaltyHistory || []).some(
+    (item) => item.autoDayKey === yesterday
+  );
+  const studiedYesterday = (u.privateData.studyLogs || []).some(
+    (log) => log.dayKey === yesterday
+  );
+  const hasAnyStudyAtAll = (u.privateData.studyLogs || []).length > 0;
+  if (hasAnyStudyAtAll && !studiedYesterday && !alreadyCheckedYesterday) {
+    const penaltyText = pickRandomPenalty(`Ngày ${yesterday} không học môn nào.`);
+    u.privateData.penaltyHistory.unshift({
+      id: "pen-day-" + yesterday,
+      autoDayKey: yesterday,
+      reason: `Ngày ${yesterday} không học môn nào`,
+      penalty: penaltyText,
+      createdAt: nowIso(),
+      completed: false
+    });
+    changed = true;
+  }
+
+  return changed;
+}
+
+function pickRandomPenalty() {
+  const list = db.penalties && db.penalties.length ? db.penalties : DEFAULT_PENALTIES;
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function isBirthdayToday(birthDateStr) {
+  if (!birthDateStr) return false;
+  const parts = birthDateStr.split("-");
+  if (parts.length !== 3) return false;
+  const now = new Date();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return parts[1] === m && parts[2] === d;
+}
+
+function render() {
+  applyBrandAndTheme();
+  const u = currentUser();
+  const headerActions = document.getElementById("header-actions");
+  const bottomNav = document.getElementById("bottom-nav");
+
+  if (!u) {
+    bottomNav.style.display = "none";
+    headerActions.innerHTML = `<span class="badge">Riêng tư</span>`;
+    renderLoginView();
+    return;
+  }
+
+  enforceRulesForUser(u);
+  saveDb();
+
+  bottomNav.style.display = "grid";
+  document.querySelectorAll(".nav-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.tab === db.activeTab);
+  });
+
+  const pendingCount = (u.privateData.pendingProofs || []).length;
+  headerActions.innerHTML = `
+    <span class="badge">${u.id}</span>
+    ${pendingCount > 0 ? `<button class="danger small" onclick="openProofModal()">📸 ${pendingCount}</button>` : ""}
+    <button class="ghost small" onclick="logoutUser()">Thoát</button>
+  `;
+
+  if (!u.checkinMethod) {
+    renderFirstLoginCheckinSetup(u);
+    return;
+  }
+
+  switch (db.activeTab) {
+    case "home":
+      renderHomeTab(u);
+      break;
+    case "social":
+      renderSocialTab(u);
+      break;
+    case "progress":
+      renderProgressTab(u);
+      break;
+    case "journal":
+      renderJournalTab(u);
+      break;
+    case "profile":
+      renderProfileTab(u);
+      break;
+    default:
+      renderHomeTab(u);
+  }
+}
+
+function renderLoginView() {
+  const main = document.getElementById("main-content");
+  main.innerHTML = `
+    <div class="card">
+      <div class="card-title">Đăng nhập tài khoản cá nhân</div>
+      <p class="muted" style="margin:0 0 12px;">
+        Mỗi người sử dụng một tài khoản riêng với ID độc lập. Dữ liệu riêng tư của từng tài khoản được cô lập, không ai kiểm soát được thông tin của người khác.
+      </p>
+      <div class="field-group">
+        <label class="field-label">Email</label>
+        <input id="login-email" type="email" placeholder="nhapemail@vidu.com" autocomplete="username" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Mật khẩu</label>
+        <input id="login-pass" type="password" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <button class="primary" style="width:100%;margin-top:4px;" onclick="handleLogin()">Đăng nhập</button>
+      <div class="grid-2" style="margin-top:10px;">
+        <button class="small" onclick="fillDemo('admin@studyhub.vn','admin123')">👑 Chủ Sở Hữu</button>
+        <button class="small" onclick="fillDemo('hocvien@studyhub.vn','123456')">🎓 Học viên mẫu</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Quy luật học tập tiến bộ</div>
+      <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px;">
+        <li>Điểm danh môn học/nhiệm vụ bằng QR hoặc bấm trực tiếp, sau đó học theo thời gian cài đặt.</li>
+        <li>Hết thời gian học cần chụp ảnh minh chứng trong vòng <strong>24 giờ</strong>; quá 24h chưa nộp sẽ kích hoạt hình phạt học tập ngẫu nhiên.</li>
+        <li>Ngày nào không học môn nào cũng có hình phạt học tập. Phạt và thử thách đều gắn với việc học.</li>
+      </ul>
+    </div>
+  `;
+}
+
+function fillDemo(email, pass) {
+  document.getElementById("login-email").value = email;
+  document.getElementById("login-pass").value = pass;
+}
+
+function handleLogin() {
+  const email = (document.getElementById("login-email").value || "").trim().toLowerCase();
+  const pass = document.getElementById("login-pass").value || "";
+  const found = db.users.find(
+    (u) => u.email.toLowerCase() === email && u.passwordHash === btoa(pass)
+  );
+  if (!found) {
+    showToast("Email hoặc mật khẩu chưa chính xác.");
+    return;
+  }
+  if (!found.active) {
+    showToast("Tài khoản hiện đang bị khóa truy cập.");
+    return;
+  }
+  db.sessionUserId = found.id;
+  db.activeTab = "home";
+  saveDb();
+  showToast(`Chào mừng ${found.nickname}!`);
+  render();
+}
+
+function logoutUser() {
+  db.sessionUserId = null;
+  saveDb();
+  render();
+}
+
+function renderFirstLoginCheckinSetup(u) {
+  const main = document.getElementById("main-content");
+  main.innerHTML = `
+    <div class="card">
+      <div class="drum-banner" style="margin-bottom:12px;">
+        <span class="drum-icon">🥁</span>
+        <div>
+          <div style="font-weight:700;">Thiết lập kiểu điểm danh lần đầu</div>
+          <div class="muted">Chọn 1 trong 2 cách điểm danh. Sau này chỉ có thể đổi trong phần Cài đặt điểm danh.</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="card" style="text-align:left;box-shadow:none;" onclick="chooseFirstCheckin('direct')">
+          <div style="font-weight:700;">👆 Điểm danh bấm trực tiếp trong app</div>
+          <div class="muted">Chọn môn học/nhiệm vụ và bấm bắt đầu học ngay trên màn hình.</div>
+        </button>
+        <button class="card" style="text-align:left;box-shadow:none;" onclick="chooseFirstCheckin('qr')">
+          <div style="font-weight:700;">📷 Điểm danh bằng mã QR</div>
+          <div class="muted">Tải ảnh mã QR lên hoặc nhập/quét mã môn học để điểm danh.</div>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function chooseFirstCheckin(method) {
+  const u = currentUser();
+  if (!u) return;
+  u.checkinMethod = method;
+  saveDb();
+  showToast(method === "qr" ? "Đã chọn điểm danh bằng mã QR" : "Đã chọn điểm danh bấm trực tiếp");
+  render();
+}
+
+function renderHomeTab(u) {
+  const main = document.getElementById("main-content");
+  const subjects = u.customSubjects && u.customSubjects.length
+    ? u.customSubjects
+    : [{ name: "Môn học tự do", code: "FREE-01" }];
+
+  const latestBroadcast = (db.broadcasts && db.broadcasts[0]) || {
+    title: "Trống học tập tiến bộ!",
+    message: "Bắt đầu điểm danh môn học và hoàn thành ảnh minh chứng trong 24 giờ."
+  };
+
+  const bdayBanner = isBirthdayToday(u.birthDate)
+    ? `<div class="card" style="border-color:var(--accent);">
+         <div style="font-weight:800;">🎂 Chúc mừng sinh nhật ${u.nickname}!</div>
+         <div class="muted">Chúc bạn thêm tuổi mới học tập bứt phá và chạm mốc mục tiêu!</div>
+       </div>`
+    : "";
+
+  const proofs = u.privateData.pendingProofs || [];
+  const proofAlert = proofs.length
+    ? `<div class="alert-box danger">
+         <div class="between">
+           <div>
+             <strong>📸 Có ${proofs.length} phiên học cần ảnh minh chứng (trong 24h)</strong>
+             <div style="font-size:12px;margin-top:2px;">Quá 24h không có ảnh minh chứng sẽ bị phạt học tập ngẫu nhiên.</div>
+           </div>
+           <button class="danger small" onclick="openProofModal()">Chụp / Tải</button>
+         </div>
+       </div>`
+    : "";
+
+  const unfinishedPenalties = (u.privateData.penaltyHistory || []).filter((p) => !p.completed);
+  const penaltyAlert = unfinishedPenalties.length
+    ? `<div class="alert-box danger">
+         <div class="between">
+           <div>
+             <strong>⚖️ Có ${unfinishedPenalties.length} hình phạt học tập chưa hoàn tất</strong>
+             <div style="font-size:12px;margin-top:2px;">${unfinishedPenalties[0].penalty}</div>
+           </div>
+           <button class="danger small" onclick="openPenaltyModal()">Xem & Làm</button>
+         </div>
+       </div>`
+    : "";
+
+  let checkinBlock = "";
+  if (u.checkinMethod === "qr") {
+    checkinBlock = `
+      <div class="field-group">
+        <label class="field-label">Tải ảnh mã QR môn học hoặc nhập mã QR</label>
+        <input type="file" accept="image/*" onchange="handleQrImageUpload(event)" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Mã QR môn học</label>
+        <input id="qr-code-input" placeholder="Ví dụ: TOAN-01 hoặc tên môn" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Thời gian học (phút)</label>
+        <input id="study-minutes-input" type="number" min="1" max="300" value="${u.focusMinutes || 25}" />
+      </div>
+      <button class="primary" style="width:100%;" onclick="startStudyFromQr()">Xác nhận mã QR & Bắt đầu học</button>
+    `;
+  } else {
+    checkinBlock = `
+      <div class="field-group">
+        <label class="field-label">Chọn môn học / nhiệm vụ</label>
+        <select id="direct-subject-select">
+          ${subjects.map((s) => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)} (${escapeHtml(s.code)})</option>`).join("")}
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Thời gian học (phút)</label>
+        <input id="study-minutes-input" type="number" min="1" max="300" value="${u.focusMinutes || 25}" />
+      </div>
+      <button class="primary" style="width:100%;" onclick="startStudyDirect()">Điểm danh & Bắt đầu học</button>
+    `;
+  }
+
+  main.innerHTML = `
+    <div class="card">
+      <div class="between">
+        <div class="row" style="min-width:0;">
+          <div class="avatar">${renderAvatarInner(u)}</div>
+          <div style="min-width:0;">
+            <div class="row" style="gap:6px;flex-wrap:wrap;">
+              <strong style="font-size:16px;">${escapeHtml(u.nickname)}</strong>
+              ${u.role === "owner" ? `<span class="badge owner">👑 CHỦ SỞ HỮU</span>` : ""}
+            </div>
+            <div class="muted">ID: ${u.id} · Kiểu điểm danh: ${u.checkinMethod === "qr" ? "Mã QR" : "Bấm trực tiếp"}</div>
+          </div>
+        </div>
+        <div class="stat-box" style="padding:8px 12px;">
+          <div class="stat-val">🔥 ${u.privateData.streak || 1}</div>
+          <div class="stat-lbl">Chuỗi ngày</div>
+        </div>
+      </div>
+    </div>
+
+    ${bdayBanner}
+
+    <div class="drum-banner">
+      <span class="drum-icon">🥁</span>
+      <div style="min-width:0;">
+        <div style="font-weight:700;font-size:14px;">${escapeHtml(latestBroadcast.title)}</div>
+        <div class="muted">${escapeHtml(latestBroadcast.message)}</div>
+      </div>
+    </div>
+
+    ${proofAlert}
+    ${penaltyAlert}
+
+    <div class="card">
+      <div class="card-title">
+        <span>Điểm danh & Tập trung</span>
+        <span class="badge">🛡️ Chặn ${(u.blockedApps || []).length} app</span>
+      </div>
+      ${checkinBlock}
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Thử thách học tập</span>
+        <button class="ghost small" onclick="openPenaltyModal()">Vòng phạt</button>
+      </div>
+      ${(db.challenges || []).map((ch, idx) => {
+        const done = (u.privateData.completedChallenges || []).includes(ch);
+        return `
+          <div class="list-item between">
+            <div style="font-size:13px;padding-right:8px;">
+              <strong>#${idx + 1}</strong> ${escapeHtml(ch)}
+            </div>
+            <button class="small ${done ? "" : "primary"}" onclick="toggleChallenge('${escapeJs(ch)}')">
+              ${done ? "Đã xong" : "Hoàn thành"}
+            </button>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function handleQrImageUpload(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const baseName = file.name.replace(/\.[^/.]+$/, "").toUpperCase();
+    const input = document.getElementById("qr-code-input");
+    if (input) input.value = baseName || "QR-HOC-TAP";
+    showToast("Đã tải ảnh mã QR lên!");
+  };
+  reader.readAsDataURL(file);
+}
+
+function startStudyFromQr() {
+  const u = currentUser();
+  if (!u) return;
+  const code = (document.getElementById("qr-code-input").value || "").trim();
+  const minutes = Math.max(1, parseInt(document.getElementById("study-minutes-input").value, 10) || u.focusMinutes || 25);
+  if (!code) {
+    showToast("Vui lòng tải ảnh mã QR hoặc nhập mã môn học.");
+    return;
+  }
+  const matched = (u.customSubjects || []).find(
+    (s) => s.code.toLowerCase() === code.toLowerCase() || s.name.toLowerCase() === code.toLowerCase()
+  );
+  const subjectName = matched ? matched.name : code;
+  u.focusMinutes = minutes;
+  saveDb();
+  beginFocusLock(subjectName, minutes);
+}
+
+function startStudyDirect() {
+  const u = currentUser();
+  if (!u) return;
+  const subj = document.getElementById("direct-subject-select").value;
+  const minutes = Math.max(1, parseInt(document.getElementById("study-minutes-input").value, 10) || u.focusMinutes || 25);
+  u.focusMinutes = minutes;
+  saveDb();
+  beginFocusLock(subj, minutes);
+}
+
+function beginFocusLock(subjectName, minutes) {
+  const u = currentUser();
+  if (!u) return;
+  activeFocusSubject = subjectName;
+  focusRemainingSec = minutes * 60;
+
+  document.getElementById("lock-subject").textContent = subjectName;
+  document.getElementById("lock-blocked-apps").innerHTML = (u.blockedApps || [])
+    .map((app) => `<span class="badge">🚫 ${escapeHtml(app)}</span>`)
+    .join("") || `<span class="muted">Không có app bổ sung</span>`;
+
+  updateLockTimerLabel();
+  document.getElementById("focus-lock-screen").classList.add("open");
+
+  clearInterval(focusInterval);
+  focusInterval = setInterval(() => {
+    focusRemainingSec -= 1;
+    updateLockTimerLabel();
+    if (focusRemainingSec <= 0) {
+      finishFocusSession(true);
+    }
+  }, 1000);
+}
+
+function updateLockTimerLabel() {
+  const sec = Math.max(0, focusRemainingSec);
+  const m = String(Math.floor(sec / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  document.getElementById("lock-timer").textContent = `${m}:${s}`;
+}
+
+function completeFocusSessionEarly() {
+  finishFocusSession(false);
+}
+
+function cancelFocusSession() {
+  clearInterval(focusInterval);
+  document.getElementById("focus-lock-screen").classList.remove("open");
+  showToast("Đã hủy phiên học.");
+}
+
+function finishFocusSession(completedFull) {
+  clearInterval(focusInterval);
+  document.getElementById("focus-lock-screen").classList.remove("open");
+  const u = currentUser();
+  if (!u) return;
+
+  const totalSec = (u.focusMinutes || 25) * 60;
+  const studiedSec = completedFull ? totalSec : Math.max(60, totalSec - focusRemainingSec);
+  const studiedMin = Math.max(1, Math.round(studiedSec / 60));
+  const today = todayKey(0);
+
+  u.privateData.studyLogs.push({
+    id: "log-" + Date.now(),
+    subject: activeFocusSubject,
+    minutes: studiedMin,
+    dayKey: today,
+    createdAt: nowIso()
+  });
+
+  // Cập nhật chuỗi ngày học
+  const distinctDays = Array.from(new Set(u.privateData.studyLogs.map((l) => l.dayKey))).sort();
+  u.privateData.streak = Math.max(1, distinctDays.length);
+
+  // Tạo yêu cầu ảnh minh chứng trong 24 giờ
+  u.privateData.pendingProofs.unshift({
+    id: "proof-" + Date.now(),
+    subject: activeFocusSubject,
+    minutes: studiedMin,
+    deadlineOrCreatedAt: nowIso(),
+    photoData: ""
+  });
+
+  saveDb();
+  showToast(`Hoàn tất ${studiedMin} phút học ${activeFocusSubject}! Hãy nộp ảnh minh chứng trong 24h.`);
+  render();
+  openProofModal();
+}
+
+function openProofModal() {
+  const u = currentUser();
+  if (!u) return;
+  const proofs = u.privateData.pendingProofs || [];
+  const modalCard = document.getElementById("modal-card");
+
+  if (!proofs.length) {
+    modalCard.innerHTML = `
+      <div class="card-title"><span>Ảnh minh chứng học tập</span><button class="ghost small" onclick="closeModal()">✕</button></div>
+      <p class="muted">Hiện không có phiên học nào chờ ảnh minh chứng.</p>
+      <button class="primary" style="width:100%;" onclick="closeModal()">Đóng</button>
+    `;
+    document.getElementById("modal-backdrop").classList.add("open");
+    return;
+  }
+
+  modalCard.innerHTML = `
+    <div class="card-title"><span>Chụp / Tải ảnh minh chứng (Hạn 24h)</span><button class="ghost small" onclick="closeModal()">✕</button></div>
+    <p class="muted" style="margin:0 0 12px;">Nếu quá 24 giờ kể từ lúc hoàn tất phiên học mà chưa có ảnh minh chứng, hệ thống sẽ áp dụng hình phạt học tập ngẫu nhiên.</p>
+    ${proofs.map((p) => `
+      <div class="card" style="margin-bottom:10px;box-shadow:none;">
+        <div style="font-weight:700;">${escapeHtml(p.subject)} · ${p.minutes} phút</div>
+        <div class="muted" style="margin-bottom:8px;">Bắt đầu tính 24h: ${formatDateTimeVi(p.deadlineOrCreatedAt)}</div>
+        <input type="file" accept="image/*" capture="environment" onchange="submitProofPhoto('${p.id}', event)" />
+      </div>
+    `).join("")}
+  `;
+  document.getElementById("modal-backdrop").classList.add("open");
+}
+
+function submitProofPhoto(proofId, ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const u = currentUser();
+    if (!u) return;
+    const idx = u.privateData.pendingProofs.findIndex((p) => p.id === proofId);
+    if (idx !== -1) {
+      const item = u.privateData.pendingProofs[idx];
+      u.privateData.pendingProofs.splice(idx, 1);
+      u.privateData.journals.unshift({
+        id: "j-proof-" + Date.now(),
+        title: `Minh chứng học tập: ${item.subject}`,
+        content: `Đã hoàn thành ${item.minutes} phút học ${item.subject} và nộp ảnh minh chứng đúng hạn.`,
+        photo: reader.result,
+        createdAt: nowIso()
+      });
+      saveDb();
+      showToast("Đã lưu ảnh minh chứng vào nhật ký riêng tư!");
+      render();
+      openProofModal();
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function openPenaltyModal() {
+  const u = currentUser();
+  if (!u) return;
+  const list = u.privateData.penaltyHistory || [];
+  const modalCard = document.getElementById("modal-card");
+  modalCard.innerHTML = `
+    <div class="card-title"><span>Hình phạt & Vòng quay học tập</span><button class="ghost small" onclick="closeModal()">✕</button></div>
+    <p class="muted" style="margin:0 0 10px;">Hình phạt áp dụng khi 1 ngày không học môn nào hoặc quá 24h không có ảnh minh chứng.</p>
+    <button class="primary small" style="margin-bottom:12px;" onclick="spinManualPenalty()">🎲 Quay thử hình phạt học tập</button>
+    ${list.length ? list.map((item) => `
+      <div class="list-item between">
+        <div style="padding-right:8px;">
+          <div style="font-weight:700;font-size:13px;">${escapeHtml(item.reason)}</div>
+          <div style="font-size:13px;margin-top:2px;">${escapeHtml(item.penalty)}</div>
+          <div class="muted">${formatDateTimeVi(item.createdAt)}</div>
+        </div>
+        <button class="small ${item.completed ? "" : "primary"}" onclick="togglePenaltyDone('${item.id}')">
+          ${item.completed ? "Đã làm" : "Xong phạt"}
+        </button>
+      </div>
+    `).join("") : `<div class="muted">Chưa có hình phạt nào. Tiếp tục giữ nhịp học tập nhé!</div>`}
+  `;
+  document.getElementById("modal-backdrop").classList.add("open");
+}
+
+function spinManualPenalty() {
+  const u = currentUser();
+  if (!u) return;
+  const p = pickRandomPenalty();
+  u.privateData.penaltyHistory.unshift({
+    id: "pen-spin-" + Date.now(),
+    reason: "Quay hình phạt học tập",
+    penalty: p,
+    createdAt: nowIso(),
+    completed: false
+  });
+  saveDb();
+  showToast("Đã nhận hình phạt học tập ngẫu nhiên!");
+  openPenaltyModal();
+  render();
+}
+
+function togglePenaltyDone(id) {
+  const u = currentUser();
+  if (!u) return;
+  const item = (u.privateData.penaltyHistory || []).find((x) => x.id === id);
+  if (item) {
+    item.completed = !item.completed;
+    saveDb();
+    openPenaltyModal();
+    render();
+  }
+}
+
+function toggleChallenge(challengeText) {
+  const u = currentUser();
+  if (!u) return;
+  const arr = u.privateData.completedChallenges || [];
+  const i = arr.indexOf(challengeText);
+  if (i >= 0) {
+    arr.splice(i, 1);
+    showToast("Đã bỏ đánh dấu thử thách");
+  } else {
+    arr.push(challengeText);
+    showToast("Chúc mừng bạn đã hoàn thành thử thách!");
+  }
+  u.privateData.completedChallenges = arr;
+  saveDb();
+  render();
+}
+
+function renderSocialTab(u) {
+  const main = document.getElementById("main-content");
+  const friends = u.friends || [];
+  const visibleUsers = db.users.filter((other) => other.id === u.id || friends.includes(other.id));
+
+  const feedPosts = [];
+  for (const person of visibleUsers) {
+    for (const post of (person.privateData && person.privateData.posts) || []) {
+      feedPosts.push({ ...post, author: person });
+    }
+  }
+  feedPosts.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  main.innerHTML = `
+    <div class="card">
+      <div class="card-title">Đăng trạng thái (Ảnh / Video ngắn 3-10s)</div>
+      <div class="field-group">
+        <textarea id="post-caption" placeholder="Chia sẻ dòng trạng thái học tập hôm nay..."></textarea>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label class="field-label">Ảnh trạng thái</label>
+          <input id="post-photo-file" type="file" accept="image/*" />
+        </div>
+        <div>
+          <label class="field-label">Video ngắn (3–10s)</label>
+          <input id="post-video-file" type="file" accept="video/*" />
+        </div>
+      </div>
+      <button class="primary" style="width:100%;" onclick="publishPost()">Đăng lên bảng tin</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Bạn bè & Kết bạn qua ID (${friends.length})</div>
+      <div class="row" style="margin-bottom:10px;">
+        <input id="friend-id-input" placeholder="Nhập ID bạn bè (VD: ID-1002)" />
+        <button class="primary small" onclick="addFriendById()">Kết bạn</button>
+      </div>
+      <div class="pill-list">
+        ${friends.length ? friends.map((fid) => {
+          const fu = db.users.find((x) => x.id === fid);
+          return `<span class="chip">${fu ? escapeHtml(fu.nickname) : fid} · ${fid}</span>`;
+        }).join("") : `<span class="muted">Chưa có bạn bè nào. Nhập ID để kết bạn.</span>`}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Bảng tin trạng thái</div>
+      ${feedPosts.length ? feedPosts.map((p) => `
+        <div class="list-item">
+          <div class="row" style="margin-bottom:8px;">
+            <div class="avatar" style="width:36px;height:36px;font-size:13px;">${renderAvatarInner(p.author)}</div>
+            <div>
+              <div class="row" style="gap:6px;">
+                <strong style="font-size:14px;">${escapeHtml(p.author.nickname)}</strong>
+                ${p.author.role === "owner" ? `<span class="badge owner">👑 CHỦ SỞ HỮU</span>` : ""}
+              </div>
+              <div class="muted">${p.author.id} · ${formatDateTimeVi(p.createdAt)}</div>
+            </div>
+          </div>
+          ${p.caption ? `<div style="margin-bottom:8px;font-size:14px;">${escapeHtml(p.caption)}</div>` : ""}
+          ${p.photo ? `<img src="${p.photo}" alt="Ảnh trạng thái" style="width:100%;border-radius:12px;margin-bottom:8px;max-height:300px;object-fit:cover;" />` : ""}
+          ${p.video ? `<video src="${p.video}" controls playsinline style="width:100%;border-radius:12px;max-height:280px;background:#000;"></video>` : ""}
+        </div>
+      `).join("") : `<div class="muted">Chưa có bài đăng nào trong bảng tin.</div>`}
+    </div>
+  `;
+}
+
+function publishPost() {
+  const u = currentUser();
+  if (!u) return;
+  const caption = (document.getElementById("post-caption").value || "").trim();
+  const photoFile = document.getElementById("post-photo-file").files[0];
+  const videoFile = document.getElementById("post-video-file").files[0];
+
+  if (!caption && !photoFile && !videoFile) {
+    showToast("Hãy nhập nội dung hoặc chọn ảnh/video ngắn 3-10s.");
+    return;
+  }
+
+  const finalize = (photoData, videoData) => {
+    u.privateData.posts.unshift({
+      id: "post-" + Date.now(),
+      caption,
+      photo: photoData || "",
+      video: videoData || "",
+      createdAt: nowIso()
+    });
+    saveDb();
+    showToast("Đã đăng trạng thái!");
+    render();
+  };
+
+  if (videoFile) {
+    const vidEl = document.createElement("video");
+    const url = URL.createObjectURL(videoFile);
+    vidEl.preload = "metadata";
+    vidEl.onloadedmetadata = () => {
+      URL.revokeObjectURL(url);
+      if (vidEl.duration < 2.5 || vidEl.duration > 10.5) {
+        showToast("Video ngắn cần có độ dài từ 3 đến 10 giây.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => finalize("", reader.result);
+      reader.readAsDataURL(videoFile);
+    };
+    vidEl.src = url;
+    return;
+  }
+
+  if (photoFile) {
+    const reader = new FileReader();
+    reader.onload = () => finalize(reader.result, "");
+    reader.readAsDataURL(photoFile);
+    return;
+  }
+
+  finalize("", "");
+}
+
+function addFriendById() {
+  const u = currentUser();
+  if (!u) return;
+  const targetId = (document.getElementById("friend-id-input").value || "").trim().toUpperCase();
+  if (!targetId || targetId === u.id) {
+    showToast("Vui lòng nhập ID hợp lệ của người khác.");
+    return;
+  }
+  const targetUser = db.users.find((x) => x.id.toUpperCase() === targetId);
+  if (!targetUser) {
+    showToast("Không tìm thấy tài khoản với ID này.");
+    return;
+  }
+  u.friends = u.friends || [];
+  if (!u.friends.includes(targetUser.id)) {
+    u.friends.push(targetUser.id);
+    saveDb();
+    showToast(`Đã kết bạn với ${targetUser.nickname} (${targetUser.id})`);
+    render();
+  } else {
+    showToast("Hai bạn đã là bạn bè.");
+  }
+}
+
+function renderProgressTab(u) {
+  const main = document.getElementById("main-content");
+  const logs = u.privateData.studyLogs || [];
+  const totalMin = logs.reduce((acc, l) => acc + (l.minutes || 0), 0);
+
+  const days7 = [];
+  for (let i = -6; i <= 0; i++) {
+    const k = todayKey(i);
+    const minForDay = logs.filter((l) => l.dayKey === k).reduce((a, b) => a + (b.minutes || 0), 0);
+    days7.push({ key: k, label: k.slice(5), minutes: minForDay });
+  }
+  const maxMin = Math.max(30, ...days7.map((d) => d.minutes));
+
+  const badges = [
+    { name: "Khởi động", unlocked: logs.length >= 1, desc: "Hoàn thành phiên học đầu tiên" },
+    { name: "Kiên trì", unlocked: (u.privateData.streak || 0) >= 3, desc: "Đạt chuỗi 3 ngày học" },
+    { name: "Chăm chỉ", unlocked: totalMin >= 120, desc: "Tích lũy 120 phút học" },
+    { name: "Chủ Sở Hữu", unlocked: u.role === "owner", desc: "Người sáng lập hệ thống" }
+  ];
+
+  const leaderboard = db.users
+    .map((person) => {
+      const pLogs = (person.privateData && person.privateData.studyLogs) || [];
+      const mins = pLogs.reduce((a, b) => a + (b.minutes || 0), 0);
+      return { user: person, mins };
+    })
+    .sort((a, b) => b.mins - a.mins);
+
+  main.innerHTML = `
+    <div class="grid-3">
+      <div class="stat-box">
+        <div class="stat-val">${u.privateData.streak || 1}</div>
+        <div class="stat-lbl">Chuỗi ngày</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">${totalMin}p</div>
+        <div class="stat-lbl">Tổng phút học</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">${logs.length}</div>
+        <div class="stat-lbl">Buổi học</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Biểu đồ 7 ngày gần nhất (phút)</div>
+      <div class="chart-bars">
+        ${days7.map((d) => {
+          const pct = Math.max(4, Math.round((d.minutes / maxMin) * 100));
+          return `
+            <div class="bar-col">
+              <div class="muted" style="font-size:10px;">${d.minutes}</div>
+              <div class="bar-fill" style="height:${pct}%;"></div>
+              <div class="bar-lbl">${d.label}</div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Huy hiệu (${badges.filter((b) => b.unlocked).length}/${badges.length})</div>
+      <div class="grid-2">
+        ${badges.map((b) => `
+          <div class="stat-box" style="text-align:left;opacity:${b.unlocked ? 1 : 0.48};">
+            <div style="font-weight:700;font-size:13px;">🏅 ${escapeHtml(b.name)}</div>
+            <div class="muted" style="font-size:11px;margin-top:2px;">${escapeHtml(b.desc)}</div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Bảng xếp hạng học tập</div>
+      ${leaderboard.map((row, idx) => `
+        <div class="list-item between">
+          <div class="row">
+            <strong>#${idx + 1}</strong>
+            <div class="avatar" style="width:32px;height:32px;font-size:12px;">${renderAvatarInner(row.user)}</div>
+            <div>
+              <div style="font-weight:700;font-size:13px;">
+                ${escapeHtml(row.user.nickname)} ${row.user.id === u.id ? "(Bạn)" : ""}
+              </div>
+              <div class="muted">${row.user.id}</div>
+            </div>
+          </div>
+          <strong>${row.mins} phút</strong>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function renderJournalTab(u) {
+  const main = document.getElementById("main-content");
+  const journals = u.privateData.journals || [];
+
+  main.innerHTML = `
+    <div class="card">
+      <div class="card-title">Viết nhật ký học tập riêng tư</div>
+      <div class="field-group">
+        <label class="field-label">Tiêu đề</label>
+        <input id="journal-title" placeholder="Ví dụ: Tổng kết bài hôm nay" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Nội dung</label>
+        <textarea id="journal-content" placeholder="Ghi chép kiến thức, cảm nhận hoặc kế hoạch ngày mai..."></textarea>
+      </div>
+      <button class="primary" style="width:100%;" onclick="addJournalEntry()">Lưu vào nhật ký</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Nhật ký của bạn (${journals.length})</div>
+      ${journals.length ? journals.map((j) => `
+        <div class="list-item">
+          <div style="font-weight:700;font-size:14px;">${escapeHtml(j.title)}</div>
+          <div class="muted" style="margin-bottom:6px;">${formatDateTimeVi(j.createdAt)}</div>
+          <div style="font-size:14px;white-space:pre-line;">${escapeHtml(j.content)}</div>
+          ${j.photo ? `<img src="${j.photo}" alt="Minh chứng" style="width:100%;border-radius:10px;margin-top:8px;max-height:220px;object-fit:cover;" />` : ""}
+        </div>
+      `).join("") : `<div class="muted">Chưa có trang nhật ký nào.</div>`}
+    </div>
+  `;
+}
+
+function addJournalEntry() {
+  const u = currentUser();
+  if (!u) return;
+  const title = (document.getElementById("journal-title").value || "").trim() || "Nhật ký học tập";
+  const content = (document.getElementById("journal-content").value || "").trim();
+  if (!content) {
+    showToast("Vui lòng nhập nội dung nhật ký.");
+    return;
+  }
+  u.privateData.journals.unshift({
+    id: "j-" + Date.now(),
+    title,
+    content,
+    photo: "",
+    createdAt: nowIso()
+  });
+  saveDb();
+  showToast("Đã lưu nhật ký riêng tư!");
+  render();
+}
+
+function renderProfileTab(u) {
+  const main = document.getElementById("main-content");
+  const brand = db.brand || DEFAULT_BRAND;
+  const subjects = u.customSubjects || [];
+  const emojis = ["📚", "🥁", "🎓", "⚡", "🖤", "🏛️", "🎯", "✨", "🦉"];
+  const accents = ["#111111", "#2563eb", "#0f766e", "#7c3aed", "#b91c1c", "#c2410c"];
+
+  const ownerSection = u.role === "owner" ? `
+    <div class="card" style="border-color:var(--accent);">
+      <div class="card-title">👑 Bảng Điều Khiển Chủ Sở Hữu</div>
+      <p class="muted" style="margin:0 0 12px;">
+        Dữ liệu riêng tư bên trong từng tài khoản thành viên luôn được cô lập; bạn chỉ quản lý cấp tài khoản, thông báo trống, hình phạt/thử thách và thương hiệu web.
+      </p>
+
+      <div class="field-group">
+        <label class="field-label">Tên Web / Ứng dụng</label>
+        <input id="brand-name-input" value="${escapeAttr(brand.name)}" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Khẩu hiệu phụ</label>
+        <input id="brand-sub-input" value="${escapeAttr(brand.subtitle)}" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Biểu tượng / Logo Web</label>
+        <div class="pill-list" style="margin-bottom:8px;">
+          ${emojis.map((em) => `<button type="button" class="chip ${brand.iconType !== "image" && brand.iconEmoji === em ? "selected" : ""}" onclick="setBrandEmoji('${em}')">${em}</button>`).join("")}
+        </div>
+        <input type="file" accept="image/*" onchange="handleBrandImageUpload(event)" />
+      </div>
+      <button class="primary small" style="margin-bottom:14px;" onclick="saveBrandSettings()">Lưu Tên & Biểu tượng Web</button>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:10px 0 14px;" />
+
+      <div style="font-weight:700;margin-bottom:8px;">Cấp tài khoản mới</div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <input id="new-user-nick" placeholder="Biệt danh" />
+        <input id="new-user-email" type="email" placeholder="Email đăng nhập" />
+      </div>
+      <div class="row" style="margin-bottom:12px;">
+        <input id="new-user-pass" type="text" placeholder="Mật khẩu tạm thời" />
+        <button class="primary small" onclick="createMemberAccount()">Tạo ID</button>
+      </div>
+
+      <div style="font-weight:700;margin-bottom:6px;">Danh sách tài khoản (${db.users.length})</div>
+      ${db.users.map((mem) => `
+        <div class="list-item between">
+          <div>
+            <div style="font-weight:700;font-size:13px;">${escapeHtml(mem.nickname)} <span class="badge">${mem.id}</span></div>
+            <div class="muted">${escapeHtml(mem.email)}</div>
+          </div>
+          ${mem.role === "owner" ? `<span class="badge owner">Chủ</span>` : `
+            <button class="small ${mem.active ? "danger" : "primary"}" onclick="toggleUserActive('${mem.id}')">
+              ${mem.active ? "Khóa" : "Mở"}
+            </button>
+          `}
+        </div>
+      `).join("")}
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+
+      <div style="font-weight:700;margin-bottom:8px;">🥁 Phát thông báo kèm trống đánh</div>
+      <div class="field-group">
+        <input id="broadcast-title" placeholder="Tiêu đề thông báo" />
+      </div>
+      <div class="field-group">
+        <input id="broadcast-msg" placeholder="Nội dung thông báo học tập..." />
+      </div>
+      <button class="primary small" style="margin-bottom:14px;" onclick="sendBroadcast()">Gửi thông báo trống</button>
+
+      <div style="font-weight:700;margin-bottom:6px;">Thêm hình phạt / thử thách học tập</div>
+      <div class="row" style="margin-bottom:8px;">
+        <input id="new-penalty-text" placeholder="Nội dung hình phạt học tập..." />
+        <button class="small" onclick="addPenaltyRule()">+ Phạt</button>
+      </div>
+      <div class="row">
+        <input id="new-challenge-text" placeholder="Nội dung thử thách học tập..." />
+        <button class="small" onclick="addChallengeRule()">+ Thử thách</button>
+      </div>
+    </div>
+  ` : "";
+
+  main.innerHTML = `
+    <div class="card">
+      <div class="row" style="margin-bottom:12px;">
+        <div class="avatar lg">${renderAvatarInner(u)}</div>
+        <div>
+          <div class="row" style="gap:6px;">
+            <strong style="font-size:17px;">${escapeHtml(u.nickname)}</strong>
+            ${u.role === "owner" ? `<span class="badge owner">👑 CHỦ SỞ HỮU</span>` : ""}
+          </div>
+          <div class="muted">ID: ${u.id} · ${escapeHtml(u.email)}</div>
+          <label class="small" style="display:inline-block;margin-top:6px;border:1px solid var(--border);padding:5px 10px;border-radius:10px;cursor:pointer;">
+            Đổi avatar từ bộ sưu tập
+            <input type="file" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Biệt danh</label>
+        <input id="prof-nick" value="${escapeAttr(u.nickname)}" />
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label class="field-label">Giới tính</label>
+          <select id="prof-gender">
+            <option value="Nam" ${u.gender === "Nam" ? "selected" : ""}>Nam</option>
+            <option value="Nữ" ${u.gender === "Nữ" ? "selected" : ""}>Nữ</option>
+            <option value="Khác" ${u.gender === "Khác" ? "selected" : ""}>Khác</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Ngày sinh (Sinh nhật)</label>
+          <input id="prof-bday" type="date" value="${escapeAttr(u.birthDate || "")}" />
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label class="field-label">Email đăng nhập</label>
+          <input id="prof-email" type="email" value="${escapeAttr(u.email)}" />
+        </div>
+        <div>
+          <label class="field-label">Mật khẩu mới (để trống nếu giữ nguyên)</label>
+          <input id="prof-pass" type="password" placeholder="Nhập mật khẩu mới" />
+        </div>
+      </div>
+      <button class="primary" style="width:100%;" onclick="saveProfileInfo()">Lưu thông tin cá nhân</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Giao diện Sáng / Tối & Màu chủ đạo</div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <button class="${u.theme === "light" ? "primary" : ""}" onclick="setThemeMode('light')">☀️ Chế độ Sáng</button>
+        <button class="${u.theme === "dark" ? "primary" : ""}" onclick="setThemeMode('dark')">🌙 Chế độ Tối</button>
+      </div>
+      <div class="field-label" style="margin-bottom:6px;">Màu chủ đạo (mặc định Đen - Trắng)</div>
+      <div class="pill-list">
+        ${accents.map((hex) => `
+          <button type="button" class="chip ${u.accent === hex ? "selected" : ""}" onclick="setAccentColor('${hex}')">
+            <span style="width:12px;height:12px;border-radius:50%;background:${hex};display:inline-block;border:1px solid var(--border);"></span>
+            <span>${hex === "#111111" ? "Đen mặc định" : hex}</span>
+          </button>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Cài đặt điểm danh & Thời gian học</div>
+      <div class="field-group">
+        <label class="field-label">Kiểu điểm danh</label>
+        <select id="set-checkin-method" onchange="changeCheckinMethod(this.value)">
+          <option value="direct" ${u.checkinMethod === "direct" ? "selected" : ""}>Bấm trực tiếp trong app</option>
+          <option value="qr" ${u.checkinMethod === "qr" ? "selected" : ""}>Mã QR (Tải ảnh / Nhập mã)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Thời gian học mặc định (phút)</label>
+        <div class="row">
+          <input id="set-focus-min" type="number" min="1" max="300" value="${u.focusMinutes || 25}" />
+          <button class="primary small" onclick="saveFocusMinutes()">Lưu</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Tạo mã điểm danh môn học</div>
+      <div class="row" style="margin-bottom:10px;">
+        <input id="new-subj-name" placeholder="Nhập tên môn học bất kỳ..." />
+        <button class="primary small" onclick="createSubjectQr()">Tạo mã</button>
+      </div>
+      ${subjects.map((s) => `
+        <div class="qr-box" style="margin-bottom:10px;">
+          <div style="font-weight:800;font-size:15px;">${escapeHtml(s.name)}</div>
+          <div style="font-size:12px;color:#52525b;margin:2px 0 8px;">Mã điểm danh: <strong>${escapeHtml(s.code)}</strong></div>
+          <div style="display:inline-block;padding:10px 16px;border:2px dashed #111111;border-radius:10px;font-family:monospace;font-weight:800;letter-spacing:1px;">
+            [QR: ${escapeHtml(s.code)}]
+          </div>
+        </div>
+      `).join("")}
+    </div>
+
+    <div class="card">
+      <div class="card-title">Chặn ứng dụng khi học bài</div>
+      <p class="muted" style="margin:0 0 10px;">Chọn ứng dụng gây xao nhãng để khóa cùng khiên khi bắt đầu phiên học.</p>
+      <div class="pill-list">
+        ${DEFAULT_BLOCKABLE_APPS.map((app) => {
+          const active = (u.blockedApps || []).includes(app);
+          return `<button type="button" class="chip ${active ? "selected" : ""}" onclick="toggleBlockedApp('${escapeJs(app)}')">🚫 ${escapeHtml(app)}</button>`;
+        }).join("")}
+      </div>
+    </div>
+
+    ${ownerSection}
+  `;
+}
+
+function handleAvatarUpload(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const u = currentUser();
+    if (!u) return;
+    u.avatar = reader.result;
+    saveDb();
+    showToast("Đã cập nhật ảnh đại diện!");
+    render();
+  };
+  reader.readAsDataURL(file);
+}
+
+function saveProfileInfo() {
+  const u = currentUser();
+  if (!u) return;
+  const nick = (document.getElementById("prof-nick").value || "").trim();
+  const gender = document.getElementById("prof-gender").value;
+  const bday = document.getElementById("prof-bday").value;
+  const email = (document.getElementById("prof-email").value || "").trim();
+  const newPass = document.getElementById("prof-pass").value || "";
+
+  if (!nick || !email) {
+    showToast("Biệt danh và email không được để trống.");
+    return;
+  }
+  u.nickname = nick;
+  u.gender = gender;
+  u.birthDate = bday;
+  u.email = email;
+  if (newPass.trim()) {
+    u.passwordHash = btoa(newPass.trim());
+  }
+  saveDb();
+  showToast("Đã lưu thông tin cá nhân!");
+  render();
+}
+
+function setThemeMode(mode) {
+  const u = currentUser();
+  if (!u) return;
+  u.theme = mode;
+  saveDb();
+  render();
+}
+
+function setAccentColor(hex) {
+  const u = currentUser();
+  if (!u) return;
+  u.accent = hex;
+  saveDb();
+  render();
+}
+
+function changeCheckinMethod(val) {
+  const u = currentUser();
+  if (!u) return;
+  u.checkinMethod = val;
+  saveDb();
+  showToast("Đã cập nhật kiểu điểm danh!");
+  render();
+}
+
+function saveFocusMinutes() {
+  const u = currentUser();
+  if (!u) return;
+  const mins = Math.max(1, parseInt(document.getElementById("set-focus-min").value, 10) || 25);
+  u.focusMinutes = mins;
+  saveDb();
+  showToast(`Đã lưu thời gian học ${mins} phút.`);
+}
+
+function createSubjectQr() {
+  const u = currentUser();
+  if (!u) return;
+  const name = (document.getElementById("new-subj-name").value || "").trim();
+  if (!name) {
+    showToast("Vui lòng nhập tên môn học.");
+    return;
+  }
+  const slug = name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-zA-Z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .toUpperCase()
+    .slice(0, 8) || "MON";
+  const code = `${slug}-${Math.floor(10 + Math.random() * 89)}`;
+  u.customSubjects = u.customSubjects || [];
+  u.customSubjects.unshift({ name, code });
+  saveDb();
+  showToast(`Đã tạo mã điểm danh ${code} cho môn ${name}`);
+  render();
+}
+
+function toggleBlockedApp(appName) {
+  const u = currentUser();
+  if (!u) return;
+  u.blockedApps = u.blockedApps || [];
+  const idx = u.blockedApps.indexOf(appName);
+  if (idx >= 0) u.blockedApps.splice(idx, 1);
+  else u.blockedApps.push(appName);
+  saveDb();
+  render();
+}
+
+function setBrandEmoji(em) {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  db.brand.iconType = "emoji";
+  db.brand.iconEmoji = em;
+  saveDb();
+  render();
+}
+
+function handleBrandImageUpload(ev) {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    db.brand.iconType = "image";
+    db.brand.iconImage = reader.result;
+    saveDb();
+    showToast("Đã cập nhật biểu tượng web!");
+    render();
+  };
+  reader.readAsDataURL(file);
+}
+
+function saveBrandSettings() {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const name = (document.getElementById("brand-name-input").value || "").trim();
+  const sub = (document.getElementById("brand-sub-input").value || "").trim();
+  if (!name) {
+    showToast("Tên web không được để trống.");
+    return;
+  }
+  db.brand.name = name;
+  db.brand.subtitle = sub || DEFAULT_BRAND.subtitle;
+  saveDb();
+  showToast("Đã lưu tên và khẩu hiệu web!");
+  render();
+}
+
+function createMemberAccount() {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const nick = (document.getElementById("new-user-nick").value || "").trim() || "Thành viên mới";
+  const email = (document.getElementById("new-user-email").value || "").trim();
+  const pass = (document.getElementById("new-user-pass").value || "").trim();
+  if (!email || !pass) {
+    showToast("Nhập đầy đủ email và mật khẩu tạm thời.");
+    return;
+  }
+  if (db.users.some((x) => x.email.toLowerCase() === email.toLowerCase())) {
+    showToast("Email này đã tồn tại.");
+    return;
+  }
+  const newId = "ID-" + Math.floor(1003 + Math.random() * 8996);
+  db.users.push({
+    id: newId,
+    email,
+    passwordHash: btoa(pass),
+    role: "member",
+    active: true,
+    nickname: nick,
+    gender: "Khác",
+    birthDate: "",
+    avatar: "",
+    theme: "light",
+    accent: "#111111",
+    checkinMethod: null,
+    focusMinutes: 25,
+    blockedApps: ["TikTok", "Game"],
+    customSubjects: [{ name: "Môn học chính", code: "MAIN-01" }],
+    friends: [u.id],
+    friendRequests: [],
+    privateData: {
+      streak: 1,
+      studyLogs: [],
+      pendingProofs: [],
+      penaltyHistory: [],
+      completedChallenges: [],
+      journals: [],
+      posts: []
+    }
+  });
+  saveDb();
+  showToast(`Đã cấp tài khoản ${nick} (${newId})`);
+  render();
+}
+
+function toggleUserActive(id) {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const target = db.users.find((x) => x.id === id);
+  if (target && target.role !== "owner") {
+    target.active = !target.active;
+    saveDb();
+    showToast(target.active ? `Đã mở khóa ${target.id}` : `Đã khóa ${target.id}`);
+    render();
+  }
+}
+
+function sendBroadcast() {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const title = (document.getElementById("broadcast-title").value || "").trim() || "Trống báo học tập!";
+  const msg = (document.getElementById("broadcast-msg").value || "").trim();
+  if (!msg) {
+    showToast("Vui lòng nhập nội dung thông báo.");
+    return;
+  }
+  db.broadcasts = db.broadcasts || [];
+  db.broadcasts.unshift({
+    id: "bc-" + Date.now(),
+    title,
+    message: msg,
+    createdAt: nowIso()
+  });
+  saveDb();
+  showToast("Đã phát thông báo kèm biểu tượng chiếc trống!");
+  render();
+}
+
+function addPenaltyRule() {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const txt = (document.getElementById("new-penalty-text").value || "").trim();
+  if (!txt) return;
+  db.penalties.unshift(txt);
+  saveDb();
+  showToast("Đã thêm hình phạt học tập!");
+  render();
+}
+
+function addChallengeRule() {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const txt = (document.getElementById("new-challenge-text").value || "").trim();
+  if (!txt) return;
+  db.challenges.unshift(txt);
+  saveDb();
+  showToast("Đã thêm thử thách học tập!");
+  render();
+}
+
+function switchTab(tab) {
+  db.activeTab = tab;
+  saveDb();
+  render();
+}
+
+function closeModal() {
+  document.getElementById("modal-backdrop").classList.remove("open");
+}
+
+function renderAvatarInner(userObj) {
+  if (userObj && userObj.avatar) {
+    return `<img src="${userObj.avatar}" alt="Avatar" />`;
+  }
+  const letter = ((userObj && userObj.nickname) || "?").trim().charAt(0).toUpperCase() || "?";
+  return escapeHtml(letter);
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function escapeAttr(str) {
+  return escapeHtml(str).replace(/'/g, "&#39;");
+}
+
+function escapeJs(str) {
+  return String(str || "").replace(/\/g, "\\").replace(/'/g, "\'");
+}
+
+render();
+</script>
+</body>
+</html>
