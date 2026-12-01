@@ -2424,3 +2424,647 @@ function renderProgressTab(u) {
 }
 
 /* ==================== TAB NHẬT KÝ ==================== */
+function renderJournalTab(u) {
+  const main = document.getElementById("main-content");
+  const journals = u.privateData.journals || [];
+
+  main.innerHTML = `
+    <div class="card">
+      <div class="card-title">Viết nhật ký học tập riêng tư</div>
+      <div class="field-group">
+        <label class="field-label">Tiêu đề</label>
+        <input id="journal-title" placeholder="Ví dụ: Tổng kết bài hôm nay" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Nội dung</label>
+        <textarea id="journal-content" placeholder="Ghi chép kiến thức, cảm nhận hoặc kế hoạch ngày mai..."></textarea>
+      </div>
+      <button class="primary" style="width:100%;" onclick="addJournalEntry()">Lưu vào nhật ký</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Nhật ký của bạn (${journals.length})</div>
+      ${journals.length ? journals.map((j) => `
+        <div class="list-item">
+          <div class="between">
+            <div style="font-weight:700;font-size:14px;">${escapeHtml(j.title)}</div>
+            <button type="button" class="danger small" onclick="deleteJournalEntry('${escapeJs(j.id)}')">Xóa</button>
+          </div>
+          <div class="muted" style="margin-bottom:6px;">${formatDateTimeVi(j.createdAt)}</div>
+          <div style="font-size:14px;white-space:pre-line;">${escapeHtml(j.content)}</div>
+          ${j.photo ? `<img src="${j.photo}" alt="Minh chứng" style="width:100%;border-radius:10px;margin-top:8px;max-height:220px;object-fit:cover;" />` : ""}
+        </div>
+      `).join("") : `<div class="muted">Chưa có trang nhật ký nào.</div>`}
+    </div>
+  `;
+}
+
+function addJournalEntry() {
+  const u = currentUser();
+  if (!u) return;
+  const title = (document.getElementById("journal-title").value || "").trim() || "Nhật ký học tập";
+  const content = (document.getElementById("journal-content").value || "").trim();
+  if (!content) {
+    showToast("Vui lòng nhập nội dung nhật ký.");
+    return;
+  }
+  u.privateData.journals.unshift({
+    id: "j-" + Date.now(),
+    title,
+    content,
+    photo: "",
+    createdAt: nowIso()
+  });
+  saveDb();
+  showToast("Đã lưu nhật ký riêng tư!");
+  render();
+}
+
+function deleteJournalEntry(journalId) {
+  const u = currentUser();
+  if (!u) return;
+  u.privateData.journals = (u.privateData.journals || []).filter((j) => j.id !== journalId);
+  saveDb();
+  showToast("Đã xóa nhật ký.");
+  render();
+}
+
+/* ==================== TAB CÁ NHÂN & QUẢN TRỊ ==================== */
+function getMutedAccentLabel(hex) {
+  const labels = {
+    "#2f3542": "Than trầm mặc định",
+    "#3b5249": "Xanh rêu trầm",
+    "#2b3a55": "Navy trầm",
+    "#4a3f55": "Tím khói trầm",
+    "#6e3535": "Đỏ gạch trầm",
+    "#5c4638": "Nâu đất trầm"
+  };
+  return labels[(hex || "").toLowerCase()] || hex;
+}
+
+function renderProfileTab(u) {
+  const main = document.getElementById("main-content");
+  const brand = db.brand || DEFAULT_BRAND;
+  const subjects = u.customSubjects || [];
+  const emojis = ["📚", "🥁", "🎓", "⚡", "🖤", "🏛️", "🎯", "✨", "🦉"];
+  const currentAccent = (u.accent || DEFAULT_ACCENT).toLowerCase();
+
+  const ownerSection = u.role === "owner" ? `
+    <div class="card" style="border-color:var(--accent);">
+      <div class="card-title">👑 Bảng Điều Khiển Chủ Sở Hữu</div>
+      <p class="muted" style="margin:0 0 12px;">
+        Dữ liệu riêng tư bên trong từng tài khoản thành viên luôn được cô lập; bạn quản lý cấp tài khoản, xóa phạt các tài khoản, chu kỳ thông báo, hình phạt/thử thách và thương hiệu web.
+      </p>
+
+      <div class="field-group">
+        <label class="field-label">Tên Web / Ứng dụng</label>
+        <input id="brand-name-input" value="${escapeAttr(brand.name)}" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Khẩu hiệu phụ</label>
+        <input id="brand-sub-input" value="${escapeAttr(brand.subtitle)}" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Biểu tượng / Logo Web</label>
+        <div class="pill-list" style="margin-bottom:8px;">
+          ${emojis.map((em) => `<button type="button" class="chip ${brand.iconType !== "image" && brand.iconEmoji === em ? "selected" : ""}" onclick="setBrandEmoji('${escapeJs(em)}')">${em}</button>`).join("")}
+        </div>
+        <input type="file" accept="image/*" onchange="handleBrandImageUpload(event)" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">⏰ Thời gian lặp lại thông báo</label>
+        <select id="repeat-interval-select" onchange="saveRepeatInterval(this.value)">
+          <option value="0" ${(brand.repeatIntervalMin || 0) === 0 ? "selected" : ""}>Tắt lặp lại</option>
+          <option value="30" ${brand.repeatIntervalMin === 30 ? "selected" : ""}>Cứ 30 phút thông báo 1 lần</option>
+          <option value="60" ${brand.repeatIntervalMin === 60 ? "selected" : ""}>Cứ 1 giờ thông báo 1 lần</option>
+          <option value="120" ${brand.repeatIntervalMin === 120 ? "selected" : ""}>Cứ 2 giờ thông báo 1 lần</option>
+          <option value="180" ${brand.repeatIntervalMin === 180 ? "selected" : ""}>Cứ 3 giờ thông báo 1 lần</option>
+        </select>
+      </div>
+
+      <button class="primary small" style="margin-bottom:14px;" onclick="saveBrandSettings()">Lưu Tên & Biểu tượng Web</button>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:10px 0 14px;" />
+
+      <div style="font-weight:700;margin-bottom:8px;">Cấp tài khoản mới</div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <input id="new-user-nick" placeholder="Biệt danh" />
+        <input id="new-user-email" type="email" placeholder="Email đăng nhập" />
+      </div>
+      <div class="row" style="margin-bottom:12px;">
+        <input id="new-user-pass" type="text" placeholder="Mật khẩu tạm thời" />
+        <button class="primary small" onclick="createMemberAccount()">Tạo ID</button>
+      </div>
+
+      <div style="font-weight:700;margin-bottom:6px;">Danh sách tài khoản & Xóa phạt (${db.users.length})</div>
+      ${db.users.map((mem) => {
+        const memPenalties = (mem.privateData && mem.privateData.penaltyHistory) || [];
+        return `
+          <div class="list-item">
+            <div class="between">
+              <div>
+                <div style="font-weight:700;font-size:13px;">${escapeHtml(mem.nickname)} <span class="badge">${mem.id}</span></div>
+                <div class="muted">${escapeHtml(mem.email)} · ${memPenalties.length} phạt</div>
+              </div>
+              ${mem.role === "owner" ? `<span class="badge owner">Chủ</span>` : `
+                <button class="small ${mem.active ? "danger" : "primary"}" onclick="toggleUserActive('${mem.id}')">
+                  ${mem.active ? "Khóa" : "Mở"}
+                </button>
+              `}
+            </div>
+            ${memPenalties.length ? `
+              <div style="margin-top:8px;padding-left:8px;border-left:2px solid var(--border);">
+                ${memPenalties.map((pen) => `
+                  <div class="between" style="font-size:12px;margin-bottom:4px;">
+                    <span class="muted" style="padding-right:6px;">${escapeHtml(pen.penalty)}</span>
+                    <button class="danger small" onclick="deletePenaltyForUser('${mem.id}', '${pen.id}')">Xóa phạt</button>
+                  </div>
+                `).join("")}
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("")}
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+
+      <div style="font-weight:700;margin-bottom:8px;">🥁 Phát thông báo kèm trống đánh</div>
+      <div class="field-group">
+        <input id="broadcast-title" placeholder="Tiêu đề thông báo" />
+      </div>
+      <div class="field-group">
+        <input id="broadcast-msg" placeholder="Nội dung thông báo học tập..." />
+      </div>
+      <button class="primary small" style="margin-bottom:14px;" onclick="sendBroadcast()">Gửi thông báo trống</button>
+
+      <div style="font-weight:700;margin-bottom:6px;">Thêm hình phạt / thử thách học tập</div>
+      <div class="row" style="margin-bottom:8px;">
+        <input id="new-penalty-text" placeholder="Nội dung hình phạt học tập..." />
+        <button class="small" onclick="addPenaltyRule()">+ Phạt</button>
+      </div>
+      <div class="row">
+        <input id="new-challenge-text" placeholder="Nội dung thử thách học tập..." />
+        <button class="small" onclick="addChallengeRule()">+ Thử thách</button>
+      </div>
+    </div>
+  ` : "";
+
+  main.innerHTML = `
+    <div class="card">
+      <div class="row" style="margin-bottom:12px;">
+        <div class="avatar lg">${renderAvatarInner(u)}</div>
+        <div>
+          <div class="row" style="gap:6px;">
+            <strong style="font-size:17px;">${escapeHtml(u.nickname)}</strong>
+            ${u.role === "owner" ? `<span class="badge owner">👑 CHỦ SỞ HỮU</span>` : ""}
+          </div>
+          <div class="muted">ID: ${u.id} · ${escapeHtml(u.email)}</div>
+          <label class="small" style="display:inline-block;margin-top:6px;border:1px solid var(--border);padding:5px 10px;border-radius:10px;cursor:pointer;">
+            Đổi avatar & cắt ảnh
+            <input type="file" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Biệt danh</label>
+        <input id="prof-nick" value="${escapeAttr(u.nickname)}" />
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label class="field-label">Giới tính</label>
+          <select id="prof-gender">
+            <option value="Nam" ${u.gender === "Nam" ? "selected" : ""}>Nam</option>
+            <option value="Nữ" ${u.gender === "Nữ" ? "selected" : ""}>Nữ</option>
+            <option value="Khác" ${u.gender === "Khác" ? "selected" : ""}>Khác</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Ngày sinh (Sinh nhật)</label>
+          <input id="prof-bday" type="date" value="${escapeAttr(u.birthDate || "")}" />
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label class="field-label">Email đăng nhập</label>
+          <input id="prof-email" type="email" value="${escapeAttr(u.email)}" />
+        </div>
+        <div>
+          <label class="field-label">Mật khẩu mới (để trống nếu giữ nguyên)</label>
+          <input id="prof-pass" type="password" placeholder="Nhập mật khẩu mới" />
+        </div>
+      </div>
+      <button class="primary" style="width:100%;" onclick="saveProfileInfo()">Lưu thông tin cá nhân</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Giao diện Sáng / Tối & Màu trầm chủ đạo</div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <button class="${u.theme === "light" ? "primary" : ""}" onclick="setThemeMode('light')">☀️ Chế độ Sáng</button>
+        <button class="${u.theme === "dark" ? "primary" : ""}" onclick="setThemeMode('dark')">🌙 Chế độ Tối</button>
+      </div>
+      <div class="field-label" style="margin-bottom:6px;">Màu trầm gợi ý (mặc định Than trầm #2f3542)</div>
+      <div class="pill-list">
+        ${MUTED_ACCENTS.map((hex) => `
+          <button type="button" class="chip ${currentAccent === hex ? "selected" : ""}" onclick="setAccentColor('${hex}')">
+            <span style="width:12px;height:12px;border-radius:50%;background:${hex};display:inline-block;border:1px solid var(--border);"></span>
+            <span>${escapeHtml(getMutedAccentLabel(hex))}</span>
+          </button>
+        `).join("")}
+      </div>
+
+      <div class="field-label" style="margin-top:12px;margin-bottom:6px;">Bảng kéo màu tùy thích hoặc nhập mã HEX</div>
+      <div class="row">
+        <input id="custom-accent-picker" type="color" value="${escapeAttr(currentAccent)}" style="width:54px;height:40px;padding:2px;cursor:pointer;" oninput="syncCustomAccentInput(this.value)" />
+        <input id="custom-accent-hex" type="text" value="${escapeAttr(currentAccent)}" placeholder="#2f3542" maxlength="7" oninput="syncCustomAccentPicker(this.value)" />
+        <button type="button" class="primary small" onclick="applyCustomAccent()">Áp dụng</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Cài đặt điểm danh & Thời gian học</div>
+      <div class="field-group">
+        <label class="field-label">Kiểu điểm danh</label>
+        <select id="set-checkin-method" onchange="changeCheckinMethod(this.value)">
+          <option value="direct" ${u.checkinMethod === "direct" ? "selected" : ""}>Bấm trực tiếp trong app</option>
+          <option value="qr" ${u.checkinMethod === "qr" ? "selected" : ""}>Mã QR (Tải ảnh / Nhập mã)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Thời gian học mặc định (phút)</label>
+        <div class="row">
+          <input id="set-focus-min" type="number" min="1" max="300" value="${u.focusMinutes || 25}" />
+          <button class="primary small" onclick="saveFocusMinutes()">Lưu</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Quản lý mã điểm danh môn học</div>
+      <div class="row" style="margin-bottom:10px;">
+        <input id="new-subj-name" placeholder="Nhập tên môn học bất kỳ..." />
+        <button class="primary small" onclick="createSubjectQr()">Tạo mã</button>
+      </div>
+      ${subjects.map((s) => `
+        <div class="qr-box" style="margin-bottom:10px;">
+          <div class="between" style="margin-bottom:4px;">
+            <span style="font-weight:800;font-size:15px;">${escapeHtml(s.name)}</span>
+            <button type="button" class="danger small" onclick="deleteSubjectQr('${escapeJs(s.code)}')">Xóa mã</button>
+          </div>
+          <div style="font-size:12px;color:#52525b;margin:2px 0 8px;">Mã điểm danh: <strong>${escapeHtml(s.code)}</strong></div>
+          <div style="display:inline-block;padding:10px 16px;border:2px dashed #2f3542;border-radius:10px;font-family:monospace;font-weight:800;letter-spacing:1px;">
+            [QR: ${escapeHtml(s.code)}]
+          </div>
+        </div>
+      `).join("")}
+    </div>
+
+    <div class="card">
+      <div class="card-title">Chặn ứng dụng khi học bài</div>
+      <p class="muted" style="margin:0 0 10px;">Chọn ứng dụng gây xao nhãng để khóa cùng khiên khi bắt đầu phiên học.</p>
+      <div class="pill-list">
+        ${DEFAULT_BLOCKABLE_APPS.map((app) => {
+          const active = (u.blockedApps || []).includes(app);
+          return `<button type="button" class="chip ${active ? "selected" : ""}" onclick="toggleBlockedApp('${escapeJs(app)}')">🚫 ${escapeHtml(app)}</button>`;
+        }).join("")}
+      </div>
+    </div>
+
+    ${ownerSection}
+  `;
+}
+
+function handleAvatarUpload(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  openPhotoEditor(file, 1, (croppedUrl) => {
+    const u = currentUser();
+    if (!u) return;
+    u.avatar = croppedUrl;
+    saveDb();
+    showToast("Đã cập nhật ảnh đại diện!");
+    render();
+  });
+}
+
+function saveProfileInfo() {
+  const u = currentUser();
+  if (!u) return;
+  const nick = (document.getElementById("prof-nick").value || "").trim();
+  const gender = document.getElementById("prof-gender").value;
+  const bday = document.getElementById("prof-bday").value;
+  const email = (document.getElementById("prof-email").value || "").trim();
+  const newPass = document.getElementById("prof-pass").value || "";
+
+  if (!nick || !email) {
+    showToast("Biệt danh và email không được để trống.");
+    return;
+  }
+  u.nickname = nick;
+  u.gender = gender;
+  u.birthDate = bday;
+  u.email = email;
+  if (newPass.trim()) {
+    u.passwordHash = btoa(newPass.trim());
+  }
+  saveDb();
+  showToast("Đã lưu thông tin cá nhân!");
+  render();
+}
+
+function setThemeMode(mode) {
+  const u = currentUser();
+  if (!u) return;
+  u.theme = mode;
+  saveDb();
+  render();
+}
+
+function setAccentColor(hex) {
+  const u = currentUser();
+  if (!u) return;
+  u.accent = (hex || DEFAULT_ACCENT).toLowerCase();
+  saveDb();
+  render();
+}
+
+function syncCustomAccentInput(hexVal) {
+  const txt = document.getElementById("custom-accent-hex");
+  if (txt) txt.value = (hexVal || "").toLowerCase();
+}
+
+function syncCustomAccentPicker(hexVal) {
+  const clean = (hexVal || "").trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(clean)) {
+    const picker = document.getElementById("custom-accent-picker");
+    if (picker) picker.value = clean;
+  }
+}
+
+function applyCustomAccent() {
+  const inputEl = document.getElementById("custom-accent-hex");
+  let hex = (inputEl ? inputEl.value : "").trim();
+  if (!/^#?[0-9a-fA-F]{6}$/.test(hex)) {
+    showToast("Nhập mã màu dạng #rrggbb hợp lệ (ví dụ: #3b5249).");
+    return;
+  }
+  if (!hex.startsWith("#")) hex = "#" + hex;
+  setAccentColor(hex.toLowerCase());
+  showToast(`Đã áp dụng màu chủ đạo ${hex.toLowerCase()}!`);
+}
+
+function changeCheckinMethod(val) {
+  const u = currentUser();
+  if (!u) return;
+  u.checkinMethod = val;
+  saveDb();
+  showToast("Đã cập nhật kiểu điểm danh!");
+  render();
+}
+
+function saveFocusMinutes() {
+  const u = currentUser();
+  if (!u) return;
+  const mins = Math.max(1, parseInt(document.getElementById("set-focus-min").value, 10) || 25);
+  u.focusMinutes = mins;
+  saveDb();
+  showToast(`Đã lưu thời gian học ${mins} phút.`);
+}
+
+function createSubjectQr() {
+  const u = currentUser();
+  if (!u) return;
+  const name = (document.getElementById("new-subj-name").value || "").trim();
+  if (!name) {
+    showToast("Vui lòng nhập tên môn học.");
+    return;
+  }
+  const slug = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .toUpperCase()
+    .slice(0, 8) || "MON";
+  const code = `${slug}-${Math.floor(10 + Math.random() * 89)}`;
+  u.customSubjects = u.customSubjects || [];
+  u.customSubjects.unshift({ name, code });
+  saveDb();
+  showToast(`Đã tạo mã điểm danh ${code} cho môn ${name}`);
+  render();
+}
+
+function deleteSubjectQr(codeToDelete) {
+  const u = currentUser();
+  if (!u) return;
+  u.customSubjects = (u.customSubjects || []).filter((s) => s.code !== codeToDelete);
+  saveDb();
+  showToast(`Đã xóa mã ${codeToDelete}`);
+  render();
+}
+
+function toggleBlockedApp(appName) {
+  const u = currentUser();
+  if (!u) return;
+  u.blockedApps = u.blockedApps || [];
+  const idx = u.blockedApps.indexOf(appName);
+  if (idx >= 0) u.blockedApps.splice(idx, 1);
+  else u.blockedApps.push(appName);
+  saveDb();
+  render();
+}
+
+function setBrandEmoji(em) {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  db.brand.iconType = "emoji";
+  db.brand.iconEmoji = em;
+  saveDb();
+  render();
+}
+
+function handleBrandImageUpload(ev) {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  openPhotoEditor(file, 1, (croppedUrl) => {
+    db.brand.iconType = "image";
+    db.brand.iconImage = croppedUrl;
+    saveDb();
+    showToast("Đã cập nhật biểu tượng web!");
+    render();
+  });
+}
+
+function saveRepeatInterval(val) {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const mins = parseInt(val, 10) || 0;
+  db.brand.repeatIntervalMin = mins;
+  db.brand.lastRepeatAlertAt = nowIso();
+  saveDb();
+  showToast(mins > 0 ? `Đã cài lặp lại thông báo mỗi ${mins} phút.` : "Đã tắt lặp lại thông báo.");
+  render();
+}
+
+function saveBrandSettings() {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const name = (document.getElementById("brand-name-input").value || "").trim();
+  const sub = (document.getElementById("brand-sub-input").value || "").trim();
+  if (!name) {
+    showToast("Tên web không được để trống.");
+    return;
+  }
+  db.brand.name = name;
+  db.brand.subtitle = sub || DEFAULT_BRAND.subtitle;
+  saveDb();
+  showToast("Đã lưu tên và khẩu hiệu web!");
+  render();
+}
+
+function createMemberAccount() {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const nick = (document.getElementById("new-user-nick").value || "").trim() || "Thành viên mới";
+  const email = (document.getElementById("new-user-email").value || "").trim();
+  const pass = (document.getElementById("new-user-pass").value || "").trim();
+  if (!email || !pass) {
+    showToast("Nhập đầy đủ email và mật khẩu tạm thời.");
+    return;
+  }
+  if (db.users.some((x) => x.email.toLowerCase() === email.toLowerCase())) {
+    showToast("Email này đã tồn tại.");
+    return;
+  }
+  const newId = "ID-" + Math.floor(1003 + Math.random() * 8996);
+  db.users.push({
+    id: newId,
+    email,
+    passwordHash: btoa(pass),
+    role: "member",
+    active: true,
+    nickname: nick,
+    gender: "Khác",
+    birthDate: "",
+    avatar: "",
+    theme: "light",
+    accent: DEFAULT_ACCENT,
+    checkinMethod: null,
+    focusMinutes: 25,
+    blockedApps: ["TikTok", "Game"],
+    customSubjects: [{ name: "Môn học chính", code: "MAIN-01" }],
+    friends: [u.id],
+    friendRequests: [],
+    privateData: {
+      streak: 1,
+      studyLogs: [],
+      pendingProofs: [],
+      penaltyHistory: [],
+      completedChallenges: [],
+      journals: [],
+      posts: [],
+      exams: []
+    }
+  });
+  saveDb();
+  showToast(`Đã cấp tài khoản ${nick} (${newId})`);
+  render();
+}
+
+function toggleUserActive(id) {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const target = db.users.find((x) => x.id === id);
+  if (target && target.role !== "owner") {
+    target.active = !target.active;
+    saveDb();
+    showToast(target.active ? `Đã mở khóa ${target.id}` : `Đã khóa ${target.id}`);
+    render();
+  }
+}
+
+function sendBroadcast() {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const title = (document.getElementById("broadcast-title").value || "").trim() || "Trống báo học tập!";
+  const msg = (document.getElementById("broadcast-msg").value || "").trim();
+  if (!msg) {
+    showToast("Vui lòng nhập nội dung thông báo.");
+    return;
+  }
+  db.broadcasts = db.broadcasts || [];
+  db.broadcasts.unshift({
+    id: "bc-" + Date.now(),
+    title,
+    message: msg,
+    createdAt: nowIso()
+  });
+  db.brand.lastRepeatAlertAt = nowIso();
+  saveDb();
+  showToast("Đã phát thông báo kèm biểu tượng chiếc trống!");
+  render();
+}
+
+function addPenaltyRule() {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const txt = (document.getElementById("new-penalty-text").value || "").trim();
+  if (!txt) return;
+  db.penalties.unshift(txt);
+  saveDb();
+  showToast("Đã thêm hình phạt học tập!");
+  render();
+}
+
+function addChallengeRule() {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const txt = (document.getElementById("new-challenge-text").value || "").trim();
+  if (!txt) return;
+  db.challenges.unshift(txt);
+  saveDb();
+  showToast("Đã thêm thử thách học tập!");
+  render();
+}
+
+function switchTab(tab) {
+  db.activeTab = tab;
+  saveDb();
+  render();
+}
+
+function closeModal() {
+  document.getElementById("modal-backdrop").classList.remove("open");
+}
+
+function renderAvatarInner(userObj) {
+  if (userObj && userObj.avatar) {
+    return `<img src="${userObj.avatar}" alt="Avatar" />`;
+  }
+  const letter = ((userObj && userObj.nickname) || "?").trim().charAt(0).toUpperCase() || "?";
+  return escapeHtml(letter);
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function escapeAttr(str) {
+  return escapeHtml(str).replace(/'/g, "&#39;");
+}
+
+function escapeJs(str) {
+  return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+}
+
+render();
+</script>
+</body>
+</html>
