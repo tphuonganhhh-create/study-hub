@@ -620,6 +620,7 @@
 
 <script>
 const STORAGE_KEY = "PSH_WEB_V2_DATA";
+const BACKUP_STORAGE_KEY = "PSH_WEB_V2_BACKUP";
 const LEGACY_STORAGE_KEYS = ["PSH_WEB_V1_DATA"];
 const PRIMARY_OWNER_ID = "ID-0001";
 const DEFAULT_ACCENT = "#2f3542";
@@ -849,6 +850,50 @@ function saveDb() {
   } catch (e) {
     showToast("Bộ nhớ trình duyệt đang đầy, hãy dùng ảnh/video nhẹ hơn hoặc cắt gọn.");
   }
+}
+
+function exportHubJson() {
+  saveDb();
+  const payload = JSON.stringify(db, null, 2);
+  const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `study-hub-sync-${todayKey(0)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("Đã xuất file JSON dữ liệu!");
+}
+
+function importHubJson(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ""));
+      if (!parsed || !Array.isArray(parsed.users)) {
+        showToast("File JSON không đúng cấu trúc dữ liệu của app.");
+        return;
+      }
+      try {
+        localStorage.setItem(BACKUP_STORAGE_KEY, JSON.stringify(db));
+      } catch (e) {
+        // Bỏ qua nếu bộ nhớ dự phòng đầy
+      }
+      db = mergeParsedDb(parsed);
+      saveDb();
+      showToast("Đã nhập dữ liệu đồng bộ thành công!");
+      render();
+    } catch (err) {
+      showToast("File JSON bị lỗi định dạng, dữ liệu hiện tại vẫn được giữ nguyên.");
+    } finally {
+      ev.target.value = "";
+    }
+  };
+  reader.readAsText(file, "utf-8");
 }
 
 function showToast(msg) {
@@ -2889,13 +2934,104 @@ function getMutedAccentLabel(hex) {
   return labels[(hex || "").toLowerCase()] || hex;
 }
 
+function renderOwnerUsersListHtml(u) {
+  const isPrimaryActor = u.id === PRIMARY_OWNER_ID;
+  const keyword = (window._ownerUserSearch || "").trim().toLowerCase();
+  const roleFilter = window._ownerRoleFilter || "all";
+
+  const filteredUsers = db.users.filter((mem) => {
+    const matchRole =
+      roleFilter === "all" ||
+      (roleFilter === "owner" && mem.role === "owner") ||
+      (roleFilter === "member" && mem.role !== "owner");
+
+    if (!matchRole) return false;
+    if (!keyword) return true;
+
+    const nick = (mem.nickname || "").toLowerCase();
+    const id = (mem.id || "").toLowerCase();
+    const email = (mem.email || "").toLowerCase();
+    return nick.includes(keyword) || id.includes(keyword) || email.includes(keyword);
+  });
+
+  if (!filteredUsers.length) {
+    return `<div class="muted" style="padding:8px 0;">Không tìm thấy học viên/tài khoản nào khớp với từ khóa.</div>`;
+  }
+
+  return filteredUsers.map((mem) => {
+    const memPenalties = (mem.privateData && mem.privateData.penaltyHistory) || [];
+    const isPrimaryTarget = mem.id === PRIMARY_OWNER_ID;
+    const canGrantOwner = isPrimaryActor && !isPrimaryTarget;
+    const canManageMember = !isPrimaryTarget && mem.id !== u.id && (isPrimaryActor || mem.role !== "owner");
+
+    return `
+      <div class="list-item">
+        <div class="between" style="align-items:flex-start;">
+          <div>
+            <div class="row" style="gap:6px;flex-wrap:wrap;">
+              <strong style="font-size:13px;">${escapeHtml(mem.nickname)}</strong>
+              <span class="badge">${mem.id}</span>
+              ${isPrimaryTarget
+                ? `<span class="badge owner">👑 CHỦ GỐC</span>`
+                : mem.role === "owner"
+                  ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>`
+                  : `<span class="badge">🎓 Học viên</span>`}
+            </div>
+            <div class="muted">${escapeHtml(mem.email)} · ${memPenalties.length} phạt</div>
+          </div>
+          <div class="row" style="gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+            ${canGrantOwner ? `
+              <button class="small ${mem.role === "owner" ? "" : "primary"}" onclick="toggleOwnerRole('${escapeJs(mem.id)}')">
+                ${mem.role === "owner" ? "Gỡ quyền chủ" : "👑 Cấp quyền chủ"}
+              </button>
+            ` : ""}
+            ${canManageMember ? `
+              <button class="small ${mem.active ? "danger" : "primary"}" onclick="toggleUserActive('${escapeJs(mem.id)}')">
+                ${mem.active ? "Khóa" : "Mở"}
+              </button>
+              <button class="small danger" onclick="deleteMemberAccount('${escapeJs(mem.id)}')">Xóa</button>
+            ` : ""}
+          </div>
+        </div>
+        ${memPenalties.length ? `
+          <div style="margin-top:8px;padding-left:8px;border-left:2px solid var(--border);">
+            ${memPenalties.map((pen) => `
+              <div class="between" style="font-size:12px;margin-bottom:4px;">
+                <span class="muted" style="padding-right:6px;">${escapeHtml(pen.penalty)}</span>
+                <button class="danger small" onclick="deletePenaltyForUser('${mem.id}', '${pen.id}')">Xóa phạt</button>
+              </div>
+            `).join("")}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }).join("");
+}
+
+function setOwnerUserSearch(val) {
+  window._ownerUserSearch = val;
+  const u = currentUser();
+  const listEl = document.getElementById("owner-users-list");
+  if (u && listEl) {
+    listEl.innerHTML = renderOwnerUsersListHtml(u);
+  } else {
+    render();
+  }
+}
+
+function setOwnerRoleFilter(role) {
+  window._ownerRoleFilter = role;
+  render();
+}
+
 function renderProfileTab(u) {
   const main = document.getElementById("main-content");
   const brand = db.brand || DEFAULT_BRAND;
   const subjects = u.customSubjects || [];
   const emojis = ["📚", "🥁", "🎓", "⚡", "🖤", "🏛️", "🎯", "✨", "🦉"];
   const currentAccent = (u.accent || DEFAULT_ACCENT).toLowerCase();
-  const isPrimaryActor = u.id === PRIMARY_OWNER_ID;
+  const searchVal = window._ownerUserSearch || "";
+  const roleFilter = window._ownerRoleFilter || "all";
 
   const ownerSection = u.role === "owner" ? `
     <div class="card" style="border-color:var(--accent);">
@@ -2945,55 +3081,24 @@ function renderProfileTab(u) {
         <button class="primary small" onclick="createMemberAccount()">Tạo ID</button>
       </div>
 
-      <div style="font-weight:700;margin-bottom:6px;">Danh sách tài khoản & Phân quyền (${db.users.length})</div>
-      ${db.users.map((mem) => {
-        const memPenalties = (mem.privateData && mem.privateData.penaltyHistory) || [];
-        const isPrimaryTarget = mem.id === PRIMARY_OWNER_ID;
-        const canGrantOwner = isPrimaryActor && !isPrimaryTarget;
-        const canManageMember = !isPrimaryTarget && mem.id !== u.id && (isPrimaryActor || mem.role !== "owner");
-
-        return `
-          <div class="list-item">
-            <div class="between" style="align-items:flex-start;">
-              <div>
-                <div class="row" style="gap:6px;flex-wrap:wrap;">
-                  <strong style="font-size:13px;">${escapeHtml(mem.nickname)}</strong>
-                  <span class="badge">${mem.id}</span>
-                  ${isPrimaryTarget
-                    ? `<span class="badge owner">👑 CHỦ GỐC</span>`
-                    : mem.role === "owner"
-                      ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>`
-                      : `<span class="badge">🎓 Học viên</span>`}
-                </div>
-                <div class="muted">${escapeHtml(mem.email)} · ${memPenalties.length} phạt</div>
-              </div>
-              <div class="row" style="gap:4px;flex-wrap:wrap;justify-content:flex-end;">
-                ${canGrantOwner ? `
-                  <button class="small ${mem.role === "owner" ? "" : "primary"}" onclick="toggleOwnerRole('${escapeJs(mem.id)}')">
-                    ${mem.role === "owner" ? "Gỡ quyền chủ" : "👑 Cấp quyền chủ"}
-                  </button>
-                ` : ""}
-                ${canManageMember ? `
-                  <button class="small ${mem.active ? "danger" : "primary"}" onclick="toggleUserActive('${escapeJs(mem.id)}')">
-                    ${mem.active ? "Khóa" : "Mở"}
-                  </button>
-                  <button class="small danger" onclick="deleteMemberAccount('${escapeJs(mem.id)}')">Xóa</button>
-                ` : ""}
-              </div>
-            </div>
-            ${memPenalties.length ? `
-              <div style="margin-top:8px;padding-left:8px;border-left:2px solid var(--border);">
-                ${memPenalties.map((pen) => `
-                  <div class="between" style="font-size:12px;margin-bottom:4px;">
-                    <span class="muted" style="padding-right:6px;">${escapeHtml(pen.penalty)}</span>
-                    <button class="danger small" onclick="deletePenaltyForUser('${mem.id}', '${pen.id}')">Xóa phạt</button>
-                  </div>
-                `).join("")}
-              </div>
-            ` : ""}
-          </div>
-        `;
-      }).join("")}
+      <div style="font-weight:700;margin-bottom:8px;">Tìm kiếm & Phân quyền học viên (${db.users.length})</div>
+      <div class="row" style="margin-bottom:8px;">
+        <input
+          id="owner-user-search"
+          placeholder="🔍 Tìm theo tên, ID (VD: ID-1002) hoặc email..."
+          value="${escapeAttr(searchVal)}"
+          oninput="setOwnerUserSearch(this.value)"
+        />
+        ${searchVal ? `<button type="button" class="small" onclick="setOwnerUserSearch('')">Xóa</button>` : ""}
+      </div>
+      <div class="pill-list" style="margin-bottom:10px;">
+        <button type="button" class="chip ${roleFilter === "all" ? "selected" : ""}" onclick="setOwnerRoleFilter('all')">Tất cả (${db.users.length})</button>
+        <button type="button" class="chip ${roleFilter === "member" ? "selected" : ""}" onclick="setOwnerRoleFilter('member')">🎓 Học viên (${db.users.filter((x) => x.role !== "owner").length})</button>
+        <button type="button" class="chip ${roleFilter === "owner" ? "selected" : ""}" onclick="setOwnerRoleFilter('owner')">👑 Quyền chủ (${db.users.filter((x) => x.role === "owner").length})</button>
+      </div>
+      <div id="owner-users-list">
+        ${renderOwnerUsersListHtml(u)}
+      </div>
 
       <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
 
@@ -3105,6 +3210,20 @@ function renderProfileTab(u) {
           <input id="set-focus-min" type="number" min="1" max="300" value="${u.focusMinutes || 25}" />
           <button class="primary small" onclick="saveFocusMinutes()">Lưu</button>
         </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Chuyển dữ liệu giữa các thiết bị (JSON)</div>
+      <p class="muted" style="margin:0 0 10px;">
+        Tải file JSON từ máy hiện tại để gửi cho thiết bị khác nhập vào khi thử nghiệm. Khi nhập sẽ tự sao lưu bản hiện tại trước khi áp dụng.
+      </p>
+      <div class="grid-2" style="gap:8px;">
+        <button type="button" class="primary small" onclick="exportHubJson()">⬇️ Xuất file JSON</button>
+        <label class="small" style="display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:10px;padding:6px 10px;font-weight:600;cursor:pointer;">
+          ⬆️ Nhập file JSON
+          <input type="file" accept=".json,application/json" style="display:none;" onchange="importHubJson(event)" />
+        </label>
       </div>
     </div>
 
