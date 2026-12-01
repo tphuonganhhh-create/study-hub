@@ -618,7 +618,25 @@
   <div class="modal-card" id="modal-card"></div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDckAcEmXZgpEACjcKvWoxX1joA8-ck8Os",
+  authDomain: "personal-study-hub-e31cc.firebaseapp.com",
+  databaseURL: "https://personal-study-hub-e31cc-default-rtdb.firebaseio.com",
+  projectId: "personal-study-hub-e31cc",
+  storageBucket: "personal-study-hub-e31cc.firebasestorage.app",
+  messagingSenderId: "245334118469",
+  appId: "1:245334118469:web:571b3c4fab328faffa932c",
+  measurementId: "G-92QMSLB05X"
+};
+
+firebase.initializeApp(firebaseConfig);
+const rtdb = firebase.database();
+const RTDB_PATH = "psh_v2_db";
+let isApplyingRemoteDb = false;
+
 const STORAGE_KEY = "PSH_WEB_V2_DATA";
 const LEGACY_STORAGE_KEYS = ["PSH_WEB_V1_DATA"];
 const PRIMARY_OWNER_ID = "ID-0001";
@@ -847,12 +865,53 @@ function loadDb() {
   }
 }
 
+function buildCloudPayload() {
+  const { sessionUserId, activeTab, ...sharedData } = db;
+  return sharedData;
+}
+
+function syncToFirebase() {
+  if (isApplyingRemoteDb || typeof rtdb === "undefined") return;
+  try {
+    rtdb.ref(RTDB_PATH).set(buildCloudPayload()).catch(() => {});
+  } catch (e) {}
+}
+
+function initFirebaseRealtimeSync() {
+  if (typeof rtdb === "undefined") return;
+  rtdb.ref(RTDB_PATH).on("value", (snapshot) => {
+    const remoteVal = snapshot.val();
+    if (!remoteVal) {
+      syncToFirebase();
+      return;
+    }
+    const localSessionId = db.sessionUserId;
+    const localTab = db.activeTab;
+    const merged = mergeParsedDb({
+      ...remoteVal,
+      sessionUserId: localSessionId,
+      activeTab: localTab
+    });
+
+    if (JSON.stringify(merged) === JSON.stringify(db)) return;
+
+    isApplyingRemoteDb = true;
+    db = merged;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    } catch (e) {}
+    render();
+    isApplyingRemoteDb = false;
+  });
+}
+
 function saveDb() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
   } catch (e) {
     showToast("Bộ nhớ trình duyệt đang đầy, hãy dùng ảnh/video nhẹ hơn hoặc cắt gọn.");
   }
+  syncToFirebase();
 }
 
 function showToast(msg) {
@@ -3747,6 +3806,7 @@ function escapeJs(str) {
 }
 
 render();
+initFirebaseRealtimeSync();
 </script>
 </body>
 </html>
