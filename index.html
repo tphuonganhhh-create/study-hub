@@ -745,7 +745,11 @@ function loadDb() {
 }
 
 function saveDb() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  } catch (e) {
+    showToast("Bộ nhớ trình duyệt đang đầy, hãy dùng ảnh nhẹ hơn.");
+  }
 }
 
 function showToast(msg) {
@@ -791,12 +795,11 @@ function enforceRulesForUser(u) {
   const now = Date.now();
   const twentyFourHoursMs = 24 * 60 * 60 * 1000;
 
-  // 1. Kiểm tra minh chứng quá 24h
   const stillPending = [];
   for (const p of u.privateData.pendingProofs || []) {
     const elapsed = now - new Date(p.deadlineOrCreatedAt).getTime();
     if (elapsed >= twentyFourHoursMs) {
-      const penaltyText = pickRandomPenalty(`Quá 24h chưa nộp ảnh minh chứng cho môn "${p.subject}".`);
+      const penaltyText = pickRandomPenalty();
       u.privateData.penaltyHistory.unshift({
         id: "pen-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
         reason: `Quá 24h không có ảnh minh chứng (${p.subject})`,
@@ -811,7 +814,6 @@ function enforceRulesForUser(u) {
   }
   if (changed) u.privateData.pendingProofs = stillPending;
 
-  // 2. Kiểm tra ngày hôm qua không học môn gì
   const yesterday = todayKey(-1);
   const alreadyCheckedYesterday = (u.privateData.penaltyHistory || []).some(
     (item) => item.autoDayKey === yesterday
@@ -821,7 +823,7 @@ function enforceRulesForUser(u) {
   );
   const hasAnyStudyAtAll = (u.privateData.studyLogs || []).length > 0;
   if (hasAnyStudyAtAll && !studiedYesterday && !alreadyCheckedYesterday) {
-    const penaltyText = pickRandomPenalty(`Ngày ${yesterday} không học môn nào.`);
+    const penaltyText = pickRandomPenalty();
     u.privateData.penaltyHistory.unshift({
       id: "pen-day-" + yesterday,
       autoDayKey: yesterday,
@@ -1018,7 +1020,7 @@ function renderHomeTab(u) {
 
   const bdayBanner = isBirthdayToday(u.birthDate)
     ? `<div class="card" style="border-color:var(--accent);">
-         <div style="font-weight:800;">🎂 Chúc mừng sinh nhật ${u.nickname}!</div>
+         <div style="font-weight:800;">🎂 Chúc mừng sinh nhật ${escapeHtml(u.nickname)}!</div>
          <div class="muted">Chúc bạn thêm tuổi mới học tập bứt phá và chạm mốc mục tiêu!</div>
        </div>`
     : "";
@@ -1042,7 +1044,7 @@ function renderHomeTab(u) {
          <div class="between">
            <div>
              <strong>⚖️ Có ${unfinishedPenalties.length} hình phạt học tập chưa hoàn tất</strong>
-             <div style="font-size:12px;margin-top:2px;">${unfinishedPenalties[0].penalty}</div>
+             <div style="font-size:12px;margin-top:2px;">${escapeHtml(unfinishedPenalties[0].penalty)}</div>
            </div>
            <button class="danger small" onclick="openPenaltyModal()">Xem & Làm</button>
          </div>
@@ -1071,7 +1073,7 @@ function renderHomeTab(u) {
       <div class="field-group">
         <label class="field-label">Chọn môn học / nhiệm vụ</label>
         <select id="direct-subject-select">
-          ${subjects.map((s) => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)} (${escapeHtml(s.code)})</option>`).join("")}
+          ${subjects.map((s) => `<option value="${escapeAttr(s.name)}">${escapeHtml(s.name)} (${escapeHtml(s.code)})</option>`).join("")}
         </select>
       </div>
       <div class="field-group">
@@ -1246,11 +1248,9 @@ function finishFocusSession(completedFull) {
     createdAt: nowIso()
   });
 
-  // Cập nhật chuỗi ngày học
   const distinctDays = Array.from(new Set(u.privateData.studyLogs.map((l) => l.dayKey))).sort();
   u.privateData.streak = Math.max(1, distinctDays.length);
 
-  // Tạo yêu cầu ảnh minh chứng trong 24 giờ
   u.privateData.pendingProofs.unshift({
     id: "proof-" + Date.now(),
     subject: activeFocusSubject,
@@ -1710,7 +1710,7 @@ function renderProfileTab(u) {
       <div class="field-group">
         <label class="field-label">Biểu tượng / Logo Web</label>
         <div class="pill-list" style="margin-bottom:8px;">
-          ${emojis.map((em) => `<button type="button" class="chip ${brand.iconType !== "image" && brand.iconEmoji === em ? "selected" : ""}" onclick="setBrandEmoji('${em}')">${em}</button>`).join("")}
+          ${emojis.map((em) => `<button type="button" class="chip ${brand.iconType !== "image" && brand.iconEmoji === em ? "selected" : ""}" onclick="setBrandEmoji('${escapeJs(em)}')">${em}</button>`).join("")}
         </div>
         <input type="file" accept="image/*" onchange="handleBrandImageUpload(event)" />
       </div>
@@ -1965,7 +1965,7 @@ function createSubjectQr() {
   }
   const slug = name
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-zA-Z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .toUpperCase()
@@ -2164,7 +2164,7 @@ function escapeAttr(str) {
 }
 
 function escapeJs(str) {
-  return String(str || "").replace(/\/g, "\\").replace(/'/g, "\'");
+  return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
 
 render();
