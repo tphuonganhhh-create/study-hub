@@ -775,6 +775,32 @@ function todayKey(offsetDays = 0) {
   return `${y}-${m}-${day}`;
 }
 
+function dayKeyToDate(dKey) {
+  if (!dKey || typeof dKey !== "string") return null;
+  const parts = dKey.split("-").map((n) => parseInt(n, 10));
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+  return new Date(parts[0], parts[1] - 1, parts[2]);
+}
+
+function shiftDayKey(dKey, deltaDays) {
+  const dt = dayKeyToDate(dKey);
+  if (!dt) return todayKey(deltaDays);
+  dt.setDate(dt.getDate() + deltaDays);
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const day = String(dt.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function diffDaysBetweenKeys(laterKey, earlierKey) {
+  const a = dayKeyToDate(laterKey);
+  const b = dayKeyToDate(earlierKey);
+  if (!a || !b) return 0;
+  const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+  const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+  return Math.round((utcA - utcB) / (24 * 60 * 60 * 1000));
+}
+
 function nowIso() {
   return new Date().toISOString();
 }
@@ -828,7 +854,10 @@ function createDefaultDb() {
         friendRequests: [],
         sentFriendRequests: [],
         privateData: {
-          streak: 1,
+          streak: 0,
+          streakRestores: 0,
+          restoredDays: [],
+          awardedWeekMilestones: [],
           studyLogs: [],
           pendingProofs: [],
           penaltyHistory: [],
@@ -929,6 +958,8 @@ function mergeParsedDb(parsed) {
       ? []
       : rawCustom.map((s) => normalizeSubjectItem(s, "personal")).filter(Boolean);
 
+    const pd = (usr && usr.privateData) || {};
+
     return {
       ...usr,
       id: isPrimary ? PRIMARY_OWNER_ID : usr.id,
@@ -944,20 +975,22 @@ function mergeParsedDb(parsed) {
       friendRequests: Array.isArray(usr && usr.friendRequests) ? usr.friendRequests : [],
       sentFriendRequests: Array.isArray(usr && usr.sentFriendRequests) ? usr.sentFriendRequests : [],
       privateData: {
-        streak: 1,
-        studyLogs: [],
-        pendingProofs: [],
-        penaltyHistory: [],
-        completedChallenges: [],
-        journals: [],
-        posts: ((usr && usr.privateData && usr.privateData.posts) || []).map((pt) => ({
+        streak: typeof pd.streak === "number" ? pd.streak : 0,
+        streakRestores: typeof pd.streakRestores === "number" ? pd.streakRestores : 0,
+        restoredDays: Array.isArray(pd.restoredDays) ? pd.restoredDays : [],
+        awardedWeekMilestones: Array.isArray(pd.awardedWeekMilestones) ? pd.awardedWeekMilestones : [],
+        studyLogs: Array.isArray(pd.studyLogs) ? pd.studyLogs : [],
+        pendingProofs: Array.isArray(pd.pendingProofs) ? pd.pendingProofs : [],
+        penaltyHistory: Array.isArray(pd.penaltyHistory) ? pd.penaltyHistory : [],
+        completedChallenges: Array.isArray(pd.completedChallenges) ? pd.completedChallenges : [],
+        journals: Array.isArray(pd.journals) ? pd.journals : [],
+        posts: ((pd && pd.posts) || []).map((pt) => ({
           ...pt,
           likes: Array.isArray(pt && pt.likes) ? pt.likes : [],
           dislikes: Array.isArray(pt && pt.dislikes) ? pt.dislikes : [],
           comments: (Array.isArray(pt && pt.comments) ? pt.comments : []).map(normalizeCommentItem)
         })),
-        exams: [],
-        ...((usr && usr.privateData) || {})
+        exams: Array.isArray(pd.exams) ? pd.exams : []
       }
     };
   });
@@ -1161,6 +1194,73 @@ function applyBrandAndTheme() {
   }
 }
 
+/* ==================== CHUỖI NGÀY HỌC LIÊN TIẾP & KHÔI PHỤC CHUỖI ==================== */
+function recalculateStreakAndRestores(u, notifyMilestone = false) {
+  if (!u || !u.privateData) return false;
+  let changed = false;
+  const pd = u.privateData;
+  pd.streakRestores = typeof pd.streakRestores === "number" ? pd.streakRestores : 0;
+  pd.restoredDays = Array.isArray(pd.restoredDays) ? pd.restoredDays : [];
+  pd.awardedWeekMilestones = Array.isArray(pd.awardedWeekMilestones) ? pd.awardedWeekMilestones : [];
+
+  const studiedSet = new Set((pd.studyLogs || []).map((l) => l.dayKey).filter(Boolean));
+  const restoredSet = new Set(pd.restoredDays);
+  const today = todayKey(0);
+  const yesterday = todayKey(-1);
+
+  // Tự động dùng lượt khôi phục chuỗi nếu hôm qua bị bỏ lỡ nhưng còn lượt khôi phục và trước đó đang có chuỗi
+  if (studiedSet.size > 0 && !studiedSet.has(yesterday) && !restoredSet.has(yesterday) && pd.streakRestores > 0) {
+    const dayBeforeYesterday = shiftDayKey(yesterday, -1);
+    if (studiedSet.has(dayBeforeYesterday) || restoredSet.has(dayBeforeYesterday)) {
+      pd.streakRestores -= 1;
+      pd.restoredDays.push(yesterday);
+      restoredSet.add(yesterday);
+      changed = true;
+      showToast("🛡️ Đã tự động dùng 1 lượt khôi phục chuỗi cho ngày hôm qua!");
+    }
+  }
+
+  const activeDaysSet = new Set([...studiedSet, ...restoredSet]);
+  let anchorDay = null;
+  if (activeDaysSet.has(today)) {
+    anchorDay = today;
+  } else if (activeDaysSet.has(yesterday)) {
+    anchorDay = yesterday;
+  }
+
+  let consecutive = 0;
+  if (anchorDay) {
+    let cursor = anchorDay;
+    while (activeDaysSet.has(cursor)) {
+      consecutive += 1;
+      cursor = shiftDayKey(cursor, -1);
+    }
+  }
+
+  if (pd.streak !== consecutive) {
+    pd.streak = consecutive;
+    changed = true;
+  }
+
+  // Cứ học tròn 1 tuần (7 ngày liên tiếp) được thêm 2 lần khôi phục chuỗi cho tuần kế tiếp
+  const fullWeeksEarned = Math.floor(consecutive / 7);
+  const alreadyAwardedWeeks = pd.awardedWeekMilestones.length;
+  if (fullWeeksEarned > alreadyAwardedWeeks) {
+    const newWeeks = fullWeeksEarned - alreadyAwardedWeeks;
+    for (let w = alreadyAwardedWeeks + 1; w <= fullWeeksEarned; w++) {
+      pd.awardedWeekMilestones.push(w);
+    }
+    const bonusRestores = newWeeks * 2;
+    pd.streakRestores += bonusRestores;
+    changed = true;
+    if (notifyMilestone) {
+      showToast(`🎉 Tròn ${fullWeeksEarned} tuần học liên tiếp! Nhận thêm +${bonusRestores} lần khôi phục chuỗi.`);
+    }
+  }
+
+  return changed;
+}
+
 function enforceRulesForUser(u) {
   if (!u || !u.privateData) return false;
   let changed = false;
@@ -1186,7 +1286,12 @@ function enforceRulesForUser(u) {
   }
   if (changed) u.privateData.pendingProofs = stillPending;
 
+  if (recalculateStreakAndRestores(u, false)) {
+    changed = true;
+  }
+
   const yesterday = todayKey(-1);
+  const restoredSet = new Set(u.privateData.restoredDays || []);
   const alreadyCheckedYesterday = (u.privateData.penaltyHistory || []).some(
     (item) => item.autoDayKey === yesterday
   );
@@ -1194,7 +1299,7 @@ function enforceRulesForUser(u) {
     (log) => log.dayKey === yesterday
   );
   const hasAnyStudyAtAll = (u.privateData.studyLogs || []).length > 0;
-  if (hasAnyStudyAtAll && !studiedYesterday && !alreadyCheckedYesterday) {
+  if (hasAnyStudyAtAll && !studiedYesterday && !restoredSet.has(yesterday) && !alreadyCheckedYesterday) {
     const penaltyText = pickRandomPenalty();
     u.privateData.penaltyHistory.unshift({
       id: "pen-day-" + yesterday,
@@ -1995,7 +2100,7 @@ function renderLoginView() {
       <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px;">
         <li>Điểm danh môn học/nhiệm vụ bằng quét QR hoặc bấm trực tiếp, sau đó học theo thời gian cài đặt.</li>
         <li>Hết thời gian học cần chụp ảnh minh chứng trong vòng <strong>24 giờ</strong>; quá 24h chưa nộp sẽ kích hoạt hình phạt học tập ngẫu nhiên.</li>
-        <li>Hoàn thành thử thách hoặc hình phạt đều cần chụp/tải ảnh minh chứng để ghi nhận là đã học.</li>
+        <li>Chuỗi học liên tiếp sẽ reset nếu bỏ ngày; cứ học tròn 7 ngày (1 tuần) nhận thêm <strong>+2 lần khôi phục chuỗi</strong> cho tuần kế tiếp.</li>
       </ul>
     </div>
   `;
@@ -2114,6 +2219,7 @@ function renderHomeTab(u) {
 
   const repMin = (db.brand && db.brand.repeatIntervalMin) || 0;
   const repLabel = repMin >= 60 ? `Mỗi ${repMin / 60} giờ` : repMin > 0 ? `Mỗi ${repMin} phút` : "Tắt";
+  const restoresLeft = u.privateData.streakRestores || 0;
 
   const bdayBanner = isBirthdayToday(u.birthDate)
     ? `<div class="card">
@@ -2215,12 +2321,12 @@ function renderHomeTab(u) {
               <strong style="font-size:16px;">${escapeHtml(u.nickname)}</strong>
               ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">${escapeHtml(normalizeLearnerType(u.learnerType))}</span>`)}
             </div>
-            <div class="muted">${escapeHtml(normalizeLearnerType(u.learnerType))} · ID: ${u.id} · Kiểu điểm danh: ${u.checkinMethod === "qr" ? "Mã QR" : "Bấm trực tiếp"}</div>
+            <div class="muted">${escapeHtml(normalizeLearnerType(u.learnerType))} · ID: ${u.id} · 🛡️ Khôi phục chuỗi: ${restoresLeft}</div>
           </div>
         </div>
         <div class="stat-box" style="padding:8px 12px;">
-          <div class="stat-val">🔥 ${u.privateData.streak || 1}</div>
-          <div class="stat-lbl">Chuỗi ngày</div>
+          <div class="stat-val">🔥 ${u.privateData.streak || 0}</div>
+          <div class="stat-lbl">Chuỗi liên tiếp</div>
         </div>
       </div>
     </div>
@@ -2393,8 +2499,7 @@ function recordStudyMinutes(u, subject, minutes, dayKeyOverride) {
     dayKey: dKey,
     createdAt: nowIso()
   });
-  const distinctDays = Array.from(new Set(u.privateData.studyLogs.map((l) => l.dayKey))).sort();
-  u.privateData.streak = Math.max(1, distinctDays.length);
+  recalculateStreakAndRestores(u, true);
 }
 
 function finishFocusSession(completedFull) {
@@ -3446,6 +3551,9 @@ function renderProgressTab(u) {
   const main = document.getElementById("main-content");
   const logs = u.privateData.studyLogs || [];
   const totalMin = logs.reduce((acc, l) => acc + (l.minutes || 0), 0);
+  const currentStreak = u.privateData.streak || 0;
+  const restoresLeft = u.privateData.streakRestores || 0;
+  const daysToNextWeek = currentStreak % 7 === 0 ? 7 : 7 - (currentStreak % 7);
 
   const days7 = [];
   for (let i = -6; i <= 0; i++) {
@@ -3457,9 +3565,9 @@ function renderProgressTab(u) {
 
   const badges = [
     { name: "Khởi động", unlocked: logs.length >= 1, desc: "Hoàn thành phiên học đầu tiên" },
-    { name: "Kiên trì", unlocked: (u.privateData.streak || 0) >= 3, desc: "Đạt chuỗi 3 ngày học" },
-    { name: "Chăm chỉ", unlocked: totalMin >= 120, desc: "Tích lũy 120 phút học" },
-    { name: "Chủ Sở Hữu", unlocked: u.role === "owner", desc: "Sở hữu quyền của Chủ" }
+    { name: "Kiên trì", unlocked: currentStreak >= 3, desc: "Đạt chuỗi 3 ngày học liên tiếp" },
+    { name: "Tròn 1 tuần", unlocked: currentStreak >= 7, desc: "7 ngày liên tiếp (+2 khôi phục chuỗi)" },
+    { name: "Chăm chỉ", unlocked: totalMin >= 120, desc: "Tích lũy 120 phút học" }
   ];
 
   const leaderboard = db.users
@@ -3473,16 +3581,26 @@ function renderProgressTab(u) {
   main.innerHTML = `
     <div class="grid-3">
       <div class="stat-box">
-        <div class="stat-val">${u.privateData.streak || 1}</div>
-        <div class="stat-lbl">Chuỗi ngày</div>
+        <div class="stat-val">${currentStreak}</div>
+        <div class="stat-lbl">Chuỗi liên tiếp</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">🛡️ ${restoresLeft}</div>
+        <div class="stat-lbl">Khôi phục chuỗi</div>
       </div>
       <div class="stat-box">
         <div class="stat-val">${totalMin}p</div>
         <div class="stat-lbl">Tổng phút học</div>
       </div>
-      <div class="stat-box">
-        <div class="stat-val">${logs.length}</div>
-        <div class="stat-lbl">Buổi học</div>
+    </div>
+
+    <div class="card" style="grid-column:1 / -1;">
+      <div class="between">
+        <div>
+          <div style="font-weight:700;font-size:14px;">🔥 Chuỗi học liên tiếp & Lượt khôi phục chuỗi</div>
+          <div class="muted">Bỏ lỡ ngày học sẽ reset chuỗi nếu hết lượt khôi phục. Còn <strong>${daysToNextWeek} ngày</strong> liên tiếp nữa để tròn tuần và nhận thêm <strong>+2 lượt khôi phục chuỗi</strong> cho tuần kế tiếp.</div>
+        </div>
+        <span class="badge">🛡️ Còn ${restoresLeft} lượt</span>
       </div>
     </div>
 
@@ -3525,7 +3643,7 @@ function renderProgressTab(u) {
               <div style="font-weight:700;font-size:13px;">
                 ${escapeHtml(row.user.nickname)} ${row.user.id === u.id ? "(Bạn)" : ""}
               </div>
-              <div class="muted">${escapeHtml(normalizeLearnerType(row.user.learnerType))} · ${row.user.id}</div>
+              <div class="muted">${escapeHtml(normalizeLearnerType(row.user.learnerType))} · Chuỗi ${row.user.privateData?.streak || 0}d · ${row.user.id}</div>
             </div>
           </div>
           <strong>${row.mins} phút</strong>
@@ -4255,7 +4373,10 @@ function createMemberAccount() {
     friendRequests: [],
     sentFriendRequests: [],
     privateData: {
-      streak: 1,
+      streak: 0,
+      streakRestores: 0,
+      restoredDays: [],
+      awardedWeekMilestones: [],
       studyLogs: [],
       pendingProofs: [],
       penaltyHistory: [],
