@@ -709,6 +709,7 @@ function createDefaultDb() {
         ],
         friends: [],
         friendRequests: [],
+        sentFriendRequests: [],
         privateData: {
           streak: 1,
           studyLogs: [],
@@ -774,6 +775,9 @@ function mergeParsedDb(parsed) {
       role: validRole,
       active: isPrimary ? true : (usr.active !== false),
       accent: (usr && usr.accent) || DEFAULT_ACCENT,
+      friends: Array.isArray(usr && usr.friends) ? usr.friends : [],
+      friendRequests: Array.isArray(usr && usr.friendRequests) ? usr.friendRequests : [],
+      sentFriendRequests: Array.isArray(usr && usr.sentFriendRequests) ? usr.sentFriendRequests : [],
       privateData: {
         streak: 1,
         studyLogs: [],
@@ -2382,10 +2386,12 @@ function deleteExamSubjectScore(examId, subId) {
   render();
 }
 
-/* ==================== TAB BẢNG TIN ==================== */
+/* ==================== TAB BẢNG TIN & LỜI MỜI KẾT BẠN ==================== */
 function renderSocialTab(u) {
   const main = document.getElementById("main-content");
   const friends = u.friends || [];
+  const incomingRequests = u.friendRequests || [];
+  const sentRequests = u.sentFriendRequests || [];
   const visibleUsers = db.users.filter((other) => other.id === u.id || friends.includes(other.id));
 
   const feedPosts = [];
@@ -2422,10 +2428,56 @@ function renderSocialTab(u) {
     </div>
 
     <div class="card">
-      <div class="card-title">Bạn bè & Kết bạn qua ID (${friends.length})</div>
+      <div class="card-title">
+        <span>Kết bạn & Lời mời kết bạn</span>
+        <span class="badge">${friends.length} bạn bè</span>
+      </div>
+
       <div class="row" style="margin-bottom:10px;">
-        <input id="friend-id-input" placeholder="Nhập ID bạn bè (VD: ID-1002)" />
-        <button class="primary small" onclick="addFriendById()">Kết bạn</button>
+        <input id="friend-id-input" placeholder="Nhập ID để gửi lời mời (VD: ID-1002)" />
+        <button class="primary small" onclick="sendFriendRequestById()">Gửi lời mời</button>
+      </div>
+
+      <div style="font-weight:700;font-size:13px;margin-bottom:6px;">
+        📩 Lời mời kết bạn đang chờ (${incomingRequests.length})
+      </div>
+      ${incomingRequests.length ? incomingRequests.map((reqId) => {
+        const sender = db.users.find((x) => x.id === reqId);
+        const senderName = sender ? escapeHtml(sender.nickname) : "Tài khoản";
+        return `
+          <div class="list-item between">
+            <div>
+              <strong style="font-size:13px;">${senderName}</strong>
+              <div class="muted">${escapeHtml(reqId)} muốn kết bạn với bạn</div>
+            </div>
+            <div class="row" style="gap:6px;flex-shrink:0;">
+              <button type="button" class="primary small" onclick="acceptFriendRequest('${escapeJs(reqId)}')">Đồng ý</button>
+              <button type="button" class="danger small" onclick="rejectFriendRequest('${escapeJs(reqId)}')">Không đồng ý</button>
+            </div>
+          </div>
+        `;
+      }).join("") : `<div class="muted" style="margin-bottom:8px;">Không có lời mời kết bạn nào đang chờ.</div>`}
+
+      ${sentRequests.length ? `
+        <div style="font-weight:700;font-size:13px;margin-top:10px;margin-bottom:6px;">
+          📤 Lời mời đã gửi (${sentRequests.length})
+        </div>
+        <div class="pill-list" style="margin-bottom:10px;">
+          ${sentRequests.map((targetId) => {
+            const targetObj = db.users.find((x) => x.id === targetId);
+            const label = targetObj ? escapeHtml(targetObj.nickname) : escapeHtml(targetId);
+            return `
+              <span class="chip">
+                <span>${label} · ${escapeHtml(targetId)} (Đang chờ)</span>
+                <button type="button" class="ghost small" style="padding:0 2px;line-height:1;" onclick="cancelSentFriendRequest('${escapeJs(targetId)}')" title="Hủy lời mời">✕</button>
+              </span>
+            `;
+          }).join("")}
+        </div>
+      ` : ""}
+
+      <div style="font-weight:700;font-size:13px;margin-top:8px;margin-bottom:6px;">
+        👥 Danh sách bạn bè (${friends.length})
       </div>
       <div class="pill-list">
         ${friends.length ? friends.map((fid) => {
@@ -2437,7 +2489,7 @@ function renderSocialTab(u) {
               <button type="button" class="ghost small" style="padding:0 2px;line-height:1;" onclick="removeFriendById('${escapeJs(fid)}')" title="Xóa bạn">✕</button>
             </span>
           `;
-        }).join("") : `<span class="muted">Chưa có bạn bè nào. Nhập ID để kết bạn.</span>`}
+        }).join("") : `<span class="muted">Chưa có bạn bè nào. Hãy gửi lời mời qua ID để kết nối.</span>`}
       </div>
     </div>
 
@@ -2504,6 +2556,109 @@ function renderSocialTab(u) {
       }).join("") : `<div class="muted">Chưa có bài đăng nào trong bảng tin.</div>`}
     </div>
   `;
+}
+
+function sendFriendRequestById() {
+  const u = currentUser();
+  if (!u) return;
+  const rawInput = (document.getElementById("friend-id-input").value || "").trim().toUpperCase();
+  if (!rawInput) {
+    showToast("Vui lòng nhập ID người cần gửi lời mời kết bạn.");
+    return;
+  }
+  if (rawInput === u.id.toUpperCase()) {
+    showToast("Bạn không thể tự gửi lời mời kết bạn cho chính mình.");
+    return;
+  }
+
+  const targetUser = db.users.find((x) => x.id.toUpperCase() === rawInput);
+  if (!targetUser) {
+    showToast("Không tìm thấy tài khoản nào với ID này.");
+    return;
+  }
+
+  u.friends = u.friends || [];
+  u.friendRequests = u.friendRequests || [];
+  u.sentFriendRequests = u.sentFriendRequests || [];
+  targetUser.friends = targetUser.friends || [];
+  targetUser.friendRequests = targetUser.friendRequests || [];
+
+  if (u.friends.includes(targetUser.id)) {
+    showToast(`Bạn và ${targetUser.nickname} (${targetUser.id}) đã là bạn bè.`);
+    return;
+  }
+
+  if (u.friendRequests.includes(targetUser.id)) {
+    acceptFriendRequest(targetUser.id);
+    return;
+  }
+
+  if (u.sentFriendRequests.includes(targetUser.id) || targetUser.friendRequests.includes(u.id)) {
+    showToast(`Bạn đã gửi lời mời kết bạn tới ${targetUser.nickname} (${targetUser.id}), đang chờ phản hồi.`);
+    return;
+  }
+
+  u.sentFriendRequests.push(targetUser.id);
+  targetUser.friendRequests.push(u.id);
+  saveDb();
+  showToast(`Đã gửi lời mời kết bạn tới ${targetUser.nickname} (${targetUser.id})!`);
+  render();
+}
+
+function acceptFriendRequest(requesterId) {
+  const u = currentUser();
+  if (!u) return;
+  const sender = db.users.find((x) => x.id === requesterId);
+
+  u.friendRequests = (u.friendRequests || []).filter((id) => id !== requesterId);
+  u.sentFriendRequests = (u.sentFriendRequests || []).filter((id) => id !== requesterId);
+  u.friends = u.friends || [];
+  if (!u.friends.includes(requesterId)) {
+    u.friends.push(requesterId);
+  }
+
+  if (sender) {
+    sender.friendRequests = (sender.friendRequests || []).filter((id) => id !== u.id);
+    sender.sentFriendRequests = (sender.sentFriendRequests || []).filter((id) => id !== u.id);
+    sender.friends = sender.friends || [];
+    if (!sender.friends.includes(u.id)) {
+      sender.friends.push(u.id);
+    }
+  }
+
+  saveDb();
+  showToast(`Đã đồng ý kết bạn với ${sender ? sender.nickname : requesterId}!`);
+  render();
+}
+
+function rejectFriendRequest(requesterId) {
+  const u = currentUser();
+  if (!u) return;
+  const sender = db.users.find((x) => x.id === requesterId);
+
+  u.friendRequests = (u.friendRequests || []).filter((id) => id !== requesterId);
+  if (sender) {
+    sender.sentFriendRequests = (sender.sentFriendRequests || []).filter((id) => id !== u.id);
+  }
+
+  saveDb();
+  showToast(`Đã từ chối lời mời kết bạn từ ${sender ? sender.nickname : requesterId}.`);
+  render();
+}
+
+function cancelSentFriendRequest(targetId) {
+  const u = currentUser();
+  if (!u) return;
+  const target = db.users.find((x) => x.id === targetId);
+
+  u.sentFriendRequests = (u.sentFriendRequests || []).filter((id) => id !== targetId);
+  if (target) {
+    target.friendRequests = (target.friendRequests || []).filter((id) => id !== u.id);
+  }
+
+  saveDb();
+  showToast(`Đã hủy lời mời kết bạn tới ${targetId}.`);
+  render();
 }
 
 function findPostByAuthorAndId(authorId, postId) {
@@ -2615,9 +2770,15 @@ function deletePost(authorId, postId) {
 function removeFriendById(friendId) {
   const u = currentUser();
   if (!u) return;
+  const other = db.users.find((x) => x.id === friendId);
+
   u.friends = (u.friends || []).filter((fid) => fid !== friendId);
+  if (other) {
+    other.friends = (other.friends || []).filter((fid) => fid !== u.id);
+  }
+
   saveDb();
-  showToast(`Đã xóa ${friendId} khỏi danh sách bạn bè.`);
+  showToast(`Đã hủy kết bạn với ${friendId}.`);
   render();
 }
 
@@ -2690,30 +2851,6 @@ function publishPost() {
   }
 
   finalize(photoData, "");
-}
-
-function addFriendById() {
-  const u = currentUser();
-  if (!u) return;
-  const targetId = (document.getElementById("friend-id-input").value || "").trim().toUpperCase();
-  if (!targetId || targetId === u.id) {
-    showToast("Vui lòng nhập ID hợp lệ của người khác.");
-    return;
-  }
-  const targetUser = db.users.find((x) => x.id.toUpperCase() === targetId);
-  if (!targetUser) {
-    showToast("Không tìm thấy tài khoản với ID này.");
-    return;
-  }
-  u.friends = u.friends || [];
-  if (!u.friends.includes(targetUser.id)) {
-    u.friends.push(targetUser.id);
-    saveDb();
-    showToast(`Đã kết bạn với ${targetUser.nickname} (${targetUser.id})`);
-    render();
-  } else {
-    showToast("Hai bạn đã là bạn bè.");
-  }
 }
 
 /* ==================== TAB TIẾN ĐỘ ==================== */
@@ -3426,6 +3563,7 @@ function createMemberAccount() {
     customSubjects: [{ name: "Môn học chính", code: "MAIN-01" }],
     friends: [u.id],
     friendRequests: [],
+    sentFriendRequests: [],
     privateData: {
       streak: 1,
       studyLogs: [],
@@ -3515,7 +3653,8 @@ function deleteMemberAccount(targetUserId) {
     .map((x) => ({
       ...x,
       friends: (x.friends || []).filter((fid) => fid !== targetUserId),
-      friendRequests: (x.friendRequests || []).filter((rid) => rid !== targetUserId)
+      friendRequests: (x.friendRequests || []).filter((rid) => rid !== targetUserId),
+      sentFriendRequests: (x.sentFriendRequests || []).filter((sid) => sid !== targetUserId)
     }));
 
   if (db.sessionUserId === targetUserId) {
