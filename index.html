@@ -620,7 +620,6 @@
 
 <script>
 const STORAGE_KEY = "PSH_WEB_V2_DATA";
-const BACKUP_STORAGE_KEY = "PSH_WEB_V2_BACKUP";
 const LEGACY_STORAGE_KEYS = ["PSH_WEB_V1_DATA"];
 const PRIMARY_OWNER_ID = "ID-0001";
 const DEFAULT_ACCENT = "#2f3542";
@@ -850,50 +849,6 @@ function saveDb() {
   } catch (e) {
     showToast("Bộ nhớ trình duyệt đang đầy, hãy dùng ảnh/video nhẹ hơn hoặc cắt gọn.");
   }
-}
-
-function exportHubJson() {
-  saveDb();
-  const payload = JSON.stringify(db, null, 2);
-  const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `study-hub-sync-${todayKey(0)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast("Đã xuất file JSON dữ liệu!");
-}
-
-function importHubJson(ev) {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const parsed = JSON.parse(String(reader.result || ""));
-      if (!parsed || !Array.isArray(parsed.users)) {
-        showToast("File JSON không đúng cấu trúc dữ liệu của app.");
-        return;
-      }
-      try {
-        localStorage.setItem(BACKUP_STORAGE_KEY, JSON.stringify(db));
-      } catch (e) {
-        // Bỏ qua nếu bộ nhớ dự phòng đầy
-      }
-      db = mergeParsedDb(parsed);
-      saveDb();
-      showToast("Đã nhập dữ liệu đồng bộ thành công!");
-      render();
-    } catch (err) {
-      showToast("File JSON bị lỗi định dạng, dữ liệu hiện tại vẫn được giữ nguyên.");
-    } finally {
-      ev.target.value = "";
-    }
-  };
-  reader.readAsText(file, "utf-8");
 }
 
 function showToast(msg) {
@@ -3210,20 +3165,6 @@ function renderProfileTab(u) {
           <input id="set-focus-min" type="number" min="1" max="300" value="${u.focusMinutes || 25}" />
           <button class="primary small" onclick="saveFocusMinutes()">Lưu</button>
         </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">Chuyển dữ liệu giữa các thiết bị (JSON)</div>
-      <p class="muted" style="margin:0 0 10px;">
-        Tải file JSON từ máy hiện tại để gửi cho thiết bị khác nhập vào khi thử nghiệm. Khi nhập sẽ tự sao lưu bản hiện tại trước khi áp dụng.
-      </p>
-      <div class="grid-2" style="gap:8px;">
-        <button type="button" class="primary small" onclick="exportHubJson()">⬇️ Xuất file JSON</button>
-        <label class="small" style="display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:10px;padding:6px 10px;font-weight:600;cursor:pointer;">
-          ⬆️ Nhập file JSON
-          <input type="file" accept=".json,application/json" style="display:none;" onchange="importHubJson(event)" />
-        </label>
       </div>
     </div>
 
