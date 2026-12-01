@@ -621,6 +621,7 @@
 <script>
 const STORAGE_KEY = "PSH_WEB_V2_DATA";
 const LEGACY_STORAGE_KEYS = ["PSH_WEB_V1_DATA"];
+const PRIMARY_OWNER_ID = "ID-0001";
 const DEFAULT_ACCENT = "#2f3542";
 const MUTED_ACCENTS = ["#2f3542", "#3b5249", "#2b3a55", "#4a3f55", "#6e3535", "#5c4638"];
 
@@ -687,12 +688,12 @@ function createDefaultDb() {
     ],
     users: [
       {
-        id: "ID-0001",
-        email: "admin@studyhub.vn",
-        passwordHash: btoa("admin123"),
+        id: PRIMARY_OWNER_ID,
+        email: "chu-so-huu@studyhub.vn",
+        passwordHash: btoa("MatKhauChuGoc@2026"),
         role: "owner",
         active: true,
-        nickname: "Chủ Sở Hữu",
+        nickname: "Chủ Sở Hữu Gốc",
         gender: "Khác",
         birthDate: "2000-01-01",
         avatar: "",
@@ -706,39 +707,7 @@ function createDefaultDb() {
           { name: "Tiếng Anh", code: "ANH-02" },
           { name: "Kiến trúc / Mỹ thuật", code: "KT-03" }
         ],
-        friends: ["ID-1002"],
-        friendRequests: [],
-        privateData: {
-          streak: 1,
-          studyLogs: [],
-          pendingProofs: [],
-          penaltyHistory: [],
-          completedChallenges: [],
-          journals: [],
-          posts: [],
-          exams: []
-        }
-      },
-      {
-        id: "ID-1002",
-        email: "hocvien@studyhub.vn",
-        passwordHash: btoa("123456"),
-        role: "member",
-        active: true,
-        nickname: "Học Viên Mẫu",
-        gender: "Nữ",
-        birthDate: "2007-05-15",
-        avatar: "",
-        theme: "light",
-        accent: DEFAULT_ACCENT,
-        checkinMethod: "direct",
-        focusMinutes: 25,
-        blockedApps: ["TikTok", "Facebook"],
-        customSubjects: [
-          { name: "Ngữ văn", code: "VAN-01" },
-          { name: "Ngoại ngữ", code: "NN-02" }
-        ],
-        friends: ["ID-0001"],
+        friends: [],
         friendRequests: [],
         privateData: {
           streak: 1,
@@ -786,7 +755,49 @@ let cropState = {
 
 function mergeParsedDb(parsed) {
   const base = createDefaultDb();
-  const result = {
+  const primaryTemplate = base.users[0];
+  const rawUsers = (parsed && Array.isArray(parsed.users) && parsed.users.length)
+    ? parsed.users
+    : base.users;
+
+  const normalizedUsers = rawUsers.map((usr) => {
+    const isPrimary = usr && usr.id === PRIMARY_OWNER_ID;
+    const validRole = isPrimary
+      ? "owner"
+      : (usr && usr.role === "owner" ? "owner" : "member");
+
+    return {
+      ...usr,
+      id: isPrimary ? PRIMARY_OWNER_ID : usr.id,
+      email: isPrimary ? ((usr && usr.email) || primaryTemplate.email) : usr.email,
+      passwordHash: isPrimary ? ((usr && usr.passwordHash) || primaryTemplate.passwordHash) : usr.passwordHash,
+      role: validRole,
+      active: isPrimary ? true : (usr.active !== false),
+      accent: (usr && usr.accent) || DEFAULT_ACCENT,
+      privateData: {
+        streak: 1,
+        studyLogs: [],
+        pendingProofs: [],
+        penaltyHistory: [],
+        completedChallenges: [],
+        journals: [],
+        posts: ((usr && usr.privateData && usr.privateData.posts) || []).map((pt) => ({
+          ...pt,
+          likes: Array.isArray(pt && pt.likes) ? pt.likes : [],
+          dislikes: Array.isArray(pt && pt.dislikes) ? pt.dislikes : [],
+          comments: Array.isArray(pt && pt.comments) ? pt.comments : []
+        })),
+        exams: [],
+        ...((usr && usr.privateData) || {})
+      }
+    };
+  });
+
+  if (!normalizedUsers.some((u) => u.id === PRIMARY_OWNER_ID)) {
+    normalizedUsers.unshift(primaryTemplate);
+  }
+
+  return {
     ...base,
     ...(parsed || {}),
     brand: { ...DEFAULT_BRAND, ...((parsed && parsed.brand) || {}) },
@@ -799,31 +810,8 @@ function mergeParsedDb(parsed) {
     broadcasts: (parsed && Array.isArray(parsed.broadcasts) && parsed.broadcasts.length)
       ? parsed.broadcasts
       : base.broadcasts,
-    users: (parsed && Array.isArray(parsed.users) && parsed.users.length)
-      ? parsed.users
-      : base.users
+    users: normalizedUsers
   };
-  result.users = result.users.map((usr) => ({
-    ...usr,
-    accent: (usr && usr.accent) || DEFAULT_ACCENT,
-    privateData: {
-      streak: 1,
-      studyLogs: [],
-      pendingProofs: [],
-      penaltyHistory: [],
-      completedChallenges: [],
-      journals: [],
-      posts: ((usr && usr.privateData && usr.privateData.posts) || []).map((pt) => ({
-        ...pt,
-        likes: Array.isArray(pt && pt.likes) ? pt.likes : [],
-        dislikes: Array.isArray(pt && pt.dislikes) ? pt.dislikes : [],
-        comments: Array.isArray(pt && pt.comments) ? pt.comments : []
-      })),
-      exams: [],
-      ...((usr && usr.privateData) || {})
-    }
-  }));
-  return result;
 }
 
 function loadDb() {
@@ -1615,7 +1603,7 @@ function renderLoginView() {
     <div class="card">
       <div class="card-title">Đăng nhập tài khoản cá nhân</div>
       <p class="muted" style="margin:0 0 12px;">
-        Mỗi người sử dụng một tài khoản riêng với ID độc lập. Dữ liệu riêng tư của từng tài khoản được cô lập, không ai kiểm soát được thông tin của người khác.
+        Mỗi người sử dụng một tài khoản riêng với ID độc lập. Tài khoản mới mặc định là học viên; chỉ tài khoản chủ với thông tin đăng nhập riêng mới có quyền quản lý hệ thống.
       </p>
       <div class="field-group">
         <label class="field-label">Email</label>
@@ -1629,10 +1617,6 @@ function renderLoginView() {
         </div>
       </div>
       <button class="primary" style="width:100%;margin-top:4px;" onclick="handleLogin()">Đăng nhập</button>
-      <div class="grid-2" style="margin-top:10px;">
-        <button class="small" onclick="fillDemo('admin@studyhub.vn','admin123')">👑 Chủ Sở Hữu</button>
-        <button class="small" onclick="fillDemo('hocvien@studyhub.vn','123456')">🎓 Học viên mẫu</button>
-      </div>
     </div>
 
     <div class="card">
@@ -1659,11 +1643,6 @@ function togglePasswordVisibility(inputId, btnId) {
   }
 }
 
-function fillDemo(email, pass) {
-  document.getElementById("login-email").value = email;
-  document.getElementById("login-pass").value = pass;
-}
-
 function handleLogin() {
   const email = (document.getElementById("login-email").value || "").trim().toLowerCase();
   const pass = document.getElementById("login-pass").value || "";
@@ -1674,7 +1653,7 @@ function handleLogin() {
     showToast("Email hoặc mật khẩu chưa chính xác.");
     return;
   }
-  if (!found.active) {
+  if (!found.active && found.id !== PRIMARY_OWNER_ID) {
     showToast("Tài khoản hiện đang bị khóa truy cập.");
     return;
   }
@@ -1814,7 +1793,7 @@ function renderHomeTab(u) {
           <div style="min-width:0;">
             <div class="row" style="gap:6px;flex-wrap:wrap;">
               <strong style="font-size:16px;">${escapeHtml(u.nickname)}</strong>
-              ${u.role === "owner" ? `<span class="badge owner">👑 CHỦ SỞ HỮU</span>` : ""}
+              ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : "")}
             </div>
             <div class="muted">ID: ${u.id} · Kiểu điểm danh: ${u.checkinMethod === "qr" ? "Mã QR" : "Bấm trực tiếp"}</div>
           </div>
@@ -2095,7 +2074,7 @@ function openPenaltyModal() {
   const modalCard = document.getElementById("modal-card");
   modalCard.innerHTML = `
     <div class="card-title"><span>Hình phạt & Vòng quay học tập</span><button class="ghost small" onclick="closeModal()">✕</button></div>
-    <p class="muted" style="margin:0 0 10px;">Hoàn thành hình phạt cần có ảnh minh chứng mới tính là đã học. Chủ web có thể xóa phạt trực tiếp.</p>
+    <p class="muted" style="margin:0 0 10px;">Hoàn thành hình phạt cần có ảnh minh chứng mới tính là đã học. Tài khoản quản lý có thể xóa phạt trực tiếp.</p>
     <button class="primary small" style="margin-bottom:12px;" onclick="spinManualPenalty()">🎲 Quay thử hình phạt học tập</button>
     ${list.length ? list.map((item) => `
       <div class="list-item">
@@ -2163,7 +2142,7 @@ function deletePenaltyForUser(targetUserId, penaltyId) {
   const actor = currentUser();
   if (!actor) return;
   if (actor.role !== "owner" && actor.id !== targetUserId) {
-    showToast("Chỉ Chủ Sở Hữu mới có quyền xóa hình phạt của tài khoản khác.");
+    showToast("Chỉ tài khoản có quyền quản lý mới có thể xóa phạt.");
     return;
   }
   const targetUser = db.users.find((x) => x.id === targetUserId);
@@ -2480,7 +2459,7 @@ function renderSocialTab(u) {
                 <div>
                   <div class="row" style="gap:6px;">
                     <strong style="font-size:14px;">${escapeHtml(p.author.nickname)}</strong>
-                    ${p.author.role === "owner" ? `<span class="badge owner">👑 CHỦ SỞ HỮU</span>` : ""}
+                    ${p.author.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (p.author.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : "")}
                   </div>
                   <div class="muted">${p.author.id} · ${formatDateTimeVi(p.createdAt)}</div>
                 </div>
@@ -2755,7 +2734,7 @@ function renderProgressTab(u) {
     { name: "Khởi động", unlocked: logs.length >= 1, desc: "Hoàn thành phiên học đầu tiên" },
     { name: "Kiên trì", unlocked: (u.privateData.streak || 0) >= 3, desc: "Đạt chuỗi 3 ngày học" },
     { name: "Chăm chỉ", unlocked: totalMin >= 120, desc: "Tích lũy 120 phút học" },
-    { name: "Chủ Sở Hữu", unlocked: u.role === "owner", desc: "Người sáng lập hệ thống" }
+    { name: "Chủ Sở Hữu", unlocked: u.role === "owner", desc: "Sở hữu quyền quản lý" }
   ];
 
   const leaderboard = db.users
@@ -2916,12 +2895,13 @@ function renderProfileTab(u) {
   const subjects = u.customSubjects || [];
   const emojis = ["📚", "🥁", "🎓", "⚡", "🖤", "🏛️", "🎯", "✨", "🦉"];
   const currentAccent = (u.accent || DEFAULT_ACCENT).toLowerCase();
+  const isPrimaryActor = u.id === PRIMARY_OWNER_ID;
 
   const ownerSection = u.role === "owner" ? `
     <div class="card" style="border-color:var(--accent);">
       <div class="card-title">👑 Bảng Điều Khiển Chủ Sở Hữu</div>
       <p class="muted" style="margin:0 0 12px;">
-        Dữ liệu riêng tư bên trong từng tài khoản thành viên luôn được cô lập; bạn quản lý cấp tài khoản, xóa tài khoản học viên, xóa phạt các tài khoản, chu kỳ thông báo, hình phạt/thử thách và thương hiệu web.
+        Dữ liệu riêng tư bên trong từng tài khoản luôn được cô lập. Tài khoản mới tạo mặc định là Học viên; chỉ Chủ Gốc (${PRIMARY_OWNER_ID}) mới có quyền cấp/gỡ quyền chủ cho tài khoản khác.
       </p>
 
       <div class="field-group">
@@ -2955,7 +2935,7 @@ function renderProfileTab(u) {
 
       <hr style="border:none;border-top:1px solid var(--border);margin:10px 0 14px;" />
 
-      <div style="font-weight:700;margin-bottom:8px;">Cấp tài khoản mới</div>
+      <div style="font-weight:700;margin-bottom:8px;">Cấp tài khoản học viên mới</div>
       <div class="grid-2" style="margin-bottom:8px;">
         <input id="new-user-nick" placeholder="Biệt danh" />
         <input id="new-user-email" type="email" placeholder="Email đăng nhập" />
@@ -2965,24 +2945,41 @@ function renderProfileTab(u) {
         <button class="primary small" onclick="createMemberAccount()">Tạo ID</button>
       </div>
 
-      <div style="font-weight:700;margin-bottom:6px;">Danh sách tài khoản, Xóa tài khoản & Xóa phạt (${db.users.length})</div>
+      <div style="font-weight:700;margin-bottom:6px;">Danh sách tài khoản & Phân quyền (${db.users.length})</div>
       ${db.users.map((mem) => {
         const memPenalties = (mem.privateData && mem.privateData.penaltyHistory) || [];
+        const isPrimaryTarget = mem.id === PRIMARY_OWNER_ID;
+        const canGrantOwner = isPrimaryActor && !isPrimaryTarget;
+        const canManageMember = !isPrimaryTarget && mem.id !== u.id && (isPrimaryActor || mem.role !== "owner");
+
         return `
           <div class="list-item">
-            <div class="between">
+            <div class="between" style="align-items:flex-start;">
               <div>
-                <div style="font-weight:700;font-size:13px;">${escapeHtml(mem.nickname)} <span class="badge">${mem.id}</span></div>
+                <div class="row" style="gap:6px;flex-wrap:wrap;">
+                  <strong style="font-size:13px;">${escapeHtml(mem.nickname)}</strong>
+                  <span class="badge">${mem.id}</span>
+                  ${isPrimaryTarget
+                    ? `<span class="badge owner">👑 CHỦ GỐC</span>`
+                    : mem.role === "owner"
+                      ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>`
+                      : `<span class="badge">🎓 Học viên</span>`}
+                </div>
                 <div class="muted">${escapeHtml(mem.email)} · ${memPenalties.length} phạt</div>
               </div>
-              ${mem.role === "owner" ? `<span class="badge owner">Chủ</span>` : `
-                <div class="row" style="gap:6px;">
+              <div class="row" style="gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+                ${canGrantOwner ? `
+                  <button class="small ${mem.role === "owner" ? "" : "primary"}" onclick="toggleOwnerRole('${escapeJs(mem.id)}')">
+                    ${mem.role === "owner" ? "Gỡ quyền chủ" : "👑 Cấp quyền chủ"}
+                  </button>
+                ` : ""}
+                ${canManageMember ? `
                   <button class="small ${mem.active ? "danger" : "primary"}" onclick="toggleUserActive('${escapeJs(mem.id)}')">
                     ${mem.active ? "Khóa" : "Mở"}
                   </button>
                   <button class="small danger" onclick="deleteMemberAccount('${escapeJs(mem.id)}')">Xóa</button>
-                </div>
-              `}
+                ` : ""}
+              </div>
             </div>
             ${memPenalties.length ? `
               <div style="margin-top:8px;padding-left:8px;border-left:2px solid var(--border);">
@@ -3026,9 +3023,9 @@ function renderProfileTab(u) {
       <div class="row" style="margin-bottom:12px;">
         <div class="avatar lg">${renderAvatarInner(u)}</div>
         <div>
-          <div class="row" style="gap:6px;">
+          <div class="row" style="gap:6px;flex-wrap:wrap;">
             <strong style="font-size:17px;">${escapeHtml(u.nickname)}</strong>
-            ${u.role === "owner" ? `<span class="badge owner">👑 CHỦ SỞ HỮU</span>` : ""}
+            ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">🎓 Học viên</span>`)}
           </div>
           <div class="muted">ID: ${u.id} · ${escapeHtml(u.email)}</div>
           <label class="small" style="display:inline-block;margin-top:6px;border:1px solid var(--border);padding:5px 10px;border-radius:10px;cursor:pointer;">
@@ -3339,7 +3336,7 @@ function saveBrandSettings() {
 function createMemberAccount() {
   const u = currentUser();
   if (!u || u.role !== "owner") return;
-  const nick = (document.getElementById("new-user-nick").value || "").trim() || "Thành viên mới";
+  const nick = (document.getElementById("new-user-nick").value || "").trim() || "Học viên mới";
   const email = (document.getElementById("new-user-email").value || "").trim();
   const pass = (document.getElementById("new-user-pass").value || "").trim();
   if (!email || !pass) {
@@ -3381,15 +3378,48 @@ function createMemberAccount() {
     }
   });
   saveDb();
-  showToast(`Đã cấp tài khoản ${nick} (${newId})`);
+  showToast(`Đã tạo tài khoản học viên ${nick} (${newId})`);
+  render();
+}
+
+function toggleOwnerRole(targetUserId) {
+  const actor = currentUser();
+  if (!actor || actor.id !== PRIMARY_OWNER_ID) {
+    showToast("Chỉ duy nhất Chủ Gốc mới có quyền cấp hoặc gỡ quyền chủ.");
+    return;
+  }
+  if (targetUserId === PRIMARY_OWNER_ID) {
+    showToast("Không thể thay đổi quyền của Chủ Gốc.");
+    return;
+  }
+  const target = db.users.find((x) => x.id === targetUserId);
+  if (!target) {
+    showToast("Không tìm thấy tài khoản.");
+    return;
+  }
+  target.role = target.role === "owner" ? "member" : "owner";
+  saveDb();
+  showToast(
+    target.role === "owner"
+      ? `Đã cấp quyền Chủ cho ${target.nickname} (${target.id})!`
+      : `Đã gỡ quyền Chủ của ${target.nickname} (${target.id}), trở về Học viên.`
+  );
   render();
 }
 
 function toggleUserActive(id) {
   const u = currentUser();
   if (!u || u.role !== "owner") return;
+  if (id === PRIMARY_OWNER_ID) {
+    showToast("Không thể khóa tài khoản Chủ Gốc.");
+    return;
+  }
   const target = db.users.find((x) => x.id === id);
-  if (target && target.role !== "owner") {
+  if (target && target.id !== PRIMARY_OWNER_ID) {
+    if (target.role === "owner" && u.id !== PRIMARY_OWNER_ID) {
+      showToast("Chỉ Chủ Gốc mới có thể khóa tài khoản đồng chủ.");
+      return;
+    }
     target.active = !target.active;
     saveDb();
     showToast(target.active ? `Đã mở khóa ${target.id}` : `Đã khóa ${target.id}`);
@@ -3400,7 +3430,7 @@ function toggleUserActive(id) {
 function deleteMemberAccount(targetUserId) {
   const actor = currentUser();
   if (!actor || actor.role !== "owner") {
-    showToast("Chỉ Chủ Sở Hữu mới có quyền xóa tài khoản học viên.");
+    showToast("Chỉ tài khoản có quyền quản lý mới có thể xóa tài khoản.");
     return;
   }
   const target = db.users.find((x) => x.id === targetUserId);
@@ -3408,8 +3438,12 @@ function deleteMemberAccount(targetUserId) {
     showToast("Không tìm thấy tài khoản cần xóa.");
     return;
   }
-  if (target.role === "owner") {
-    showToast("Không thể xóa tài khoản Chủ Sở Hữu.");
+  if (target.id === PRIMARY_OWNER_ID) {
+    showToast("Không thể xóa tài khoản Chủ Gốc.");
+    return;
+  }
+  if (target.role === "owner" && actor.id !== PRIMARY_OWNER_ID) {
+    showToast("Chỉ Chủ Gốc mới có thể xóa tài khoản đồng chủ.");
     return;
   }
   if (!confirm(`Xóa vĩnh viễn tài khoản ${target.nickname} (${target.id}) và toàn bộ dữ liệu riêng của tài khoản này?`)) {
