@@ -126,6 +126,22 @@
     border-right: 1px solid var(--border);
   }
 
+  @media (min-width: 640px) {
+    body {
+      background: var(--surface);
+      padding: 16px;
+    }
+
+    .app-shell {
+      max-width: 780px;
+      min-height: calc(100dvh - 32px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+  }
+
   @media (max-width: 480px) {
     .app-shell {
       border: none;
@@ -140,7 +156,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 12px 14px;
+    padding: 12px 16px;
     background: var(--bg);
     border-bottom: 1px solid var(--border);
   }
@@ -189,10 +205,24 @@
 
   .content {
     flex: 1;
-    padding: 14px 16px 92px;
+    padding: 16px 18px 96px;
     display: flex;
     flex-direction: column;
     gap: 14px;
+  }
+
+  @media (min-width: 680px) {
+    .content {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 16px;
+      padding: 18px 20px 96px;
+    }
+
+    .content > .alert-box {
+      grid-column: 1 / -1;
+    }
   }
 
   .card {
@@ -241,6 +271,12 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
+  }
+
+  @media (min-width: 680px) {
+    .content > .grid-3 {
+      grid-column: 1 / -1;
+    }
   }
 
   .stat-box {
@@ -361,6 +397,24 @@
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     z-index: 25;
+  }
+
+  @media (min-width: 640px) {
+    .bottom-nav {
+      bottom: 16px;
+      max-width: 780px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .nav-btn {
+      flex-direction: row;
+      justify-content: center;
+      gap: 6px;
+      font-size: 13px;
+      padding: 11px 8px;
+    }
   }
 
   .nav-btn {
@@ -505,6 +559,23 @@
     text-align: center;
   }
 
+  .qr-canvas-holder {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 8px auto;
+    padding: 8px;
+    background: #ffffff;
+    border-radius: 10px;
+    width: fit-content;
+  }
+
+  .qr-canvas-holder img,
+  .qr-canvas-holder canvas {
+    display: block;
+    border-radius: 6px;
+  }
+
   .field-group {
     display: flex;
     flex-direction: column;
@@ -620,6 +691,8 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyDckAcEmXZgpEACjcKvWoxX1joA8-ck8Os",
@@ -652,6 +725,12 @@ const DEFAULT_BRAND = {
   repeatIntervalMin: 0,
   lastRepeatAlertAt: ""
 };
+
+const DEFAULT_SHARED_SUBJECTS = [
+  { name: "Toán học", code: "TOAN-01", scope: "shared" },
+  { name: "Tiếng Anh", code: "ANH-02", scope: "shared" },
+  { name: "Kiến trúc / Mỹ thuật", code: "KT-03", scope: "shared" }
+];
 
 const DEFAULT_PENALTIES = [
   "Ôn lại toàn bộ từ vựng/công thức cốt lõi của môn vừa học trong 20 phút.",
@@ -694,6 +773,7 @@ function createDefaultDb() {
     sessionUserId: null,
     activeTab: "home",
     brand: { ...DEFAULT_BRAND },
+    sharedSubjects: DEFAULT_SHARED_SUBJECTS.map((s) => ({ ...s })),
     penalties: [...DEFAULT_PENALTIES],
     challenges: [...DEFAULT_CHALLENGES],
     broadcasts: [
@@ -718,13 +798,10 @@ function createDefaultDb() {
         theme: "light",
         accent: DEFAULT_ACCENT,
         checkinMethod: null,
+        subjectPoolMode: "all",
         focusMinutes: 25,
         blockedApps: ["TikTok", "Game"],
-        customSubjects: [
-          { name: "Toán học", code: "TOAN-01" },
-          { name: "Tiếng Anh", code: "ANH-02" },
-          { name: "Kiến trúc / Mỹ thuật", code: "KT-03" }
-        ],
+        customSubjects: [],
         friends: [],
         friendRequests: [],
         sentFriendRequests: [],
@@ -747,6 +824,9 @@ let db = loadDb();
 let focusInterval = null;
 let focusRemainingSec = 0;
 let activeFocusSubject = "";
+let qrCameraStream = null;
+let qrCameraRafId = null;
+let lastQrImageDataUrl = "";
 
 let videoTrimState = {
   file: null,
@@ -772,6 +852,23 @@ let cropState = {
   startRect: null
 };
 
+function normalizeSubjectItem(item, defaultScope = "personal") {
+  if (!item) return null;
+  if (typeof item === "string") {
+    const clean = item.trim();
+    if (!clean) return null;
+    return { name: clean, code: clean.toUpperCase(), scope: defaultScope };
+  }
+  const name = (item.name || item.code || "").trim();
+  const code = (item.code || item.name || "").trim().toUpperCase();
+  if (!name && !code) return null;
+  return {
+    name: name || code,
+    code: code || name.toUpperCase(),
+    scope: item.scope === "shared" ? "shared" : defaultScope
+  };
+}
+
 function mergeParsedDb(parsed) {
   const base = createDefaultDb();
   const primaryTemplate = base.users[0];
@@ -779,11 +876,27 @@ function mergeParsedDb(parsed) {
     ? parsed.users
     : base.users;
 
+  const hasExplicitShared = parsed && Array.isArray(parsed.sharedSubjects);
+  const rawShared = hasExplicitShared
+    ? parsed.sharedSubjects
+    : (rawUsers[0] && Array.isArray(rawUsers[0].customSubjects) && rawUsers[0].customSubjects.length
+      ? rawUsers[0].customSubjects
+      : DEFAULT_SHARED_SUBJECTS);
+
+  const normalizedSharedSubjects = rawShared
+    .map((s) => normalizeSubjectItem(s, "shared"))
+    .filter(Boolean);
+
   const normalizedUsers = rawUsers.map((usr) => {
     const isPrimary = usr && usr.id === PRIMARY_OWNER_ID;
     const validRole = isPrimary
       ? "owner"
       : (usr && usr.role === "owner" ? "owner" : "member");
+
+    const rawCustom = Array.isArray(usr && usr.customSubjects) ? usr.customSubjects : [];
+    const normalizedCustom = isPrimary && !hasExplicitShared
+      ? []
+      : rawCustom.map((s) => normalizeSubjectItem(s, "personal")).filter(Boolean);
 
     return {
       ...usr,
@@ -793,6 +906,8 @@ function mergeParsedDb(parsed) {
       role: validRole,
       active: isPrimary ? true : (usr.active !== false),
       accent: (usr && usr.accent) || DEFAULT_ACCENT,
+      subjectPoolMode: (usr && usr.subjectPoolMode) || "all",
+      customSubjects: normalizedCustom,
       friends: Array.isArray(usr && usr.friends) ? usr.friends : [],
       friendRequests: Array.isArray(usr && usr.friendRequests) ? usr.friendRequests : [],
       sentFriendRequests: Array.isArray(usr && usr.sentFriendRequests) ? usr.sentFriendRequests : [],
@@ -823,6 +938,7 @@ function mergeParsedDb(parsed) {
     ...base,
     ...(parsed || {}),
     brand: { ...DEFAULT_BRAND, ...((parsed && parsed.brand) || {}) },
+    sharedSubjects: normalizedSharedSubjects,
     penalties: (parsed && Array.isArray(parsed.penalties) && parsed.penalties.length)
       ? parsed.penalties
       : [...DEFAULT_PENALTIES],
@@ -834,6 +950,26 @@ function mergeParsedDb(parsed) {
       : base.broadcasts,
     users: normalizedUsers
   };
+}
+
+function getAvailableSubjectsForUser(u, poolOverride) {
+  const shared = (db.sharedSubjects || []).map((s) => ({ ...s, scope: "shared" }));
+  const personal = ((u && u.customSubjects) || []).map((s) => ({ ...s, scope: "personal" }));
+  const mode = poolOverride || (u && u.subjectPoolMode) || "all";
+
+  if (mode === "shared") return shared;
+  if (mode === "personal") return personal;
+
+  const combined = [];
+  const seenCodes = new Set();
+  for (const item of [...shared, ...personal]) {
+    const key = (item.code || item.name).toLowerCase();
+    if (!seenCodes.has(key)) {
+      seenCodes.add(key);
+      combined.push(item);
+    }
+  }
+  return combined;
 }
 
 function loadDb() {
@@ -1087,6 +1223,7 @@ function isBirthdayToday(birthDateStr) {
 }
 
 function render() {
+  stopQrCameraScanner();
   applyBrandAndTheme();
   const u = currentUser();
   const headerActions = document.getElementById("header-actions");
@@ -1141,6 +1278,145 @@ function render() {
       break;
     default:
       renderHomeTab(u);
+  }
+}
+
+/* ==================== RENDER MÃ QR THẬT & QUÉT QR THẬT ==================== */
+function renderQrCodeBoxesInDom() {
+  if (typeof QRCode === "undefined") return;
+  document.querySelectorAll("[data-qr-value]").forEach((el) => {
+    const val = el.getAttribute("data-qr-value") || "";
+    if (!val) return;
+    el.innerHTML = "";
+    try {
+      new QRCode(el, {
+        text: val,
+        width: 128,
+        height: 128,
+        colorDark: "#111111",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    } catch (e) {
+      el.textContent = val;
+    }
+  });
+}
+
+function decodeQrFromDataUrl(dataUrl, callback) {
+  if (typeof jsQR === "undefined") {
+    callback(null, "Không tải được thư viện đọc mã QR (jsQR).");
+    return;
+  }
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    const maxDim = 900;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    canvas.width = Math.max(64, Math.round(img.width * scale));
+    canvas.height = Math.max(64, Math.round(img.height * scale));
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const code = jsQR(imageData.data, imageData.width, imageData.height, {
+      inversionAttempts: "attemptBoth"
+    });
+    if (code && code.data) {
+      callback(code.data.trim(), null);
+    } else {
+      callback(null, "Không phát hiện mã QR rõ nét trong ảnh.");
+    }
+  };
+  img.onerror = () => callback(null, "Không đọc được file ảnh này.");
+  img.src = dataUrl;
+}
+
+function applyDecodedQrValueToCheckin(rawData) {
+  const clean = (rawData || "").trim();
+  if (!clean) return;
+  const input = document.getElementById("qr-code-input");
+  if (input) input.value = clean;
+  const statusEl = document.getElementById("qr-scan-status");
+  if (statusEl) {
+    statusEl.innerHTML = `✅ Đã quét mã QR: <strong>${escapeHtml(clean)}</strong>`;
+  }
+  showToast(`Đã nhận diện mã QR: ${clean}`);
+}
+
+function openCameraQrScannerModal() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showToast("Trình duyệt không hỗ trợ mở camera trực tiếp. Hãy dùng nút Tải ảnh mã QR.");
+    return;
+  }
+
+  const modalCard = document.getElementById("modal-card");
+  modalCard.innerHTML = `
+    <div class="card-title">
+      <span>📷 Quét mã QR môn học qua camera</span>
+      <button type="button" class="ghost small" onclick="closeModal()">✕</button>
+    </div>
+    <p class="muted" style="margin:0 0 10px;">
+      Hướng camera vào mã QR môn học do chủ hoặc học viên tạo để tự động điền mã điểm danh.
+    </p>
+    <div style="background:#000;border-radius:12px;overflow:hidden;margin-bottom:10px;position:relative;">
+      <video id="qr-camera-video" playsinline autoplay muted style="width:100%;max-height:280px;display:block;object-fit:cover;"></video>
+    </div>
+    <div id="qr-live-status" class="muted" style="margin-bottom:12px;">Đang khởi động camera...</div>
+    <button type="button" style="width:100%;" onclick="closeModal()">Đóng camera</button>
+  `;
+  document.getElementById("modal-backdrop").classList.add("open");
+
+  const videoEl = document.getElementById("qr-camera-video");
+  const statusEl = document.getElementById("qr-live-status");
+  const workCanvas = document.createElement("canvas");
+  const workCtx = workCanvas.getContext("2d", { willReadFrequently: true });
+
+  navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: "environment" } },
+    audio: false
+  }).then((stream) => {
+    qrCameraStream = stream;
+    if (!videoEl) return;
+    videoEl.srcObject = stream;
+    videoEl.play().catch(() => {});
+    if (statusEl) statusEl.textContent = "Đang quét tìm mã QR...";
+
+    const scanFrame = () => {
+      if (!qrCameraStream || !videoEl || typeof jsQR === "undefined") return;
+      if (videoEl.readyState >= videoEl.HAVE_ENOUGH_DATA && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+        const scale = Math.min(1, 640 / Math.max(videoEl.videoWidth, videoEl.videoHeight));
+        workCanvas.width = Math.round(videoEl.videoWidth * scale);
+        workCanvas.height = Math.round(videoEl.videoHeight * scale);
+        workCtx.drawImage(videoEl, 0, 0, workCanvas.width, workCanvas.height);
+        const imgData = workCtx.getImageData(0, 0, workCanvas.width, workCanvas.height);
+        const result = jsQR(imgData.data, imgData.width, imgData.height, {
+          inversionAttempts: "attemptBoth"
+        });
+        if (result && result.data) {
+          const decoded = result.data.trim();
+          closeModal();
+          applyDecodedQrValueToCheckin(decoded);
+          return;
+        }
+      }
+      qrCameraRafId = requestAnimationFrame(scanFrame);
+    };
+    qrCameraRafId = requestAnimationFrame(scanFrame);
+  }).catch(() => {
+    if (statusEl) {
+      statusEl.textContent = "Không truy cập được camera (hãy cấp quyền camera hoặc dùng nút Tải ảnh mã QR).";
+    }
+  });
+}
+
+function stopQrCameraScanner() {
+  if (qrCameraRafId) {
+    cancelAnimationFrame(qrCameraRafId);
+    qrCameraRafId = null;
+  }
+  if (qrCameraStream) {
+    qrCameraStream.getTracks().forEach((tr) => tr.stop());
+    qrCameraStream = null;
   }
 }
 
@@ -1685,7 +1961,7 @@ function renderLoginView() {
     <div class="card">
       <div class="card-title">Quy luật học tập tiến bộ</div>
       <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px;">
-        <li>Điểm danh môn học/nhiệm vụ bằng QR hoặc bấm trực tiếp, sau đó học theo thời gian cài đặt.</li>
+        <li>Điểm danh môn học/nhiệm vụ bằng quét QR hoặc bấm trực tiếp, sau đó học theo thời gian cài đặt.</li>
         <li>Hết thời gian học cần chụp ảnh minh chứng trong vòng <strong>24 giờ</strong>; quá 24h chưa nộp sẽ kích hoạt hình phạt học tập ngẫu nhiên.</li>
         <li>Hoàn thành thử thách hoặc hình phạt đều cần chụp/tải ảnh minh chứng để ghi nhận là đã học.</li>
       </ul>
@@ -1736,7 +2012,7 @@ function logoutUser() {
 function renderFirstLoginCheckinSetup(u) {
   const main = document.getElementById("main-content");
   main.innerHTML = `
-    <div class="card">
+    <div class="card" style="grid-column:1 / -1;">
       <div class="drum-banner" style="margin-bottom:12px;">
         <span class="drum-icon">🥁</span>
         <div>
@@ -1747,11 +2023,11 @@ function renderFirstLoginCheckinSetup(u) {
       <div style="display:flex;flex-direction:column;gap:10px;">
         <button class="card" style="text-align:left;box-shadow:none;" onclick="chooseFirstCheckin('direct')">
           <div style="font-weight:700;">👆 Điểm danh bấm trực tiếp trong app</div>
-          <div class="muted">Chọn môn học/nhiệm vụ và bấm bắt đầu học ngay trên màn hình.</div>
+          <div class="muted">Chọn môn học/nhiệm vụ (dùng chung của chủ hoặc riêng của bạn) và bấm bắt đầu học ngay.</div>
         </button>
         <button class="card" style="text-align:left;box-shadow:none;" onclick="chooseFirstCheckin('qr')">
           <div style="font-weight:700;">📷 Điểm danh bằng mã QR</div>
-          <div class="muted">Tải ảnh mã QR lên hoặc nhập/quét mã môn học để điểm danh.</div>
+          <div class="muted">Quét mã QR thật qua camera, tải ảnh mã QR lên hoặc nhập mã môn học để điểm danh.</div>
         </button>
       </div>
     </div>
@@ -1768,11 +2044,19 @@ function chooseFirstCheckin(method) {
 }
 
 /* ==================== TAB HỌC TẬP ==================== */
+function getPoolModeLabel(mode) {
+  if (mode === "shared") return "Dùng chung (Chủ tạo)";
+  if (mode === "personal") return "Riêng của tôi";
+  return "Tất cả (Chung + Riêng)";
+}
+
 function renderHomeTab(u) {
   const main = document.getElementById("main-content");
-  const subjects = u.customSubjects && u.customSubjects.length
-    ? u.customSubjects
-    : [{ name: "Môn học tự do", code: "FREE-01" }];
+  const poolMode = u.subjectPoolMode || "all";
+  let subjects = getAvailableSubjectsForUser(u, poolMode);
+  if (!subjects.length) {
+    subjects = [{ name: "Môn học tự do", code: "FREE-01", scope: "personal" }];
+  }
 
   const latestBroadcast = (db.broadcasts && db.broadcasts[0]) || {
     title: "Trống học tập tiến bộ!",
@@ -1783,7 +2067,7 @@ function renderHomeTab(u) {
   const repLabel = repMin >= 60 ? `Mỗi ${repMin / 60} giờ` : repMin > 0 ? `Mỗi ${repMin} phút` : "Tắt";
 
   const bdayBanner = isBirthdayToday(u.birthDate)
-    ? `<div class="card" style="border-color:var(--accent);">
+    ? `<div class="card">
          <div style="font-weight:800;">🎂 Chúc mừng sinh nhật ${escapeHtml(u.nickname)}!</div>
          <div class="muted">Chúc bạn thêm tuổi mới học tập bứt phá và chạm mốc mục tiêu!</div>
        </div>`
@@ -1815,16 +2099,36 @@ function renderHomeTab(u) {
        </div>`
     : "";
 
+  const poolSelectorHtml = `
+    <div class="field-group">
+      <label class="field-label">Nguồn danh sách mã môn học</label>
+      <div class="pill-list">
+        <button type="button" class="chip ${poolMode === "all" ? "selected" : ""}" onclick="setUserSubjectPoolMode('all')">Chung + Riêng</button>
+        <button type="button" class="chip ${poolMode === "shared" ? "selected" : ""}" onclick="setUserSubjectPoolMode('shared')">Dùng chung (Chủ tạo)</button>
+        <button type="button" class="chip ${poolMode === "personal" ? "selected" : ""}" onclick="setUserSubjectPoolMode('personal')">Riêng của tôi</button>
+      </div>
+    </div>
+  `;
+
   let checkinBlock = "";
   if (u.checkinMethod === "qr") {
     checkinBlock = `
-      <div class="field-group">
-        <label class="field-label">Tải ảnh mã QR môn học hoặc nhập mã QR</label>
-        <input type="file" accept="image/*" onchange="handleQrImageUpload(event)" />
+      ${poolSelectorHtml}
+      <div class="grid-2" style="margin-bottom:8px;">
+        <button type="button" class="small" onclick="openCameraQrScannerModal()">📷 Mở camera quét QR</button>
+        <label class="small" style="display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:600;text-align:center;">
+          🖼️ Tải ảnh mã QR
+          <input type="file" accept="image/*" style="display:none;" onchange="handleQrImageUpload(event)" />
+        </label>
+      </div>
+      <div id="qr-scan-status" class="muted" style="margin-bottom:8px;">
+        ${lastQrImageDataUrl
+          ? `<button type="button" class="ghost small" style="padding:0;text-decoration:underline;" onclick="openLastQrPhotoEditor()">✂️ Chỉnh sửa ảnh QR vừa tải</button>`
+          : "Quét QR trực tiếp hoặc tải ảnh QR do chủ/học viên tạo để tự điền mã."}
       </div>
       <div class="field-group">
         <label class="field-label">Mã QR môn học</label>
-        <input id="qr-code-input" placeholder="Ví dụ: TOAN-01 hoặc tên môn" />
+        <input id="qr-code-input" placeholder="Ví dụ: TOAN-01 hoặc quét mã QR" />
       </div>
       <div class="field-group">
         <label class="field-label">Thời gian học (phút)</label>
@@ -1834,10 +2138,14 @@ function renderHomeTab(u) {
     `;
   } else {
     checkinBlock = `
+      ${poolSelectorHtml}
       <div class="field-group">
-        <label class="field-label">Chọn môn học / nhiệm vụ</label>
+        <label class="field-label">Chọn môn học / nhiệm vụ (${escapeHtml(getPoolModeLabel(poolMode))})</label>
         <select id="direct-subject-select">
-          ${subjects.map((s) => `<option value="${escapeAttr(s.name)}">${escapeHtml(s.name)} (${escapeHtml(s.code)})</option>`).join("")}
+          ${subjects.map((s) => {
+            const tag = s.scope === "shared" ? "Chung" : "Riêng";
+            return `<option value="${escapeAttr(s.name)}">[${tag}] ${escapeHtml(s.name)} (${escapeHtml(s.code)})</option>`;
+          }).join("")}
         </select>
       </div>
       <div class="field-group">
@@ -1914,14 +2222,46 @@ function renderHomeTab(u) {
   `;
 }
 
+function setUserSubjectPoolMode(mode) {
+  const u = currentUser();
+  if (!u) return;
+  u.subjectPoolMode = mode;
+  saveDb();
+  render();
+}
+
 function handleQrImageUpload(ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
-  const baseName = file.name.replace(/\.[^/.]+$/, "").toUpperCase();
-  const input = document.getElementById("qr-code-input");
-  if (input) input.value = baseName || "QR-HOC-TAP";
-  openPhotoEditor(file, 1, () => {
-    showToast("Đã nhận ảnh mã QR sau khi chỉnh sửa!");
+  const reader = new FileReader();
+  reader.onload = () => {
+    lastQrImageDataUrl = reader.result;
+    decodeQrFromDataUrl(reader.result, (decodedText, errMsg) => {
+      if (decodedText) {
+        applyDecodedQrValueToCheckin(decodedText);
+      } else {
+        const statusEl = document.getElementById("qr-scan-status");
+        if (statusEl) {
+          statusEl.innerHTML = `${escapeHtml(errMsg || "Không đọc được QR")} · <button type="button" class="ghost small" style="padding:0;text-decoration:underline;" onclick="openLastQrPhotoEditor()">✂️ Cắt/chỉnh ảnh để quét lại</button>`;
+        }
+        showToast("Không nhận diện được mã QR trong ảnh; bạn có thể cắt/chỉnh ảnh hoặc nhập mã thủ công.");
+      }
+    });
+  };
+  reader.readAsDataURL(file);
+}
+
+function openLastQrPhotoEditor() {
+  if (!lastQrImageDataUrl) return;
+  openPhotoEditor(lastQrImageDataUrl, 1, (editedDataUrl) => {
+    lastQrImageDataUrl = editedDataUrl;
+    decodeQrFromDataUrl(editedDataUrl, (decodedText, errMsg) => {
+      if (decodedText) {
+        applyDecodedQrValueToCheckin(decodedText);
+      } else {
+        showToast(errMsg || "Vẫn chưa đọc được mã QR từ ảnh đã chỉnh.");
+      }
+    });
   });
 }
 
@@ -1931,10 +2271,11 @@ function startStudyFromQr() {
   const code = (document.getElementById("qr-code-input").value || "").trim();
   const minutes = Math.max(1, parseInt(document.getElementById("study-minutes-input").value, 10) || u.focusMinutes || 25);
   if (!code) {
-    showToast("Vui lòng tải ảnh mã QR hoặc nhập mã môn học.");
+    showToast("Vui lòng quét mã QR, tải ảnh mã QR hoặc nhập mã môn học.");
     return;
   }
-  const matched = (u.customSubjects || []).find(
+  const available = getAvailableSubjectsForUser(u, "all");
+  const matched = available.find(
     (s) => s.code.toLowerCase() === code.toLowerCase() || s.name.toLowerCase() === code.toLowerCase()
   );
   const subjectName = matched ? matched.name : code;
@@ -2339,7 +2680,7 @@ function renderExamsTab(u) {
       }).join("") : `<div class="muted">Tạo kỳ thi đầu tiên để bắt đầu ghi dấu chặng đường năm tháng.</div>`}
     </div>
 
-    <div class="card">
+    <div class="card" style="grid-column:1 / -1;">
       <div class="card-title">Danh sách kỳ thi & Nhập điểm môn (${filteredExams.length})</div>
       ${filteredExams.length ? filteredExams.map((ex) => {
         const subs = ex.subjects || [];
@@ -2552,7 +2893,7 @@ function renderSocialTab(u) {
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" style="grid-column:1 / -1;">
       <div class="card-title">Bảng tin trạng thái (${feedPosts.length})</div>
       ${feedPosts.length ? feedPosts.map((p) => {
         const canDelete = p.author.id === u.id || u.role === "owner";
@@ -2985,7 +3326,7 @@ function renderProgressTab(u) {
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" style="grid-column:1 / -1;">
       <div class="card-title">Bảng xếp hạng học tập</div>
       ${leaderboard.map((row, idx) => `
         <div class="list-item between">
@@ -3175,17 +3516,47 @@ function setOwnerRoleFilter(role) {
   render();
 }
 
+function renderSubjectCardHtml(s, canDelete, onDeleteFnName) {
+  return `
+    <div class="qr-box" style="margin-bottom:10px;">
+      <div class="between" style="margin-bottom:4px;">
+        <span style="font-weight:800;font-size:15px;">${escapeHtml(s.name)}</span>
+        ${canDelete ? `<button type="button" class="danger small" onclick="${onDeleteFnName}('${escapeJs(s.code)}')">Xóa mã</button>` : `<span class="badge">Dùng chung</span>`}
+      </div>
+      <div style="font-size:12px;color:#52525b;margin:2px 0 6px;">Mã QR thật: <strong>${escapeHtml(s.code)}</strong></div>
+      <div class="qr-canvas-holder" data-qr-value="${escapeAttr(s.code)}"></div>
+    </div>
+  `;
+}
+
 function renderProfileTab(u) {
   const main = document.getElementById("main-content");
   const brand = db.brand || DEFAULT_BRAND;
-  const subjects = u.customSubjects || [];
+  const sharedSubjects = db.sharedSubjects || [];
+  const personalSubjects = u.customSubjects || [];
   const emojis = ["📚", "🥁", "🎓", "⚡", "🖤", "🏛️", "🎯", "✨", "🦉"];
   const currentAccent = (u.accent || DEFAULT_ACCENT).toLowerCase();
   const searchVal = window._ownerUserSearch || "";
   const roleFilter = window._ownerRoleFilter || "all";
 
+  const sharedSectionHtml = u.role === "owner" ? `
+    <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🌐 Mã môn học dùng chung (Mọi học viên quét được)</div>
+    <div class="row" style="margin-bottom:10px;">
+      <input id="new-shared-subj-name" placeholder="Tên môn dùng chung (VD: Vật lý)..." />
+      <button class="primary small" onclick="createSharedSubjectQr()">+ Mã chung</button>
+    </div>
+    ${sharedSubjects.length
+      ? sharedSubjects.map((s) => renderSubjectCardHtml(s, true, "deleteSharedSubjectQr")).join("")
+      : `<div class="muted" style="margin-bottom:10px;">Chưa có mã môn dùng chung nào.</div>`}
+  ` : `
+    <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🌐 Mã môn học do Chủ tạo (Dùng chung)</div>
+    ${sharedSubjects.length
+      ? sharedSubjects.map((s) => renderSubjectCardHtml(s, false, "")).join("")
+      : `<div class="muted" style="margin-bottom:10px;">Chưa có mã môn dùng chung nào.</div>`}
+  `;
+
   const ownerSection = u.role === "owner" ? `
-    <div class="card" style="border-color:var(--accent);">
+    <div class="card" style="border-color:var(--accent);grid-column:1 / -1;">
       <div class="card-title">👑 Bảng Điều Khiển Chủ Sở Hữu</div>
       <p class="muted" style="margin:0 0 12px;">
         Dữ liệu riêng tư bên trong từng tài khoản luôn được cô lập. Tài khoản mới tạo mặc định là Học viên; chỉ Chủ Gốc (${PRIMARY_OWNER_ID}) mới có quyền cấp/gỡ quyền chủ cho tài khoản khác.
@@ -3352,7 +3723,15 @@ function renderProfileTab(u) {
         <label class="field-label">Kiểu điểm danh</label>
         <select id="set-checkin-method" onchange="changeCheckinMethod(this.value)">
           <option value="direct" ${u.checkinMethod === "direct" ? "selected" : ""}>Bấm trực tiếp trong app</option>
-          <option value="qr" ${u.checkinMethod === "qr" ? "selected" : ""}>Mã QR (Tải ảnh / Nhập mã)</option>
+          <option value="qr" ${u.checkinMethod === "qr" ? "selected" : ""}>Mã QR (Quét camera / Tải ảnh / Nhập mã)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Nguồn danh sách môn học mặc định</label>
+        <select id="set-subject-pool" onchange="setUserSubjectPoolMode(this.value)">
+          <option value="all" ${(u.subjectPoolMode || "all") === "all" ? "selected" : ""}>Chung + Riêng</option>
+          <option value="shared" ${u.subjectPoolMode === "shared" ? "selected" : ""}>Dùng chung (Chủ tạo)</option>
+          <option value="personal" ${u.subjectPoolMode === "personal" ? "selected" : ""}>Riêng của tôi</option>
         </select>
       </div>
       <div class="field-group">
@@ -3365,23 +3744,17 @@ function renderProfileTab(u) {
     </div>
 
     <div class="card">
-      <div class="card-title">Quản lý mã điểm danh môn học</div>
+      <div class="card-title">Quản lý mã QR điểm danh môn học</div>
+      ${sharedSectionHtml}
+      <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+      <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🎓 Mã môn học riêng của tôi (${escapeHtml(u.nickname)})</div>
       <div class="row" style="margin-bottom:10px;">
-        <input id="new-subj-name" placeholder="Nhập tên môn học bất kỳ..." />
-        <button class="primary small" onclick="createSubjectQr()">Tạo mã</button>
+        <input id="new-subj-name" placeholder="Nhập tên môn học riêng..." />
+        <button class="primary small" onclick="createSubjectQr()">+ Mã riêng</button>
       </div>
-      ${subjects.map((s) => `
-        <div class="qr-box" style="margin-bottom:10px;">
-          <div class="between" style="margin-bottom:4px;">
-            <span style="font-weight:800;font-size:15px;">${escapeHtml(s.name)}</span>
-            <button type="button" class="danger small" onclick="deleteSubjectQr('${escapeJs(s.code)}')">Xóa mã</button>
-          </div>
-          <div style="font-size:12px;color:#52525b;margin:2px 0 8px;">Mã điểm danh: <strong>${escapeHtml(s.code)}</strong></div>
-          <div style="display:inline-block;padding:10px 16px;border:2px dashed #2f3542;border-radius:10px;font-family:monospace;font-weight:800;letter-spacing:1px;">
-            [QR: ${escapeHtml(s.code)}]
-          </div>
-        </div>
-      `).join("")}
+      ${personalSubjects.length
+        ? personalSubjects.map((s) => renderSubjectCardHtml(s, true, "deleteSubjectQr")).join("")
+        : `<div class="muted">Bạn chưa tạo mã môn riêng nào.</div>`}
     </div>
 
     <div class="card">
@@ -3397,6 +3770,7 @@ function renderProfileTab(u) {
 
     ${ownerSection}
   `;
+  renderQrCodeBoxesInDom();
 }
 
 function handleAvatarUpload(ev) {
@@ -3496,14 +3870,7 @@ function saveFocusMinutes() {
   showToast(`Đã lưu thời gian học ${mins} phút.`);
 }
 
-function createSubjectQr() {
-  const u = currentUser();
-  if (!u) return;
-  const name = (document.getElementById("new-subj-name").value || "").trim();
-  if (!name) {
-    showToast("Vui lòng nhập tên môn học.");
-    return;
-  }
+function buildSubjectCodeFromName(name) {
   const slug = name
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -3511,11 +3878,53 @@ function createSubjectQr() {
     .replace(/^-|-$/g, "")
     .toUpperCase()
     .slice(0, 8) || "MON";
-  const code = `${slug}-${Math.floor(10 + Math.random() * 89)}`;
-  u.customSubjects = u.customSubjects || [];
-  u.customSubjects.unshift({ name, code });
+  return `${slug}-${Math.floor(10 + Math.random() * 89)}`;
+}
+
+function createSharedSubjectQr() {
+  const u = currentUser();
+  if (!u || u.role !== "owner") {
+    showToast("Chỉ tài khoản chủ mới có thể tạo mã môn dùng chung.");
+    return;
+  }
+  const name = (document.getElementById("new-shared-subj-name").value || "").trim();
+  if (!name) {
+    showToast("Vui lòng nhập tên môn dùng chung.");
+    return;
+  }
+  const code = buildSubjectCodeFromName(name);
+  db.sharedSubjects = db.sharedSubjects || [];
+  db.sharedSubjects.unshift({ name, code, scope: "shared" });
   saveDb();
-  showToast(`Đã tạo mã điểm danh ${code} cho môn ${name}`);
+  showToast(`Đã tạo mã dùng chung ${code} cho môn ${name}`);
+  render();
+}
+
+function deleteSharedSubjectQr(codeToDelete) {
+  const u = currentUser();
+  if (!u || u.role !== "owner") {
+    showToast("Chỉ tài khoản chủ mới có thể xóa mã môn dùng chung.");
+    return;
+  }
+  db.sharedSubjects = (db.sharedSubjects || []).filter((s) => s.code !== codeToDelete);
+  saveDb();
+  showToast(`Đã xóa mã dùng chung ${codeToDelete}`);
+  render();
+}
+
+function createSubjectQr() {
+  const u = currentUser();
+  if (!u) return;
+  const name = (document.getElementById("new-subj-name").value || "").trim();
+  if (!name) {
+    showToast("Vui lòng nhập tên môn học riêng.");
+    return;
+  }
+  const code = buildSubjectCodeFromName(name);
+  u.customSubjects = u.customSubjects || [];
+  u.customSubjects.unshift({ name, code, scope: "personal" });
+  saveDb();
+  showToast(`Đã tạo mã riêng ${code} cho môn ${name}`);
   render();
 }
 
@@ -3524,7 +3933,7 @@ function deleteSubjectQr(codeToDelete) {
   if (!u) return;
   u.customSubjects = (u.customSubjects || []).filter((s) => s.code !== codeToDelete);
   saveDb();
-  showToast(`Đã xóa mã ${codeToDelete}`);
+  showToast(`Đã xóa mã riêng ${codeToDelete}`);
   render();
 }
 
@@ -3617,9 +4026,10 @@ function createMemberAccount() {
     theme: "light",
     accent: DEFAULT_ACCENT,
     checkinMethod: null,
+    subjectPoolMode: "all",
     focusMinutes: 25,
     blockedApps: ["TikTok", "Game"],
-    customSubjects: [{ name: "Môn học chính", code: "MAIN-01" }],
+    customSubjects: [],
     friends: [u.id],
     friendRequests: [],
     sentFriendRequests: [],
@@ -3776,6 +4186,7 @@ function switchTab(tab) {
 }
 
 function closeModal() {
+  stopQrCameraScanner();
   const vid = document.getElementById("trim-preview-video");
   if (vid && !vid.paused) vid.pause();
   document.getElementById("modal-backdrop").classList.remove("open");
