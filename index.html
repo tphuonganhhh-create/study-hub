@@ -785,6 +785,10 @@ function formatDateTimeVi(iso) {
   return d.toLocaleString("vi-VN", { hour12: false });
 }
 
+function normalizeLearnerType(val) {
+  return val === "Sinh viên" ? "Sinh viên" : "Học sinh";
+}
+
 function createDefaultDb() {
   return {
     sessionUserId: null,
@@ -807,6 +811,7 @@ function createDefaultDb() {
         email: "chu-so-huu@studyhub.vn",
         passwordHash: btoa("MatKhauChuGoc@2026"),
         role: "owner",
+        learnerType: "Học sinh",
         active: true,
         nickname: "Chủ Sở Hữu Gốc",
         gender: "Khác",
@@ -845,6 +850,7 @@ let qrCameraStream = null;
 let qrCameraRafId = null;
 let lastQrImageDataUrl = "";
 let activeReplyTargetKey = "";
+let pendingOnboardingLearnerType = "Học sinh";
 
 let videoTrimState = {
   file: null,
@@ -929,6 +935,7 @@ function mergeParsedDb(parsed) {
       email: isPrimary ? ((usr && usr.email) || primaryTemplate.email) : usr.email,
       passwordHash: isPrimary ? ((usr && usr.passwordHash) || primaryTemplate.passwordHash) : usr.passwordHash,
       role: validRole,
+      learnerType: normalizeLearnerType(usr && usr.learnerType),
       active: isPrimary ? true : (usr.active !== false),
       accent: (usr && usr.accent) || DEFAULT_ACCENT,
       subjectPoolMode: (usr && usr.subjectPoolMode) || "all",
@@ -1381,7 +1388,7 @@ function openCameraQrScannerModal() {
       <button type="button" class="ghost small" onclick="closeModal()">✕</button>
     </div>
     <p class="muted" style="margin:0 0 10px;">
-      Hướng camera vào mã QR môn học do chủ hoặc học viên tạo để tự động điền mã điểm danh.
+      Hướng camera vào mã QR môn học do Chủ hoặc Học sinh/Sinh viên tạo để tự động điền mã điểm danh.
     </p>
     <div style="background:#000;border-radius:12px;overflow:hidden;margin-bottom:10px;position:relative;">
       <video id="qr-camera-video" playsinline autoplay muted style="width:100%;max-height:280px;display:block;object-fit:cover;"></video>
@@ -1967,7 +1974,7 @@ function renderLoginView() {
     <div class="card">
       <div class="card-title">Đăng nhập tài khoản cá nhân</div>
       <p class="muted" style="margin:0 0 12px;">
-        Mỗi người sử dụng một tài khoản riêng với ID độc lập. Tài khoản mới mặc định là học viên; chỉ tài khoản chủ với thông tin đăng nhập riêng mới có quyền quản lý hệ thống.
+        Mỗi người sử dụng một tài khoản riêng với ID độc lập. Tài khoản mới sẽ chọn vai trò Học sinh hoặc Sinh viên khi đăng nhập lần đầu; chỉ tài khoản Chủ với thông tin đăng nhập riêng mới có quyền quản lý hệ thống.
       </p>
       <div class="field-group">
         <label class="field-label">Email</label>
@@ -2023,6 +2030,7 @@ function handleLogin() {
   }
   db.sessionUserId = found.id;
   db.activeTab = "home";
+  pendingOnboardingLearnerType = normalizeLearnerType(found.learnerType);
   saveDb();
   showToast(`Chào mừng ${found.nickname}!`);
   render();
@@ -2034,21 +2042,36 @@ function logoutUser() {
   render();
 }
 
+function selectOnboardingLearnerType(type) {
+  pendingOnboardingLearnerType = normalizeLearnerType(type);
+  render();
+}
+
 function renderFirstLoginCheckinSetup(u) {
   const main = document.getElementById("main-content");
+  const currentChoice = pendingOnboardingLearnerType || normalizeLearnerType(u.learnerType);
   main.innerHTML = `
     <div class="card" style="grid-column:1 / -1;">
       <div class="drum-banner" style="margin-bottom:12px;">
         <span class="drum-icon">🥁</span>
         <div>
-          <div style="font-weight:700;">Thiết lập kiểu điểm danh lần đầu</div>
-          <div class="muted">Chọn 1 trong 2 cách điểm danh. Sau này chỉ có thể đổi trong phần Cài đặt điểm danh.</div>
+          <div style="font-weight:700;">Thiết lập lần đầu: Học sinh / Sinh viên & Kiểu điểm danh</div>
+          <div class="muted">Chọn bạn là Học sinh hay Sinh viên và chọn 1 cách điểm danh. Sau này có thể tùy chỉnh lại trong phần Cá nhân.</div>
         </div>
       </div>
-      <div style="display:flex;flex-direction:column;gap:10px;">
+
+      <div class="field-group">
+        <label class="field-label">Bạn là Học sinh hay Sinh viên?</label>
+        <div class="grid-2">
+          <button type="button" class="${currentChoice === "Học sinh" ? "primary" : ""}" onclick="selectOnboardingLearnerType('Học sinh')">🎒 Học sinh</button>
+          <button type="button" class="${currentChoice === "Sinh viên" ? "primary" : ""}" onclick="selectOnboardingLearnerType('Sinh viên')">🎓 Sinh viên</button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
         <button class="card" style="text-align:left;box-shadow:none;" onclick="chooseFirstCheckin('direct')">
           <div style="font-weight:700;">👆 Điểm danh bấm trực tiếp trong app</div>
-          <div class="muted">Chọn môn học/nhiệm vụ (dùng chung của chủ hoặc riêng của bạn) và bấm bắt đầu học ngay.</div>
+          <div class="muted">Chọn môn học/nhiệm vụ (dùng chung của Chủ hoặc riêng của bạn) và bấm bắt đầu học ngay.</div>
         </button>
         <button class="card" style="text-align:left;box-shadow:none;" onclick="chooseFirstCheckin('qr')">
           <div style="font-weight:700;">📷 Điểm danh bằng mã QR</div>
@@ -2062,9 +2085,10 @@ function renderFirstLoginCheckinSetup(u) {
 function chooseFirstCheckin(method) {
   const u = currentUser();
   if (!u) return;
+  u.learnerType = normalizeLearnerType(pendingOnboardingLearnerType);
   u.checkinMethod = method;
   saveDb();
-  showToast(method === "qr" ? "Đã chọn điểm danh bằng mã QR" : "Đã chọn điểm danh bấm trực tiếp");
+  showToast(`Đã lưu ${u.learnerType} & ${method === "qr" ? "điểm danh bằng mã QR" : "điểm danh bấm trực tiếp"}`);
   render();
 }
 
@@ -2149,7 +2173,7 @@ function renderHomeTab(u) {
       <div id="qr-scan-status" class="muted" style="margin-bottom:8px;">
         ${lastQrImageDataUrl
           ? `<button type="button" class="ghost small" style="padding:0;text-decoration:underline;" onclick="openLastQrPhotoEditor()">✂️ Chỉnh sửa ảnh QR vừa tải</button>`
-          : "Quét QR trực tiếp hoặc tải ảnh QR do chủ/học viên tạo để tự điền mã."}
+          : "Quét QR trực tiếp hoặc tải ảnh QR do Chủ/Học sinh/Sinh viên tạo để tự điền mã."}
       </div>
       <div class="field-group">
         <label class="field-label">Mã QR môn học</label>
@@ -2189,9 +2213,9 @@ function renderHomeTab(u) {
           <div style="min-width:0;">
             <div class="row" style="gap:6px;flex-wrap:wrap;">
               <strong style="font-size:16px;">${escapeHtml(u.nickname)}</strong>
-              ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : "")}
+              ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">${escapeHtml(normalizeLearnerType(u.learnerType))}</span>`)}
             </div>
-            <div class="muted">ID: ${u.id} · Kiểu điểm danh: ${u.checkinMethod === "qr" ? "Mã QR" : "Bấm trực tiếp"}</div>
+            <div class="muted">${escapeHtml(normalizeLearnerType(u.learnerType))} · ID: ${u.id} · Kiểu điểm danh: ${u.checkinMethod === "qr" ? "Mã QR" : "Bấm trực tiếp"}</div>
           </div>
         </div>
         <div class="stat-box" style="padding:8px 12px;">
@@ -2520,7 +2544,7 @@ function openPenaltyModal() {
   const modalCard = document.getElementById("modal-card");
   modalCard.innerHTML = `
     <div class="card-title"><span>Hình phạt & Vòng quay học tập</span><button class="ghost small" onclick="closeModal()">✕</button></div>
-    <p class="muted" style="margin:0 0 10px;">Hoàn thành hình phạt cần có ảnh minh chứng mới tính là đã học. Tài khoản quản lý có thể xóa phạt trực tiếp.</p>
+    <p class="muted" style="margin:0 0 10px;">Hoàn thành hình phạt cần có ảnh minh chứng mới tính là đã học. Chủ có thể xóa phạt trực tiếp.</p>
     <button class="primary small" style="margin-bottom:12px;" onclick="spinManualPenalty()">🎲 Quay thử hình phạt học tập</button>
     ${list.length ? list.map((item) => `
       <div class="list-item">
@@ -2598,7 +2622,7 @@ function deletePenaltyForUser(targetUserId, penaltyId) {
   const actor = currentUser();
   if (!actor) return;
   if (actor.role !== "owner" && actor.id !== targetUserId) {
-    showToast("Chỉ tài khoản có quyền quản lý mới có thể xóa phạt.");
+    showToast("Chỉ Chủ mới có thể xóa phạt.");
     return;
   }
   const targetUser = db.users.find((x) => x.id === targetUserId);
@@ -2963,7 +2987,7 @@ function renderSocialTab(u) {
                 <div>
                   <div class="row" style="gap:6px;">
                     <strong style="font-size:14px;">${escapeHtml(p.author.nickname)}</strong>
-                    ${p.author.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (p.author.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : "")}
+                    ${p.author.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (p.author.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">${escapeHtml(normalizeLearnerType(p.author.learnerType))}</span>`)}
                   </div>
                   <div class="muted">${p.author.id} · ${formatDateTimeVi(p.createdAt)}</div>
                 </div>
@@ -3435,7 +3459,7 @@ function renderProgressTab(u) {
     { name: "Khởi động", unlocked: logs.length >= 1, desc: "Hoàn thành phiên học đầu tiên" },
     { name: "Kiên trì", unlocked: (u.privateData.streak || 0) >= 3, desc: "Đạt chuỗi 3 ngày học" },
     { name: "Chăm chỉ", unlocked: totalMin >= 120, desc: "Tích lũy 120 phút học" },
-    { name: "Chủ Sở Hữu", unlocked: u.role === "owner", desc: "Sở hữu quyền quản lý" }
+    { name: "Chủ Sở Hữu", unlocked: u.role === "owner", desc: "Sở hữu quyền của Chủ" }
   ];
 
   const leaderboard = db.users
@@ -3501,7 +3525,7 @@ function renderProgressTab(u) {
               <div style="font-weight:700;font-size:13px;">
                 ${escapeHtml(row.user.nickname)} ${row.user.id === u.id ? "(Bạn)" : ""}
               </div>
-              <div class="muted">${row.user.id}</div>
+              <div class="muted">${escapeHtml(normalizeLearnerType(row.user.learnerType))} · ${row.user.id}</div>
             </div>
           </div>
           <strong>${row.mins} phút</strong>
@@ -3607,11 +3631,12 @@ function renderOwnerUsersListHtml(u) {
     const nick = (mem.nickname || "").toLowerCase();
     const id = (mem.id || "").toLowerCase();
     const email = (mem.email || "").toLowerCase();
-    return nick.includes(keyword) || id.includes(keyword) || email.includes(keyword);
+    const lType = normalizeLearnerType(mem.learnerType).toLowerCase();
+    return nick.includes(keyword) || id.includes(keyword) || email.includes(keyword) || lType.includes(keyword);
   });
 
   if (!filteredUsers.length) {
-    return `<div class="muted" style="padding:8px 0;">Không tìm thấy học viên/tài khoản nào khớp với từ khóa.</div>`;
+    return `<div class="muted" style="padding:8px 0;">Không tìm thấy tài khoản nào khớp với từ khóa.</div>`;
   }
 
   return filteredUsers.map((mem) => {
@@ -3619,6 +3644,7 @@ function renderOwnerUsersListHtml(u) {
     const isPrimaryTarget = mem.id === PRIMARY_OWNER_ID;
     const canGrantOwner = isPrimaryActor && !isPrimaryTarget;
     const canManageMember = !isPrimaryTarget && mem.id !== u.id && (isPrimaryActor || mem.role !== "owner");
+    const memLearnerType = normalizeLearnerType(mem.learnerType);
 
     return `
       <div class="list-item">
@@ -3631,9 +3657,9 @@ function renderOwnerUsersListHtml(u) {
                 ? `<span class="badge owner">👑 CHỦ GỐC</span>`
                 : mem.role === "owner"
                   ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>`
-                  : `<span class="badge">🎓 Học viên</span>`}
+                  : `<span class="badge">${memLearnerType === "Sinh viên" ? "🎓 Sinh viên" : "🎒 Học sinh"}</span>`}
             </div>
-            <div class="muted">${escapeHtml(mem.email)} · ${memPenalties.length} phạt</div>
+            <div class="muted">${escapeHtml(memLearnerType)} · ${escapeHtml(mem.email)} · ${memPenalties.length} phạt</div>
           </div>
           <div class="row" style="gap:4px;flex-wrap:wrap;justify-content:flex-end;">
             ${canGrantOwner ? `
@@ -3700,11 +3726,12 @@ function renderProfileTab(u) {
   const personalSubjects = u.customSubjects || [];
   const emojis = ["📚", "🥁", "🎓", "⚡", "🖤", "🏛️", "🎯", "✨", "🦉"];
   const currentAccent = (u.accent || DEFAULT_ACCENT).toLowerCase();
+  const currentLearnerType = normalizeLearnerType(u.learnerType);
   const searchVal = window._ownerUserSearch || "";
   const roleFilter = window._ownerRoleFilter || "all";
 
   const sharedSectionHtml = u.role === "owner" ? `
-    <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🌐 Mã môn học dùng chung (Mọi học viên quét được)</div>
+    <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🌐 Mã môn học dùng chung (Mọi người quét được)</div>
     <div class="row" style="margin-bottom:10px;">
       <input id="new-shared-subj-name" placeholder="Tên môn dùng chung (VD: Vật lý)..." />
       <button class="primary small" onclick="createSharedSubjectQr()">+ Mã chung</button>
@@ -3723,7 +3750,7 @@ function renderProfileTab(u) {
     <div class="card" style="border-color:var(--accent);grid-column:1 / -1;">
       <div class="card-title">👑 Bảng Điều Khiển Chủ Sở Hữu</div>
       <p class="muted" style="margin:0 0 12px;">
-        Dữ liệu riêng tư bên trong từng tài khoản luôn được cô lập. Tài khoản mới tạo mặc định là Học viên; chỉ Chủ Gốc (${PRIMARY_OWNER_ID}) mới có quyền cấp/gỡ quyền chủ cho tài khoản khác.
+        Dữ liệu riêng tư bên trong từng tài khoản luôn được cô lập. Tài khoản mới tạo mặc định là Học sinh (có thể tùy chỉnh thành Sinh viên); chỉ Chủ Gốc (${PRIMARY_OWNER_ID}) mới có quyền cấp/gỡ quyền Chủ cho tài khoản khác.
       </p>
 
       <div class="field-group">
@@ -3757,21 +3784,27 @@ function renderProfileTab(u) {
 
       <hr style="border:none;border-top:1px solid var(--border);margin:10px 0 14px;" />
 
-      <div style="font-weight:700;margin-bottom:8px;">Cấp tài khoản học viên mới</div>
+      <div style="font-weight:700;margin-bottom:8px;">Cấp tài khoản mới</div>
       <div class="grid-2" style="margin-bottom:8px;">
         <input id="new-user-nick" placeholder="Biệt danh" />
+        <select id="new-user-learner-type">
+          <option value="Học sinh" selected>🎒 Học sinh</option>
+          <option value="Sinh viên">🎓 Sinh viên</option>
+        </select>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
         <input id="new-user-email" type="email" placeholder="Email đăng nhập" />
+        <input id="new-user-pass" type="text" placeholder="Mật khẩu tạm thời" />
       </div>
       <div class="row" style="margin-bottom:12px;">
-        <input id="new-user-pass" type="text" placeholder="Mật khẩu tạm thời" />
-        <button class="primary small" onclick="createMemberAccount()">Tạo ID</button>
+        <button class="primary small" style="width:100%;" onclick="createMemberAccount()">Tạo ID</button>
       </div>
 
-      <div style="font-weight:700;margin-bottom:8px;">Tìm kiếm & Phân quyền học viên (${db.users.length})</div>
+      <div style="font-weight:700;margin-bottom:8px;">Tìm kiếm & Phân quyền tài khoản (${db.users.length})</div>
       <div class="row" style="margin-bottom:8px;">
         <input
           id="owner-user-search"
-          placeholder="🔍 Tìm theo tên, ID (VD: ID-1002) hoặc email..."
+          placeholder="🔍 Tìm theo tên, ID (VD: ID-1002), Học sinh/Sinh viên hoặc email..."
           value="${escapeAttr(searchVal)}"
           oninput="setOwnerUserSearch(this.value)"
         />
@@ -3779,8 +3812,8 @@ function renderProfileTab(u) {
       </div>
       <div class="pill-list" style="margin-bottom:10px;">
         <button type="button" class="chip ${roleFilter === "all" ? "selected" : ""}" onclick="setOwnerRoleFilter('all')">Tất cả (${db.users.length})</button>
-        <button type="button" class="chip ${roleFilter === "member" ? "selected" : ""}" onclick="setOwnerRoleFilter('member')">🎓 Học viên (${db.users.filter((x) => x.role !== "owner").length})</button>
-        <button type="button" class="chip ${roleFilter === "owner" ? "selected" : ""}" onclick="setOwnerRoleFilter('owner')">👑 Quyền chủ (${db.users.filter((x) => x.role === "owner").length})</button>
+        <button type="button" class="chip ${roleFilter === "member" ? "selected" : ""}" onclick="setOwnerRoleFilter('member')">🎒🎓 Học sinh / Sinh viên (${db.users.filter((x) => x.role !== "owner").length})</button>
+        <button type="button" class="chip ${roleFilter === "owner" ? "selected" : ""}" onclick="setOwnerRoleFilter('owner')">👑 Quyền Chủ (${db.users.filter((x) => x.role === "owner").length})</button>
       </div>
       <div id="owner-users-list">
         ${renderOwnerUsersListHtml(u)}
@@ -3816,9 +3849,9 @@ function renderProfileTab(u) {
         <div>
           <div class="row" style="gap:6px;flex-wrap:wrap;">
             <strong style="font-size:17px;">${escapeHtml(u.nickname)}</strong>
-            ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">🎓 Học viên</span>`)}
+            ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">${currentLearnerType === "Sinh viên" ? "🎓 Sinh viên" : "🎒 Học sinh"}</span>`)}
           </div>
-          <div class="muted">ID: ${u.id} · ${escapeHtml(u.email)}</div>
+          <div class="muted">${escapeHtml(currentLearnerType)} · ID: ${u.id} · ${escapeHtml(u.email)}</div>
           <label class="small" style="display:inline-block;margin-top:6px;border:1px solid var(--border);padding:5px 10px;border-radius:10px;cursor:pointer;">
             Đổi avatar & cắt ảnh
             <input type="file" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
@@ -3829,6 +3862,13 @@ function renderProfileTab(u) {
       <div class="field-group">
         <label class="field-label">Biệt danh</label>
         <input id="prof-nick" value="${escapeAttr(u.nickname)}" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Vai trò học tập (Học sinh / Sinh viên)</label>
+        <select id="prof-learner-type" onchange="changeLearnerType(this.value)">
+          <option value="Học sinh" ${currentLearnerType === "Học sinh" ? "selected" : ""}>🎒 Học sinh</option>
+          <option value="Sinh viên" ${currentLearnerType === "Sinh viên" ? "selected" : ""}>🎓 Sinh viên</option>
+        </select>
       </div>
       <div class="grid-2" style="margin-bottom:10px;">
         <div>
@@ -3937,6 +3977,16 @@ function renderProfileTab(u) {
   renderQrCodeBoxesInDom();
 }
 
+function changeLearnerType(val) {
+  const u = currentUser();
+  if (!u) return;
+  u.learnerType = normalizeLearnerType(val);
+  pendingOnboardingLearnerType = u.learnerType;
+  saveDb();
+  showToast(`Đã đổi thành ${u.learnerType}!`);
+  render();
+}
+
 function handleAvatarUpload(ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
@@ -3954,6 +4004,8 @@ function saveProfileInfo() {
   const u = currentUser();
   if (!u) return;
   const nick = (document.getElementById("prof-nick").value || "").trim();
+  const learnerTypeEl = document.getElementById("prof-learner-type");
+  const learnerType = normalizeLearnerType(learnerTypeEl ? learnerTypeEl.value : u.learnerType);
   const gender = document.getElementById("prof-gender").value;
   const bday = document.getElementById("prof-bday").value;
   const email = (document.getElementById("prof-email").value || "").trim();
@@ -3964,6 +4016,8 @@ function saveProfileInfo() {
     return;
   }
   u.nickname = nick;
+  u.learnerType = learnerType;
+  pendingOnboardingLearnerType = learnerType;
   u.gender = gender;
   u.birthDate = bday;
   u.email = email;
@@ -4048,7 +4102,7 @@ function buildSubjectCodeFromName(name) {
 function createSharedSubjectQr() {
   const u = currentUser();
   if (!u || u.role !== "owner") {
-    showToast("Chỉ tài khoản chủ mới có thể tạo mã môn dùng chung.");
+    showToast("Chỉ Chủ mới có thể tạo mã môn dùng chung.");
     return;
   }
   const name = (document.getElementById("new-shared-subj-name").value || "").trim();
@@ -4067,7 +4121,7 @@ function createSharedSubjectQr() {
 function deleteSharedSubjectQr(codeToDelete) {
   const u = currentUser();
   if (!u || u.role !== "owner") {
-    showToast("Chỉ tài khoản chủ mới có thể xóa mã môn dùng chung.");
+    showToast("Chỉ Chủ mới có thể xóa mã môn dùng chung.");
     return;
   }
   db.sharedSubjects = (db.sharedSubjects || []).filter((s) => s.code !== codeToDelete);
@@ -4165,7 +4219,9 @@ function saveBrandSettings() {
 function createMemberAccount() {
   const u = currentUser();
   if (!u || u.role !== "owner") return;
-  const nick = (document.getElementById("new-user-nick").value || "").trim() || "Học viên mới";
+  const nick = (document.getElementById("new-user-nick").value || "").trim() || "Thành viên mới";
+  const lTypeEl = document.getElementById("new-user-learner-type");
+  const learnerType = normalizeLearnerType(lTypeEl ? lTypeEl.value : "Học sinh");
   const email = (document.getElementById("new-user-email").value || "").trim();
   const pass = (document.getElementById("new-user-pass").value || "").trim();
   if (!email || !pass) {
@@ -4182,6 +4238,7 @@ function createMemberAccount() {
     email,
     passwordHash: btoa(pass),
     role: "member",
+    learnerType,
     active: true,
     nickname: nick,
     gender: "Khác",
@@ -4209,14 +4266,14 @@ function createMemberAccount() {
     }
   });
   saveDb();
-  showToast(`Đã tạo tài khoản học viên ${nick} (${newId})`);
+  showToast(`Đã tạo tài khoản ${learnerType} ${nick} (${newId})`);
   render();
 }
 
 function toggleOwnerRole(targetUserId) {
   const actor = currentUser();
   if (!actor || actor.id !== PRIMARY_OWNER_ID) {
-    showToast("Chỉ duy nhất Chủ Gốc mới có quyền cấp hoặc gỡ quyền chủ.");
+    showToast("Chỉ duy nhất Chủ Gốc mới có quyền cấp hoặc gỡ quyền Chủ.");
     return;
   }
   if (targetUserId === PRIMARY_OWNER_ID) {
@@ -4233,7 +4290,7 @@ function toggleOwnerRole(targetUserId) {
   showToast(
     target.role === "owner"
       ? `Đã cấp quyền Chủ cho ${target.nickname} (${target.id})!`
-      : `Đã gỡ quyền Chủ của ${target.nickname} (${target.id}), trở về Học viên.`
+      : `Đã gỡ quyền Chủ của ${target.nickname} (${target.id}), trở về ${normalizeLearnerType(target.learnerType)}.`
   );
   render();
 }
@@ -4261,7 +4318,7 @@ function toggleUserActive(id) {
 function deleteMemberAccount(targetUserId) {
   const actor = currentUser();
   if (!actor || actor.role !== "owner") {
-    showToast("Chỉ tài khoản có quyền quản lý mới có thể xóa tài khoản.");
+    showToast("Chỉ Chủ mới có thể xóa tài khoản.");
     return;
   }
   const target = db.users.find((x) => x.id === targetUserId);
