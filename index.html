@@ -2392,12 +2392,17 @@ function openProofModal() {
 
   modalCard.innerHTML = `
     <div class="card-title"><span>Chụp / Tải ảnh minh chứng (Hạn 24h)</span><button class="ghost small" onclick="closeModal()">✕</button></div>
-    <p class="muted" style="margin:0 0 12px;">Chọn ảnh (có thể cắt xén/chỉnh sáng) để lưu minh chứng. Quá 24h chưa nộp sẽ bị phạt học tập ngẫu nhiên.</p>
+    <p class="muted" style="margin:0 0 12px;">Viết tự nhận xét và chọn ảnh (có thể cắt xén/chỉnh sáng) để lưu minh chứng. Quá 24h chưa nộp sẽ bị phạt học tập ngẫu nhiên.</p>
     ${proofs.map((p) => `
       <div class="card" style="margin-bottom:10px;box-shadow:none;">
-        <div style="font-weight:700;">${escapeHtml(p.subject)} · ${p.minutes} phút</div>
+        <div style="font-weight:700;margin-bottom:6px;">${escapeHtml(p.subject)} · ${p.minutes} phút</div>
         <div class="muted" style="margin-bottom:8px;">Bắt đầu tính 24h: ${formatDateTimeVi(p.deadlineOrCreatedAt)}</div>
-        <input type="file" accept="image/*" capture="environment" onchange="submitProofPhoto('${p.id}', event)" />
+        <div class="field-group">
+          <label class="field-label">✍️ Tự nhận xét sau buổi học</label>
+          <textarea id="proof-review-${escapeAttr(p.id)}" placeholder="Bạn nắm vững phần nào, cần ôn thêm gì hoặc mức độ tập trung hôm nay..."></textarea>
+        </div>
+        <label class="field-label" style="margin-bottom:6px;">Chọn hoặc chụp ảnh minh chứng</label>
+        <input type="file" accept="image/*" capture="environment" onchange="submitProofPhoto('${escapeJs(p.id)}', event)" />
       </div>
     `).join("")}
   `;
@@ -2407,6 +2412,9 @@ function openProofModal() {
 function submitProofPhoto(proofId, ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
+  const reviewEl = document.getElementById(`proof-review-${proofId}`);
+  const selfReview = (reviewEl ? reviewEl.value : "").trim();
+
   openPhotoEditor(file, 4/3, (croppedUrl) => {
     const u = currentUser();
     if (!u) return;
@@ -2414,15 +2422,16 @@ function submitProofPhoto(proofId, ev) {
     if (idx !== -1) {
       const item = u.privateData.pendingProofs[idx];
       u.privateData.pendingProofs.splice(idx, 1);
+      const reviewPart = selfReview ? `\nTự nhận xét: ${selfReview}` : "";
       u.privateData.journals.unshift({
         id: "j-proof-" + Date.now(),
         title: `Minh chứng học tập: ${item.subject}`,
-        content: `Đã hoàn thành ${item.minutes} phút học ${item.subject} và nộp ảnh minh chứng đúng hạn.`,
+        content: `Đã hoàn thành ${item.minutes} phút học ${item.subject} và nộp ảnh minh chứng đúng hạn.${reviewPart}`,
         photo: croppedUrl,
         createdAt: nowIso()
       });
       saveDb();
-      showToast("Đã cắt chỉnh & lưu ảnh minh chứng vào nhật ký!");
+      showToast("Đã lưu tự nhận xét & ảnh minh chứng vào nhật ký!");
       render();
       openProofModal();
     }
@@ -2434,10 +2443,14 @@ function requestChallengeProof(challengeText) {
   if (!u) return;
   const modalCard = document.getElementById("modal-card");
   modalCard.innerHTML = `
-    <div class="card-title"><span>Ảnh minh chứng thử thách</span><button class="ghost small" onclick="closeModal()">✕</button></div>
-    <p class="muted" style="margin:0 0 10px;">Cần chụp hoặc tải ảnh minh chứng (có thể cắt xén) để tính là đã hoàn thành thử thách & học tập:</p>
+    <div class="card-title"><span>Ảnh minh chứng & Tự nhận xét thử thách</span><button class="ghost small" onclick="closeModal()">✕</button></div>
+    <p class="muted" style="margin:0 0 10px;">Viết tự nhận xét và chụp/tải ảnh minh chứng (có thể cắt xén) để tính là đã hoàn thành thử thách & học tập:</p>
     <div class="card" style="margin-bottom:12px;box-shadow:none;">
       <div style="font-weight:700;font-size:14px;">${escapeHtml(challengeText)}</div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">✍️ Tự nhận xét khi hoàn thành thử thách</label>
+      <textarea id="challenge-review-input" placeholder="Cảm nhận, kết quả đạt được hoặc điều rút ra sau thử thách..."></textarea>
     </div>
     <div class="field-group">
       <label class="field-label">Chọn hoặc chụp ảnh minh chứng</label>
@@ -2450,6 +2463,9 @@ function requestChallengeProof(challengeText) {
 function onChallengeProofFileSelected(challengeText, ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
+  const reviewEl = document.getElementById("challenge-review-input");
+  const selfReview = (reviewEl ? reviewEl.value : "").trim();
+
   openPhotoEditor(file, 4/3, (croppedUrl) => {
     const u = currentUser();
     if (!u) return;
@@ -2458,10 +2474,11 @@ function onChallengeProofFileSelected(challengeText, ev) {
       u.privateData.completedChallenges.push(challengeText);
     }
     recordStudyMinutes(u, `Thử thách: ${challengeText.slice(0, 28)}`, 15, todayKey(0));
+    const reviewPart = selfReview ? `\nTự nhận xét: ${selfReview}` : "";
     u.privateData.journals.unshift({
       id: "j-ch-" + Date.now(),
       title: "Minh chứng hoàn thành thử thách (+15p học)",
-      content: `Đã nộp ảnh minh chứng cho thử thách: ${challengeText}`,
+      content: `Đã nộp ảnh minh chứng cho thử thách: ${challengeText}${reviewPart}`,
       photo: croppedUrl,
       createdAt: nowIso()
     });
@@ -2486,6 +2503,7 @@ function openPenaltyModal() {
           <div style="padding-right:8px;">
             <div style="font-weight:700;font-size:13px;">${escapeHtml(item.reason)}</div>
             <div style="font-size:13px;margin-top:2px;">${escapeHtml(item.penalty)}</div>
+            ${item.selfReview ? `<div style="font-size:12px;margin-top:4px;">✍️ <strong>Tự nhận xét:</strong> ${escapeHtml(item.selfReview)}</div>` : ""}
             <div class="muted">${formatDateTimeVi(item.createdAt)} · ${item.completed ? "✅ Đã có ảnh minh chứng" : "⏳ Chưa hoàn tất"}</div>
           </div>
           <div class="row" style="gap:6px;flex-shrink:0;">
@@ -2507,10 +2525,14 @@ function requestPenaltyProof(penaltyId) {
   if (!item) return;
   const modalCard = document.getElementById("modal-card");
   modalCard.innerHTML = `
-    <div class="card-title"><span>Ảnh minh chứng hoàn thành phạt</span><button class="ghost small" onclick="closeModal()">✕</button></div>
-    <p class="muted" style="margin:0 0 10px;">Cần chụp hoặc tải ảnh minh chứng để hoàn tất hình phạt và ghi nhận là đã học:</p>
+    <div class="card-title"><span>Ảnh minh chứng & Tự nhận xét phạt</span><button class="ghost small" onclick="closeModal()">✕</button></div>
+    <p class="muted" style="margin:0 0 10px;">Viết tự nhận xét và chụp/tải ảnh minh chứng để hoàn tất hình phạt và ghi nhận là đã học:</p>
     <div class="card" style="margin-bottom:12px;box-shadow:none;">
       <div style="font-weight:700;font-size:13px;">${escapeHtml(item.penalty)}</div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">✍️ Tự nhận xét khi hoàn tất hình phạt</label>
+      <textarea id="penalty-review-input" placeholder="Ghi lại bài học rút ra hoặc lý do bị phạt và cách khắc phục..."></textarea>
     </div>
     <input type="file" accept="image/*" capture="environment" onchange="onPenaltyProofFileSelected('${penaltyId}', event)" />
   `;
@@ -2520,6 +2542,9 @@ function requestPenaltyProof(penaltyId) {
 function onPenaltyProofFileSelected(penaltyId, ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
+  const reviewEl = document.getElementById("penalty-review-input");
+  const selfReview = (reviewEl ? reviewEl.value : "").trim();
+
   openPhotoEditor(file, 4/3, (croppedUrl) => {
     const u = currentUser();
     if (!u) return;
@@ -2527,11 +2552,13 @@ function onPenaltyProofFileSelected(penaltyId, ev) {
     if (!item) return;
     item.completed = true;
     item.proofPhoto = croppedUrl;
+    if (selfReview) item.selfReview = selfReview;
     recordStudyMinutes(u, "Hoàn thành hình phạt học tập", 20, todayKey(0));
+    const reviewPart = selfReview ? `\nTự nhận xét: ${selfReview}` : "";
     u.privateData.journals.unshift({
       id: "j-pen-" + Date.now(),
       title: "Minh chứng hoàn thành hình phạt (+20p học)",
-      content: `Đã nộp ảnh minh chứng hoàn tất hình phạt: ${item.penalty}`,
+      content: `Đã nộp ảnh minh chứng hoàn tất hình phạt: ${item.penalty}${reviewPart}`,
       photo: croppedUrl,
       createdAt: nowIso()
     });
