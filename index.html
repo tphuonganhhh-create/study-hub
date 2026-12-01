@@ -803,7 +803,12 @@ function mergeParsedDb(parsed) {
       penaltyHistory: [],
       completedChallenges: [],
       journals: [],
-      posts: [],
+      posts: ((usr && usr.privateData && usr.privateData.posts) || []).map((pt) => ({
+        ...pt,
+        likes: Array.isArray(pt && pt.likes) ? pt.likes : [],
+        dislikes: Array.isArray(pt && pt.dislikes) ? pt.dislikes : [],
+        comments: Array.isArray(pt && pt.comments) ? pt.comments : []
+      })),
       exams: [],
       ...((usr && usr.privateData) || {})
     }
@@ -2193,6 +2198,12 @@ function renderSocialTab(u) {
       <div class="card-title">Bảng tin trạng thái (${feedPosts.length})</div>
       ${feedPosts.length ? feedPosts.map((p) => {
         const canDelete = p.author.id === u.id || u.role === "owner";
+        const likes = Array.isArray(p.likes) ? p.likes : [];
+        const dislikes = Array.isArray(p.dislikes) ? p.dislikes : [];
+        const comments = Array.isArray(p.comments) ? p.comments : [];
+        const likedByMe = likes.includes(u.id);
+        const dislikedByMe = dislikes.includes(u.id);
+
         return `
           <div class="list-item">
             <div class="between" style="margin-bottom:8px;">
@@ -2210,12 +2221,130 @@ function renderSocialTab(u) {
             </div>
             ${p.caption ? `<div style="margin-bottom:8px;font-size:14px;white-space:pre-line;">${escapeHtml(p.caption)}</div>` : ""}
             ${p.photo ? `<img src="${p.photo}" alt="Ảnh trạng thái" style="width:100%;border-radius:12px;margin-bottom:8px;max-height:300px;object-fit:cover;" />` : ""}
-            ${p.video ? `<video src="${p.video}" controls playsinline style="width:100%;border-radius:12px;max-height:280px;background:#000;"></video>` : ""}
+            ${p.video ? `<video src="${p.video}" controls playsinline style="width:100%;border-radius:12px;max-height:280px;background:#000;margin-bottom:8px;"></video>` : ""}
+
+            <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap;">
+              <button type="button" class="small ${likedByMe ? "primary" : ""}" onclick="togglePostReaction('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', 'like')">
+                👍 Thích (${likes.length})
+              </button>
+              <button type="button" class="small ${dislikedByMe ? "primary" : ""}" onclick="togglePostReaction('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', 'dislike')">
+                👎 Không thích (${dislikes.length})
+              </button>
+              <span class="badge">💬 ${comments.length} bình luận</span>
+            </div>
+
+            <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);">
+              <div class="row" style="gap:6px;margin-bottom:8px;">
+                <input id="cmt-input-${escapeAttr(p.author.id)}-${escapeAttr(p.id)}" placeholder="Viết bình luận..." />
+                <button type="button" class="primary small" onclick="addPostComment('${escapeJs(p.author.id)}', '${escapeJs(p.id)}')">Gửi</button>
+              </div>
+              ${comments.length ? comments.map((c) => {
+                const canDelCmt = c.userId === u.id || p.author.id === u.id || u.role === "owner";
+                return `
+                  <div class="between" style="font-size:13px;padding:4px 0;gap:8px;">
+                    <div>
+                      <strong>${escapeHtml(c.nickname)}</strong> <span class="muted">(${escapeHtml(c.userId)})</span>:
+                      <span>${escapeHtml(c.text)}</span>
+                      <div class="muted" style="font-size:11px;">${formatDateTimeVi(c.createdAt)}</div>
+                    </div>
+                    ${canDelCmt ? `<button type="button" class="ghost small" onclick="deletePostComment('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', '${escapeJs(c.id)}')" title="Xóa bình luận">✕</button>` : ""}
+                  </div>
+                `;
+              }).join("") : `<div class="muted" style="font-size:12px;">Chưa có bình luận nào.</div>`}
+            </div>
           </div>
         `;
       }).join("") : `<div class="muted">Chưa có bài đăng nào trong bảng tin.</div>`}
     </div>
   `;
+}
+
+function findPostByAuthorAndId(authorId, postId) {
+  const authorObj = db.users.find((x) => x.id === authorId);
+  if (!authorObj || !authorObj.privateData || !Array.isArray(authorObj.privateData.posts)) {
+    return null;
+  }
+  const post = authorObj.privateData.posts.find((p) => p.id === postId);
+  if (!post) return null;
+  post.likes = Array.isArray(post.likes) ? post.likes : [];
+  post.dislikes = Array.isArray(post.dislikes) ? post.dislikes : [];
+  post.comments = Array.isArray(post.comments) ? post.comments : [];
+  return post;
+}
+
+function togglePostReaction(authorId, postId, type) {
+  const u = currentUser();
+  if (!u) return;
+  const post = findPostByAuthorAndId(authorId, postId);
+  if (!post) return;
+
+  if (type === "like") {
+    const idx = post.likes.indexOf(u.id);
+    if (idx >= 0) {
+      post.likes.splice(idx, 1);
+    } else {
+      post.likes.push(u.id);
+      const dIdx = post.dislikes.indexOf(u.id);
+      if (dIdx >= 0) post.dislikes.splice(dIdx, 1);
+    }
+  } else if (type === "dislike") {
+    const idx = post.dislikes.indexOf(u.id);
+    if (idx >= 0) {
+      post.dislikes.splice(idx, 1);
+    } else {
+      post.dislikes.push(u.id);
+      const lIdx = post.likes.indexOf(u.id);
+      if (lIdx >= 0) post.likes.splice(lIdx, 1);
+    }
+  }
+
+  saveDb();
+  render();
+}
+
+function addPostComment(authorId, postId) {
+  const u = currentUser();
+  if (!u) return;
+  const post = findPostByAuthorAndId(authorId, postId);
+  if (!post) return;
+
+  const inputEl = document.getElementById(`cmt-input-${authorId}-${postId}`);
+  const text = (inputEl ? inputEl.value : "").trim();
+  if (!text) {
+    showToast("Vui lòng nhập nội dung bình luận.");
+    return;
+  }
+
+  post.comments.push({
+    id: "cmt-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
+    userId: u.id,
+    nickname: u.nickname,
+    text,
+    createdAt: nowIso()
+  });
+
+  saveDb();
+  showToast("Đã gửi bình luận!");
+  render();
+}
+
+function deletePostComment(authorId, postId, commentId) {
+  const actor = currentUser();
+  if (!actor) return;
+  const post = findPostByAuthorAndId(authorId, postId);
+  if (!post) return;
+
+  const targetCmt = post.comments.find((c) => c.id === commentId);
+  if (!targetCmt) return;
+  if (targetCmt.userId !== actor.id && authorId !== actor.id && actor.role !== "owner") {
+    showToast("Bạn không có quyền xóa bình luận này.");
+    return;
+  }
+
+  post.comments = post.comments.filter((c) => c.id !== commentId);
+  saveDb();
+  showToast("Đã xóa bình luận.");
+  render();
 }
 
 function deletePost(authorId, postId) {
@@ -2276,6 +2405,9 @@ function publishPost() {
       caption,
       photo: finalPhoto || "",
       video: videoData || "",
+      likes: [],
+      dislikes: [],
+      comments: [],
       createdAt: nowIso()
     });
     window._pendingPostPhoto = "";
@@ -2513,7 +2645,7 @@ function renderProfileTab(u) {
     <div class="card" style="border-color:var(--accent);">
       <div class="card-title">👑 Bảng Điều Khiển Chủ Sở Hữu</div>
       <p class="muted" style="margin:0 0 12px;">
-        Dữ liệu riêng tư bên trong từng tài khoản thành viên luôn được cô lập; bạn quản lý cấp tài khoản, xóa phạt các tài khoản, chu kỳ thông báo, hình phạt/thử thách và thương hiệu web.
+        Dữ liệu riêng tư bên trong từng tài khoản thành viên luôn được cô lập; bạn quản lý cấp tài khoản, xóa tài khoản học viên, xóa phạt các tài khoản, chu kỳ thông báo, hình phạt/thử thách và thương hiệu web.
       </p>
 
       <div class="field-group">
@@ -2557,7 +2689,7 @@ function renderProfileTab(u) {
         <button class="primary small" onclick="createMemberAccount()">Tạo ID</button>
       </div>
 
-      <div style="font-weight:700;margin-bottom:6px;">Danh sách tài khoản & Xóa phạt (${db.users.length})</div>
+      <div style="font-weight:700;margin-bottom:6px;">Danh sách tài khoản, Xóa tài khoản & Xóa phạt (${db.users.length})</div>
       ${db.users.map((mem) => {
         const memPenalties = (mem.privateData && mem.privateData.penaltyHistory) || [];
         return `
@@ -2568,9 +2700,12 @@ function renderProfileTab(u) {
                 <div class="muted">${escapeHtml(mem.email)} · ${memPenalties.length} phạt</div>
               </div>
               ${mem.role === "owner" ? `<span class="badge owner">Chủ</span>` : `
-                <button class="small ${mem.active ? "danger" : "primary"}" onclick="toggleUserActive('${mem.id}')">
-                  ${mem.active ? "Khóa" : "Mở"}
-                </button>
+                <div class="row" style="gap:6px;">
+                  <button class="small ${mem.active ? "danger" : "primary"}" onclick="toggleUserActive('${escapeJs(mem.id)}')">
+                    ${mem.active ? "Khóa" : "Mở"}
+                  </button>
+                  <button class="small danger" onclick="deleteMemberAccount('${escapeJs(mem.id)}')">Xóa</button>
+                </div>
               `}
             </div>
             ${memPenalties.length ? `
@@ -2984,6 +3119,42 @@ function toggleUserActive(id) {
     showToast(target.active ? `Đã mở khóa ${target.id}` : `Đã khóa ${target.id}`);
     render();
   }
+}
+
+function deleteMemberAccount(targetUserId) {
+  const actor = currentUser();
+  if (!actor || actor.role !== "owner") {
+    showToast("Chỉ Chủ Sở Hữu mới có quyền xóa tài khoản học viên.");
+    return;
+  }
+  const target = db.users.find((x) => x.id === targetUserId);
+  if (!target) {
+    showToast("Không tìm thấy tài khoản cần xóa.");
+    return;
+  }
+  if (target.role === "owner") {
+    showToast("Không thể xóa tài khoản Chủ Sở Hữu.");
+    return;
+  }
+  if (!confirm(`Xóa vĩnh viễn tài khoản ${target.nickname} (${target.id}) và toàn bộ dữ liệu riêng của tài khoản này?`)) {
+    return;
+  }
+
+  db.users = db.users
+    .filter((x) => x.id !== targetUserId)
+    .map((x) => ({
+      ...x,
+      friends: (x.friends || []).filter((fid) => fid !== targetUserId),
+      friendRequests: (x.friendRequests || []).filter((rid) => rid !== targetUserId)
+    }));
+
+  if (db.sessionUserId === targetUserId) {
+    db.sessionUserId = null;
+  }
+
+  saveDb();
+  showToast(`Đã xóa tài khoản ${target.nickname} (${target.id}).`);
+  render();
 }
 
 function sendBroadcast() {
