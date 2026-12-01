@@ -620,6 +620,7 @@
 
 <script>
 const STORAGE_KEY = "PSH_WEB_V2_DATA";
+const LEGACY_STORAGE_KEYS = ["PSH_WEB_V1_DATA"];
 
 const DEFAULT_BRAND = {
   name: "Personal Study Hub",
@@ -766,36 +767,72 @@ let cropState = {
   flipH: 1,
   brightness: 100,
   contrast: 100,
-  cropRect: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }, // tỷ lệ 0..1 trên canvas hiển thị
-  dragMode: null, // 'move' | 'resize'
+  cropRect: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 },
+  dragMode: null,
   startPointer: { x: 0, y: 0 },
   startRect: null
 };
 
+function mergeParsedDb(parsed) {
+  const base = createDefaultDb();
+  const result = {
+    ...base,
+    ...(parsed || {}),
+    brand: { ...DEFAULT_BRAND, ...((parsed && parsed.brand) || {}) },
+    penalties: (parsed && Array.isArray(parsed.penalties) && parsed.penalties.length)
+      ? parsed.penalties
+      : [...DEFAULT_PENALTIES],
+    challenges: (parsed && Array.isArray(parsed.challenges) && parsed.challenges.length)
+      ? parsed.challenges
+      : [...DEFAULT_CHALLENGES],
+    broadcasts: (parsed && Array.isArray(parsed.broadcasts) && parsed.broadcasts.length)
+      ? parsed.broadcasts
+      : base.broadcasts,
+    users: (parsed && Array.isArray(parsed.users) && parsed.users.length)
+      ? parsed.users
+      : base.users
+  };
+  result.users = result.users.map((usr) => ({
+    ...usr,
+    privateData: {
+      streak: 1,
+      studyLogs: [],
+      pendingProofs: [],
+      penaltyHistory: [],
+      completedChallenges: [],
+      journals: [],
+      posts: [],
+      exams: [],
+      ...((usr && usr.privateData) || {})
+    }
+  }));
+  return result;
+}
+
 function loadDb() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    let raw = localStorage.getItem(STORAGE_KEY);
+    let fromLegacy = false;
+    if (!raw) {
+      for (const oldKey of LEGACY_STORAGE_KEYS) {
+        const legacy = localStorage.getItem(oldKey);
+        if (legacy) {
+          raw = legacy;
+          fromLegacy = true;
+          break;
+        }
+      }
+    }
     if (!raw) {
       const init = createDefaultDb();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
       return init;
     }
-    const parsed = JSON.parse(raw);
-    parsed.brand = { ...DEFAULT_BRAND, ...(parsed.brand || {}) };
-    (parsed.users || []).forEach((usr) => {
-      usr.privateData = {
-        streak: 1,
-        studyLogs: [],
-        pendingProofs: [],
-        penaltyHistory: [],
-        completedChallenges: [],
-        journals: [],
-        posts: [],
-        exams: [],
-        ...(usr.privateData || {})
-      };
-    });
-    return parsed;
+    const merged = mergeParsedDb(JSON.parse(raw));
+    if (fromLegacy) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+    }
+    return merged;
   } catch (e) {
     return createDefaultDb();
   }
@@ -822,28 +859,70 @@ function currentUser() {
   return db.users.find((u) => u.id === db.sessionUserId) || null;
 }
 
+function buildDynamicIconDataUrl(opts = {}) {
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+
+  const bgColor = opts.bgColor || "#111111";
+  const fgColor = opts.fgColor || "#ffffff";
+  const label = (opts.label || "📚").trim();
+
+  const r = 112;
+  ctx.beginPath();
+  ctx.moveTo(r, 0);
+  ctx.arcTo(size, 0, size, size, r);
+  ctx.arcTo(size, size, 0, size, r);
+  ctx.arcTo(0, size, 0, 0, r);
+  ctx.arcTo(0, 0, size, 0, r);
+  ctx.closePath();
+  ctx.fillStyle = bgColor;
+  ctx.fill();
+
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+  ctx.stroke();
+
+  ctx.fillStyle = fgColor;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "240px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  ctx.fillText(label, size / 2, size / 2 + 14);
+
+  return canvas.toDataURL("image/png");
+}
+
 function applyBrandAndTheme() {
   const b = db.brand || DEFAULT_BRAND;
+  const u = currentUser();
+  const theme = u ? u.theme || "light" : "light";
+  const accent = u ? u.accent || "#111111" : "#111111";
+
   document.title = b.name || DEFAULT_BRAND.name;
   document.getElementById("header-brand-title").textContent = b.name || DEFAULT_BRAND.name;
   document.getElementById("header-brand-sub").textContent = b.subtitle || DEFAULT_BRAND.subtitle;
 
-  const iconBox = document.getElementById("header-brand-icon");
-  if (b.iconType === "image" && b.iconImage) {
-    iconBox.innerHTML = `<img src="${b.iconImage}" alt="Logo" />`;
-    document.getElementById("dynamic-favicon").href = b.iconImage;
-  } else {
-    const emo = b.iconEmoji || "📚";
-    iconBox.textContent = emo;
-    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23111111'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>${emo}</text></svg>`;
-    document.getElementById("dynamic-favicon").href = "data:image/svg+xml," + encodeURIComponent(svg);
-  }
-
-  const u = currentUser();
-  const theme = u ? u.theme || "light" : "light";
-  const accent = u ? u.accent || "#111111" : "#111111";
   document.documentElement.setAttribute("data-theme", theme);
   document.documentElement.style.setProperty("--accent", accent);
+
+  const iconBox = document.getElementById("header-brand-icon");
+  const faviconEl = document.getElementById("dynamic-favicon");
+
+  if (b.iconType === "image" && b.iconImage) {
+    iconBox.innerHTML = `<img src="${b.iconImage}" alt="Logo" />`;
+    if (faviconEl) faviconEl.href = b.iconImage;
+  } else {
+    const emo = b.iconEmoji || "📚";
+    const generatedPng = buildDynamicIconDataUrl({
+      bgColor: accent,
+      fgColor: "#ffffff",
+      label: emo
+    });
+    iconBox.innerHTML = `<img src="${generatedPng}" alt="Logo" />`;
+    if (faviconEl) faviconEl.href = generatedPng;
+  }
 }
 
 function enforceRulesForUser(u) {
@@ -1162,7 +1241,6 @@ function drawCropCanvas() {
   ctx.lineWidth = 2;
   ctx.strokeRect(rx, ry, rw, rh);
 
-  // Tay nắm góc dưới phải
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(rx + rw - 12, ry + rh - 12, 12, 12);
 }
@@ -1853,10 +1931,6 @@ function renderExamsTab(u) {
   const main = document.getElementById("main-content");
   const exams = u.privateData.exams || [];
 
-  const availablePeriods = Array.from(
-    new Set(exams.map((ex) => (ex.examDate || todayKey(0)).slice(0, 7)))
-  ).sort().reverse();
-
   const selectedPeriod = window._examFilterPeriod || "all";
   const filteredExams = selectedPeriod === "all"
     ? exams
@@ -1874,7 +1948,6 @@ function renderExamsTab(u) {
     ? (allScores.reduce((a, b) => a + b, 0) / allScores.length).toFixed(2)
     : "—";
 
-  // Gom chặng đường theo từng năm/tháng (YYYY-MM)
   const timelineMap = {};
   exams.forEach((ex) => {
     const ym = (ex.examDate || todayKey(0)).slice(0, 7);
