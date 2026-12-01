@@ -139,8 +139,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 12px 16px;
+    gap: 8px;
+    padding: 12px 14px;
     background: var(--bg);
     border-bottom: 1px solid var(--border);
   }
@@ -189,7 +189,7 @@
 
   .content {
     flex: 1;
-    padding: 14px 16px 90px;
+    padding: 14px 16px 92px;
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -359,7 +359,7 @@
     background: var(--bg);
     border-top: 1px solid var(--border);
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     z-index: 25;
   }
 
@@ -367,12 +367,12 @@
     border: none;
     background: transparent;
     border-radius: 0;
-    padding: 8px 4px 10px;
+    padding: 8px 2px 10px;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 3px;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 600;
     color: var(--muted);
   }
@@ -382,7 +382,7 @@
   }
 
   .nav-ico {
-    font-size: 18px;
+    font-size: 17px;
     line-height: 1;
   }
 
@@ -538,6 +538,26 @@
   .toast.show {
     display: block;
   }
+
+  .crop-stage-wrap {
+    position: relative;
+    width: 100%;
+    background: #111111;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 220px;
+    max-height: 310px;
+  }
+
+  .crop-stage-wrap canvas {
+    max-width: 100%;
+    max-height: 310px;
+    display: block;
+    touch-action: none;
+  }
 </style>
 </head>
 <body>
@@ -558,6 +578,9 @@
   <nav class="bottom-nav" id="bottom-nav" style="display:none;">
     <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
       <span class="nav-ico">🏠</span><span>Học tập</span>
+    </button>
+    <button class="nav-btn" data-tab="exams" onclick="switchTab('exams')">
+      <span class="nav-ico">🎓</span><span>Thi cử</span>
     </button>
     <button class="nav-btn" data-tab="social" onclick="switchTab('social')">
       <span class="nav-ico">🌐</span><span>Bảng tin</span>
@@ -596,14 +619,16 @@
 </div>
 
 <script>
-const STORAGE_KEY = "PSH_WEB_V1_DATA";
+const STORAGE_KEY = "PSH_WEB_V2_DATA";
 
 const DEFAULT_BRAND = {
   name: "Personal Study Hub",
   subtitle: "Học tập tiến bộ · Riêng tư tuyệt đối",
   iconType: "emoji",
   iconEmoji: "📚",
-  iconImage: ""
+  iconImage: "",
+  repeatIntervalMin: 0, // 0 = tắt, 30, 60, 120, 180
+  lastRepeatAlertAt: ""
 };
 
 const DEFAULT_PENALTIES = [
@@ -687,7 +712,8 @@ function createDefaultDb() {
           penaltyHistory: [],
           completedChallenges: [],
           journals: [],
-          posts: []
+          posts: [],
+          exams: []
         }
       },
       {
@@ -718,7 +744,8 @@ function createDefaultDb() {
           penaltyHistory: [],
           completedChallenges: [],
           journals: [],
-          posts: []
+          posts: [],
+          exams: []
         }
       }
     ]
@@ -730,6 +757,21 @@ let focusInterval = null;
 let focusRemainingSec = 0;
 let activeFocusSubject = "";
 
+// Công cụ cắt xén & chỉnh ảnh
+let cropState = {
+  img: null,
+  onDone: null,
+  aspect: 0, // 0 = tự do, 1 = 1:1, 4/3, 16/9
+  rotation: 0,
+  flipH: 1,
+  brightness: 100,
+  contrast: 100,
+  cropRect: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }, // tỷ lệ 0..1 trên canvas hiển thị
+  dragMode: null, // 'move' | 'resize'
+  startPointer: { x: 0, y: 0 },
+  startRect: null
+};
+
 function loadDb() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -738,7 +780,22 @@ function loadDb() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
       return init;
     }
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    parsed.brand = { ...DEFAULT_BRAND, ...(parsed.brand || {}) };
+    (parsed.users || []).forEach((usr) => {
+      usr.privateData = {
+        streak: 1,
+        studyLogs: [],
+        pendingProofs: [],
+        penaltyHistory: [],
+        completedChallenges: [],
+        journals: [],
+        posts: [],
+        exams: [],
+        ...(usr.privateData || {})
+      };
+    });
+    return parsed;
   } catch (e) {
     return createDefaultDb();
   }
@@ -748,7 +805,7 @@ function saveDb() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
   } catch (e) {
-    showToast("Bộ nhớ trình duyệt đang đầy, hãy dùng ảnh nhẹ hơn.");
+    showToast("Bộ nhớ trình duyệt đang đầy, hãy dùng ảnh nhẹ hơn hoặc cắt gọn ảnh.");
   }
 }
 
@@ -757,7 +814,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2800);
 }
 
 function currentUser() {
@@ -838,6 +895,35 @@ function enforceRulesForUser(u) {
   return changed;
 }
 
+function checkRepeatNotificationCycle() {
+  const u = currentUser();
+  if (!u) return;
+  const b = db.brand || DEFAULT_BRAND;
+  const intervalMin = parseInt(b.repeatIntervalMin || 0, 10);
+  if (!intervalMin || intervalMin <= 0) return;
+
+  const nowMs = Date.now();
+  const lastMs = b.lastRepeatAlertAt ? new Date(b.lastRepeatAlertAt).getTime() : 0;
+  const cycleMs = intervalMin * 60 * 1000;
+
+  if (!lastMs) {
+    b.lastRepeatAlertAt = nowIso();
+    saveDb();
+    return;
+  }
+
+  if (nowMs - lastMs >= cycleMs) {
+    b.lastRepeatAlertAt = nowIso();
+    saveDb();
+    const label = intervalMin >= 60 ? `${intervalMin / 60} giờ` : `${intervalMin} phút`;
+    showToast(`🥁 Nhắc học định kỳ mỗi ${label}: Vào điểm danh & giữ nhịp học tập nhé!`);
+  }
+}
+
+setInterval(() => {
+  checkRepeatNotificationCycle();
+}, 30000);
+
 function pickRandomPenalty() {
   const list = db.penalties && db.penalties.length ? db.penalties : DEFAULT_PENALTIES;
   return list[Math.floor(Math.random() * list.length)];
@@ -867,6 +953,7 @@ function render() {
   }
 
   enforceRulesForUser(u);
+  checkRepeatNotificationCycle();
   saveDb();
 
   bottomNav.style.display = "grid";
@@ -890,6 +977,9 @@ function render() {
     case "home":
       renderHomeTab(u);
       break;
+    case "exams":
+      renderExamsTab(u);
+      break;
     case "social":
       renderSocialTab(u);
       break;
@@ -907,6 +997,286 @@ function render() {
   }
 }
 
+/* ==================== CẮT XÉN & CHỈNH ẢNH ==================== */
+function openPhotoEditor(fileOrDataUrl, aspectRatio, onDone) {
+  const loadImg = (src) => {
+    const img = new Image();
+    img.onload = () => {
+      cropState = {
+        img,
+        onDone,
+        aspect: aspectRatio || 0,
+        rotation: 0,
+        flipH: 1,
+        brightness: 100,
+        contrast: 100,
+        cropRect: getInitialCropRect(aspectRatio || 0),
+        dragMode: null,
+        startPointer: { x: 0, y: 0 },
+        startRect: null
+      };
+      renderPhotoEditorModal();
+    };
+    img.src = src;
+  };
+
+  if (typeof fileOrDataUrl === "string") {
+    loadImg(fileOrDataUrl);
+  } else if (fileOrDataUrl) {
+    const reader = new FileReader();
+    reader.onload = () => loadImg(reader.result);
+    reader.readAsDataURL(fileOrDataUrl);
+  }
+}
+
+function getInitialCropRect(aspect) {
+  if (!aspect || aspect === 1) {
+    return { x: 0.15, y: 0.15, w: 0.7, h: 0.7 };
+  }
+  if (aspect > 1) {
+    return { x: 0.1, y: 0.22, w: 0.8, h: 0.52 };
+  }
+  return { x: 0.2, y: 0.12, w: 0.6, h: 0.76 };
+}
+
+function renderPhotoEditorModal() {
+  const modalCard = document.getElementById("modal-card");
+  modalCard.innerHTML = `
+    <div class="card-title">
+      <span>✂️ Cắt xén & Chỉnh ảnh</span>
+      <button class="ghost small" onclick="closeModal()">✕</button>
+    </div>
+    <p class="muted" style="margin:0 0 8px;">Kéo khung bên trong để di chuyển hoặc kéo góc dưới phải để cắt xén.</p>
+
+    <div class="crop-stage-wrap" style="margin-bottom:10px;">
+      <canvas id="crop-canvas" width="320" height="240"></canvas>
+    </div>
+
+    <div class="pill-list" style="margin-bottom:10px;">
+      <button type="button" class="chip ${cropState.aspect === 0 ? "selected" : ""}" onclick="setCropAspect(0)">Tự do</button>
+      <button type="button" class="chip ${cropState.aspect === 1 ? "selected" : ""}" onclick="setCropAspect(1)">1:1</button>
+      <button type="button" class="chip ${cropState.aspect === 4/3 ? "selected" : ""}" onclick="setCropAspect(${4/3})">4:3</button>
+      <button type="button" class="chip ${cropState.aspect === 16/9 ? "selected" : ""}" onclick="setCropAspect(${16/9})">16:9</button>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:10px;">
+      <button type="button" class="small" onclick="rotateCropImage(90)">↻ Xoay 90°</button>
+      <button type="button" class="small" onclick="flipCropImage()">⇄ Lật ngang</button>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Độ sáng: <span id="lbl-bright">${cropState.brightness}%</span></label>
+      <input type="range" min="50" max="150" value="${cropState.brightness}" oninput="updateFilterVal('brightness', this.value)" />
+    </div>
+    <div class="field-group">
+      <label class="field-label">Độ tương phản: <span id="lbl-contrast">${cropState.contrast}%</span></label>
+      <input type="range" min="50" max="150" value="${cropState.contrast}" oninput="updateFilterVal('contrast', this.value)" />
+    </div>
+
+    <div class="row" style="margin-top:10px;">
+      <button style="flex:1;" onclick="closeModal()">Hủy</button>
+      <button class="primary" style="flex:1;" onclick="applyCroppedPhoto()">Áp dụng ảnh</button>
+    </div>
+  `;
+  document.getElementById("modal-backdrop").classList.add("open");
+  setupCropCanvasEvents();
+  drawCropCanvas();
+}
+
+function setCropAspect(ratio) {
+  cropState.aspect = ratio;
+  cropState.cropRect = getInitialCropRect(ratio);
+  renderPhotoEditorModal();
+}
+
+function rotateCropImage(deg) {
+  cropState.rotation = (cropState.rotation + deg) % 360;
+  drawCropCanvas();
+}
+
+function flipCropImage() {
+  cropState.flipH = cropState.flipH === 1 ? -1 : 1;
+  drawCropCanvas();
+}
+
+function updateFilterVal(key, val) {
+  cropState[key] = parseInt(val, 10) || 100;
+  if (key === "brightness") {
+    const lbl = document.getElementById("lbl-bright");
+    if (lbl) lbl.textContent = cropState.brightness + "%";
+  } else if (key === "contrast") {
+    const lbl = document.getElementById("lbl-contrast");
+    if (lbl) lbl.textContent = cropState.contrast + "%";
+  }
+  drawCropCanvas();
+}
+
+function drawTransformedSourceToCanvas(targetCanvas, maxSide = 320, isExport = false) {
+  const img = cropState.img;
+  if (!img) return;
+  const swap = cropState.rotation === 90 || cropState.rotation === 270;
+  const srcW = swap ? img.height : img.width;
+  const srcH = swap ? img.width : img.height;
+
+  if (!isExport) {
+    const scale = Math.min(maxSide / srcW, maxSide / srcH, 1.5);
+    targetCanvas.width = Math.max(180, Math.round(srcW * scale));
+    targetCanvas.height = Math.max(160, Math.round(srcH * scale));
+  }
+
+  const ctx = targetCanvas.getContext("2d");
+  ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+  ctx.save();
+  ctx.filter = `brightness(${cropState.brightness}%) contrast(${cropState.contrast}%)`;
+  ctx.translate(targetCanvas.width / 2, targetCanvas.height / 2);
+  ctx.rotate((cropState.rotation * Math.PI) / 180);
+  ctx.scale(cropState.flipH, 1);
+
+  const drawW = swap ? targetCanvas.height : targetCanvas.width;
+  const drawH = swap ? targetCanvas.width : targetCanvas.height;
+  ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+  ctx.restore();
+}
+
+function drawCropCanvas() {
+  const canvas = document.getElementById("crop-canvas");
+  if (!canvas || !cropState.img) return;
+  drawTransformedSourceToCanvas(canvas, 320, false);
+
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  const r = cropState.cropRect;
+  const rx = r.x * w;
+  const ry = r.y * h;
+  const rw = r.w * w;
+  const rh = r.h * h;
+
+  ctx.fillStyle = "rgba(0,0,0,0.52)";
+  ctx.fillRect(0, 0, w, ry);
+  ctx.fillRect(0, ry + rh, w, h - (ry + rh));
+  ctx.fillRect(0, ry, rx, rh);
+  ctx.fillRect(rx + rw, ry, w - (rx + rw), rh);
+
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(rx, ry, rw, rh);
+
+  // Tay nắm góc dưới phải
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(rx + rw - 12, ry + rh - 12, 12, 12);
+}
+
+function setupCropCanvasEvents() {
+  const canvas = document.getElementById("crop-canvas");
+  if (!canvas) return;
+
+  const getPos = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+    return {
+      x: ((clientX - rect.left) / rect.width) * canvas.width,
+      y: ((clientY - rect.top) / rect.height) * canvas.height
+    };
+  };
+
+  const onDown = (e) => {
+    e.preventDefault();
+    const pt = getPos(e);
+    const r = cropState.cropRect;
+    const rx = r.x * canvas.width;
+    const ry = r.y * canvas.height;
+    const rw = r.w * canvas.width;
+    const rh = r.h * canvas.height;
+
+    const nearCorner = Math.abs(pt.x - (rx + rw)) <= 22 && Math.abs(pt.y - (ry + rh)) <= 22;
+    const insideRect = pt.x >= rx && pt.x <= rx + rw && pt.y >= ry && pt.y <= ry + rh;
+
+    if (nearCorner) {
+      cropState.dragMode = "resize";
+    } else if (insideRect) {
+      cropState.dragMode = "move";
+    } else {
+      cropState.dragMode = "move";
+    }
+    cropState.startPointer = pt;
+    cropState.startRect = { ...r };
+  };
+
+  const onMove = (e) => {
+    if (!cropState.dragMode || !cropState.startRect) return;
+    e.preventDefault();
+    const pt = getPos(e);
+    const dx = (pt.x - cropState.startPointer.x) / canvas.width;
+    const dy = (pt.y - cropState.startPointer.y) / canvas.height;
+    const s = cropState.startRect;
+
+    if (cropState.dragMode === "move") {
+      const nx = Math.max(0, Math.min(1 - s.w, s.x + dx));
+      const ny = Math.max(0, Math.min(1 - s.h, s.y + dy));
+      cropState.cropRect = { ...s, x: nx, y: ny };
+    } else if (cropState.dragMode === "resize") {
+      let nw = Math.max(0.18, Math.min(1 - s.x, s.w + dx));
+      let nh = cropState.aspect
+        ? (nw * canvas.width) / cropState.aspect / canvas.height
+        : Math.max(0.18, Math.min(1 - s.y, s.h + dy));
+      if (s.y + nh > 1) {
+        nh = 1 - s.y;
+        if (cropState.aspect) {
+          nw = (nh * canvas.height * cropState.aspect) / canvas.width;
+        }
+      }
+      cropState.cropRect = { ...s, w: nw, h: nh };
+    }
+    drawCropCanvas();
+  };
+
+  const onUp = () => {
+    cropState.dragMode = null;
+    cropState.startRect = null;
+  };
+
+  canvas.onmousedown = onDown;
+  window.onmousemove = onMove;
+  window.onmouseup = onUp;
+  canvas.ontouchstart = onDown;
+  canvas.ontouchmove = onMove;
+  canvas.ontouchend = onUp;
+}
+
+function applyCroppedPhoto() {
+  const displayCanvas = document.getElementById("crop-canvas");
+  if (!displayCanvas || !cropState.img) return;
+
+  const fullCanvas = document.createElement("canvas");
+  const swap = cropState.rotation === 90 || cropState.rotation === 270;
+  const maxOut = 720;
+  const rawW = swap ? cropState.img.height : cropState.img.width;
+  const rawH = swap ? cropState.img.width : cropState.img.height;
+  const ratio = Math.min(maxOut / Math.max(rawW, rawH), 1);
+  fullCanvas.width = Math.max(120, Math.round(rawW * ratio));
+  fullCanvas.height = Math.max(120, Math.round(rawH * ratio));
+  drawTransformedSourceToCanvas(fullCanvas, maxOut, true);
+
+  const r = cropState.cropRect;
+  const sx = Math.max(0, Math.round(r.x * fullCanvas.width));
+  const sy = Math.max(0, Math.round(r.y * fullCanvas.height));
+  const sw = Math.max(40, Math.round(r.w * fullCanvas.width));
+  const sh = Math.max(40, Math.round(r.h * fullCanvas.height));
+
+  const outCanvas = document.createElement("canvas");
+  outCanvas.width = sw;
+  outCanvas.height = sh;
+  outCanvas.getContext("2d").drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+  const dataUrl = outCanvas.toDataURL("image/jpeg", 0.84);
+  const cb = cropState.onDone;
+  closeModal();
+  if (typeof cb === "function") cb(dataUrl);
+}
+
+/* ==================== ĐĂNG NHẬP & THIẾT LẬP ĐẦU ==================== */
 function renderLoginView() {
   const main = document.getElementById("main-content");
   main.innerHTML = `
@@ -935,7 +1305,7 @@ function renderLoginView() {
       <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px;">
         <li>Điểm danh môn học/nhiệm vụ bằng QR hoặc bấm trực tiếp, sau đó học theo thời gian cài đặt.</li>
         <li>Hết thời gian học cần chụp ảnh minh chứng trong vòng <strong>24 giờ</strong>; quá 24h chưa nộp sẽ kích hoạt hình phạt học tập ngẫu nhiên.</li>
-        <li>Ngày nào không học môn nào cũng có hình phạt học tập. Phạt và thử thách đều gắn với việc học.</li>
+        <li>Hoàn thành thử thách hoặc hình phạt đều cần chụp/tải ảnh minh chứng để ghi nhận là đã học.</li>
       </ul>
     </div>
   `;
@@ -1007,6 +1377,7 @@ function chooseFirstCheckin(method) {
   render();
 }
 
+/* ==================== TAB HỌC TẬP ==================== */
 function renderHomeTab(u) {
   const main = document.getElementById("main-content");
   const subjects = u.customSubjects && u.customSubjects.length
@@ -1017,6 +1388,9 @@ function renderHomeTab(u) {
     title: "Trống học tập tiến bộ!",
     message: "Bắt đầu điểm danh môn học và hoàn thành ảnh minh chứng trong 24 giờ."
   };
+
+  const repMin = (db.brand && db.brand.repeatIntervalMin) || 0;
+  const repLabel = repMin >= 60 ? `Mỗi ${repMin / 60} giờ` : repMin > 0 ? `Mỗi ${repMin} phút` : "Tắt";
 
   const bdayBanner = isBirthdayToday(u.birthDate)
     ? `<div class="card" style="border-color:var(--accent);">
@@ -1109,7 +1483,10 @@ function renderHomeTab(u) {
     <div class="drum-banner">
       <span class="drum-icon">🥁</span>
       <div style="min-width:0;">
-        <div style="font-weight:700;font-size:14px;">${escapeHtml(latestBroadcast.title)}</div>
+        <div class="row" style="gap:6px;flex-wrap:wrap;">
+          <span style="font-weight:700;font-size:14px;">${escapeHtml(latestBroadcast.title)}</span>
+          <span class="badge">⏰ Lặp: ${repLabel}</span>
+        </div>
         <div class="muted">${escapeHtml(latestBroadcast.message)}</div>
       </div>
     </div>
@@ -1127,7 +1504,7 @@ function renderHomeTab(u) {
 
     <div class="card">
       <div class="card-title">
-        <span>Thử thách học tập</span>
+        <span>Thử thách học tập (Cần ảnh minh chứng)</span>
         <button class="ghost small" onclick="openPenaltyModal()">Vòng phạt</button>
       </div>
       ${(db.challenges || []).map((ch, idx) => {
@@ -1137,8 +1514,8 @@ function renderHomeTab(u) {
             <div style="font-size:13px;padding-right:8px;">
               <strong>#${idx + 1}</strong> ${escapeHtml(ch)}
             </div>
-            <button class="small ${done ? "" : "primary"}" onclick="toggleChallenge('${escapeJs(ch)}')">
-              ${done ? "Đã xong" : "Hoàn thành"}
+            <button class="small ${done ? "" : "primary"}" onclick="requestChallengeProof('${escapeJs(ch)}')">
+              ${done ? "📸 Đã xong" : "📸 Nộp ảnh xong"}
             </button>
           </div>
         `;
@@ -1150,14 +1527,12 @@ function renderHomeTab(u) {
 function handleQrImageUpload(ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const baseName = file.name.replace(/\.[^/.]+$/, "").toUpperCase();
-    const input = document.getElementById("qr-code-input");
-    if (input) input.value = baseName || "QR-HOC-TAP";
-    showToast("Đã tải ảnh mã QR lên!");
-  };
-  reader.readAsDataURL(file);
+  const baseName = file.name.replace(/\.[^/.]+$/, "").toUpperCase();
+  const input = document.getElementById("qr-code-input");
+  if (input) input.value = baseName || "QR-HOC-TAP";
+  openPhotoEditor(file, 1, () => {
+    showToast("Đã nhận ảnh mã QR sau khi chỉnh sửa!");
+  });
 }
 
 function startStudyFromQr() {
@@ -1229,6 +1604,19 @@ function cancelFocusSession() {
   showToast("Đã hủy phiên học.");
 }
 
+function recordStudyMinutes(u, subject, minutes, dayKeyOverride) {
+  const dKey = dayKeyOverride || todayKey(0);
+  u.privateData.studyLogs.push({
+    id: "log-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
+    subject,
+    minutes: Math.max(1, minutes),
+    dayKey: dKey,
+    createdAt: nowIso()
+  });
+  const distinctDays = Array.from(new Set(u.privateData.studyLogs.map((l) => l.dayKey))).sort();
+  u.privateData.streak = Math.max(1, distinctDays.length);
+}
+
 function finishFocusSession(completedFull) {
   clearInterval(focusInterval);
   document.getElementById("focus-lock-screen").classList.remove("open");
@@ -1238,18 +1626,8 @@ function finishFocusSession(completedFull) {
   const totalSec = (u.focusMinutes || 25) * 60;
   const studiedSec = completedFull ? totalSec : Math.max(60, totalSec - focusRemainingSec);
   const studiedMin = Math.max(1, Math.round(studiedSec / 60));
-  const today = todayKey(0);
 
-  u.privateData.studyLogs.push({
-    id: "log-" + Date.now(),
-    subject: activeFocusSubject,
-    minutes: studiedMin,
-    dayKey: today,
-    createdAt: nowIso()
-  });
-
-  const distinctDays = Array.from(new Set(u.privateData.studyLogs.map((l) => l.dayKey))).sort();
-  u.privateData.streak = Math.max(1, distinctDays.length);
+  recordStudyMinutes(u, activeFocusSubject, studiedMin, todayKey(0));
 
   u.privateData.pendingProofs.unshift({
     id: "proof-" + Date.now(),
@@ -1283,7 +1661,7 @@ function openProofModal() {
 
   modalCard.innerHTML = `
     <div class="card-title"><span>Chụp / Tải ảnh minh chứng (Hạn 24h)</span><button class="ghost small" onclick="closeModal()">✕</button></div>
-    <p class="muted" style="margin:0 0 12px;">Nếu quá 24 giờ kể từ lúc hoàn tất phiên học mà chưa có ảnh minh chứng, hệ thống sẽ áp dụng hình phạt học tập ngẫu nhiên.</p>
+    <p class="muted" style="margin:0 0 12px;">Chọn ảnh (có thể cắt xén/chỉnh sáng) để lưu minh chứng. Quá 24h chưa nộp sẽ bị phạt học tập ngẫu nhiên.</p>
     ${proofs.map((p) => `
       <div class="card" style="margin-bottom:10px;box-shadow:none;">
         <div style="font-weight:700;">${escapeHtml(p.subject)} · ${p.minutes} phút</div>
@@ -1298,8 +1676,7 @@ function openProofModal() {
 function submitProofPhoto(proofId, ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
+  openPhotoEditor(file, 4/3, (croppedUrl) => {
     const u = currentUser();
     if (!u) return;
     const idx = u.privateData.pendingProofs.findIndex((p) => p.id === proofId);
@@ -1310,16 +1687,57 @@ function submitProofPhoto(proofId, ev) {
         id: "j-proof-" + Date.now(),
         title: `Minh chứng học tập: ${item.subject}`,
         content: `Đã hoàn thành ${item.minutes} phút học ${item.subject} và nộp ảnh minh chứng đúng hạn.`,
-        photo: reader.result,
+        photo: croppedUrl,
         createdAt: nowIso()
       });
       saveDb();
-      showToast("Đã lưu ảnh minh chứng vào nhật ký riêng tư!");
+      showToast("Đã cắt chỉnh & lưu ảnh minh chứng vào nhật ký!");
       render();
       openProofModal();
     }
-  };
-  reader.readAsDataURL(file);
+  });
+}
+
+function requestChallengeProof(challengeText) {
+  const u = currentUser();
+  if (!u) return;
+  const modalCard = document.getElementById("modal-card");
+  modalCard.innerHTML = `
+    <div class="card-title"><span>Ảnh minh chứng thử thách</span><button class="ghost small" onclick="closeModal()">✕</button></div>
+    <p class="muted" style="margin:0 0 10px;">Cần chụp hoặc tải ảnh minh chứng (có thể cắt xén) để tính là đã hoàn thành thử thách & học tập:</p>
+    <div class="card" style="margin-bottom:12px;box-shadow:none;">
+      <div style="font-weight:700;font-size:14px;">${escapeHtml(challengeText)}</div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Chọn hoặc chụp ảnh minh chứng</label>
+      <input type="file" accept="image/*" capture="environment" onchange="onChallengeProofFileSelected('${escapeJs(challengeText)}', event)" />
+    </div>
+  `;
+  document.getElementById("modal-backdrop").classList.add("open");
+}
+
+function onChallengeProofFileSelected(challengeText, ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  openPhotoEditor(file, 4/3, (croppedUrl) => {
+    const u = currentUser();
+    if (!u) return;
+    u.privateData.completedChallenges = u.privateData.completedChallenges || [];
+    if (!u.privateData.completedChallenges.includes(challengeText)) {
+      u.privateData.completedChallenges.push(challengeText);
+    }
+    recordStudyMinutes(u, `Thử thách: ${challengeText.slice(0, 28)}`, 15, todayKey(0));
+    u.privateData.journals.unshift({
+      id: "j-ch-" + Date.now(),
+      title: "Minh chứng hoàn thành thử thách (+15p học)",
+      content: `Đã nộp ảnh minh chứng cho thử thách: ${challengeText}`,
+      photo: croppedUrl,
+      createdAt: nowIso()
+    });
+    saveDb();
+    showToast("Có ảnh minh chứng — đã tính hoàn thành thử thách & +15 phút học!");
+    render();
+  });
 }
 
 function openPenaltyModal() {
@@ -1329,22 +1747,88 @@ function openPenaltyModal() {
   const modalCard = document.getElementById("modal-card");
   modalCard.innerHTML = `
     <div class="card-title"><span>Hình phạt & Vòng quay học tập</span><button class="ghost small" onclick="closeModal()">✕</button></div>
-    <p class="muted" style="margin:0 0 10px;">Hình phạt áp dụng khi 1 ngày không học môn nào hoặc quá 24h không có ảnh minh chứng.</p>
+    <p class="muted" style="margin:0 0 10px;">Hoàn thành hình phạt cần có ảnh minh chứng mới tính là đã học. Chủ web có thể xóa phạt trực tiếp.</p>
     <button class="primary small" style="margin-bottom:12px;" onclick="spinManualPenalty()">🎲 Quay thử hình phạt học tập</button>
     ${list.length ? list.map((item) => `
-      <div class="list-item between">
-        <div style="padding-right:8px;">
-          <div style="font-weight:700;font-size:13px;">${escapeHtml(item.reason)}</div>
-          <div style="font-size:13px;margin-top:2px;">${escapeHtml(item.penalty)}</div>
-          <div class="muted">${formatDateTimeVi(item.createdAt)}</div>
+      <div class="list-item">
+        <div class="between" style="align-items:flex-start;">
+          <div style="padding-right:8px;">
+            <div style="font-weight:700;font-size:13px;">${escapeHtml(item.reason)}</div>
+            <div style="font-size:13px;margin-top:2px;">${escapeHtml(item.penalty)}</div>
+            <div class="muted">${formatDateTimeVi(item.createdAt)} · ${item.completed ? "✅ Đã có ảnh minh chứng" : "⏳ Chưa hoàn tất"}</div>
+          </div>
+          <div class="row" style="gap:6px;flex-shrink:0;">
+            ${!item.completed ? `<button class="small primary" onclick="requestPenaltyProof('${item.id}')">📸 Nộp ảnh</button>` : ""}
+            ${u.role === "owner" ? `<button class="small danger" onclick="deletePenaltyForUser('${u.id}', '${item.id}')">Xóa phạt</button>` : ""}
+          </div>
         </div>
-        <button class="small ${item.completed ? "" : "primary"}" onclick="togglePenaltyDone('${item.id}')">
-          ${item.completed ? "Đã làm" : "Xong phạt"}
-        </button>
+        ${item.proofPhoto ? `<img src="${item.proofPhoto}" alt="Minh chứng phạt" style="width:100%;border-radius:10px;margin-top:8px;max-height:170px;object-fit:cover;" />` : ""}
       </div>
     `).join("") : `<div class="muted">Chưa có hình phạt nào. Tiếp tục giữ nhịp học tập nhé!</div>`}
   `;
   document.getElementById("modal-backdrop").classList.add("open");
+}
+
+function requestPenaltyProof(penaltyId) {
+  const u = currentUser();
+  if (!u) return;
+  const item = (u.privateData.penaltyHistory || []).find((x) => x.id === penaltyId);
+  if (!item) return;
+  const modalCard = document.getElementById("modal-card");
+  modalCard.innerHTML = `
+    <div class="card-title"><span>Ảnh minh chứng hoàn thành phạt</span><button class="ghost small" onclick="closeModal()">✕</button></div>
+    <p class="muted" style="margin:0 0 10px;">Cần chụp hoặc tải ảnh minh chứng để hoàn tất hình phạt và ghi nhận là đã học:</p>
+    <div class="card" style="margin-bottom:12px;box-shadow:none;">
+      <div style="font-weight:700;font-size:13px;">${escapeHtml(item.penalty)}</div>
+    </div>
+    <input type="file" accept="image/*" capture="environment" onchange="onPenaltyProofFileSelected('${penaltyId}', event)" />
+  `;
+  document.getElementById("modal-backdrop").classList.add("open");
+}
+
+function onPenaltyProofFileSelected(penaltyId, ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  openPhotoEditor(file, 4/3, (croppedUrl) => {
+    const u = currentUser();
+    if (!u) return;
+    const item = (u.privateData.penaltyHistory || []).find((x) => x.id === penaltyId);
+    if (!item) return;
+    item.completed = true;
+    item.proofPhoto = croppedUrl;
+    recordStudyMinutes(u, "Hoàn thành hình phạt học tập", 20, todayKey(0));
+    u.privateData.journals.unshift({
+      id: "j-pen-" + Date.now(),
+      title: "Minh chứng hoàn thành hình phạt (+20p học)",
+      content: `Đã nộp ảnh minh chứng hoàn tất hình phạt: ${item.penalty}`,
+      photo: croppedUrl,
+      createdAt: nowIso()
+    });
+    saveDb();
+    showToast("Đã có ảnh minh chứng — hình phạt hoàn tất & +20 phút học!");
+    render();
+    openPenaltyModal();
+  });
+}
+
+function deletePenaltyForUser(targetUserId, penaltyId) {
+  const actor = currentUser();
+  if (!actor) return;
+  if (actor.role !== "owner" && actor.id !== targetUserId) {
+    showToast("Chỉ Chủ Sở Hữu mới có quyền xóa hình phạt của tài khoản khác.");
+    return;
+  }
+  const targetUser = db.users.find((x) => x.id === targetUserId);
+  if (!targetUser || !targetUser.privateData) return;
+  targetUser.privateData.penaltyHistory = (targetUser.privateData.penaltyHistory || []).filter(
+    (p) => p.id !== penaltyId
+  );
+  saveDb();
+  showToast(`Đã xóa hình phạt của ${targetUser.nickname} (${targetUser.id})`);
+  render();
+  if (document.getElementById("modal-backdrop").classList.contains("open")) {
+    openPenaltyModal();
+  }
 }
 
 function spinManualPenalty() {
@@ -1364,35 +1848,219 @@ function spinManualPenalty() {
   render();
 }
 
-function togglePenaltyDone(id) {
-  const u = currentUser();
-  if (!u) return;
-  const item = (u.privateData.penaltyHistory || []).find((x) => x.id === id);
-  if (item) {
-    item.completed = !item.completed;
-    saveDb();
-    openPenaltyModal();
-    render();
-  }
+/* ==================== TAB THI CỬ & CHẶNG ĐƯỜNG NĂM THÁNG ==================== */
+function renderExamsTab(u) {
+  const main = document.getElementById("main-content");
+  const exams = u.privateData.exams || [];
+
+  const availablePeriods = Array.from(
+    new Set(exams.map((ex) => (ex.examDate || todayKey(0)).slice(0, 7)))
+  ).sort().reverse();
+
+  const selectedPeriod = window._examFilterPeriod || "all";
+  const filteredExams = selectedPeriod === "all"
+    ? exams
+    : exams.filter((ex) => (ex.examDate || todayKey(0)).startsWith(selectedPeriod));
+
+  const allScores = [];
+  filteredExams.forEach((ex) => {
+    (ex.subjects || []).forEach((sub) => {
+      if (typeof sub.score === "number" && !Number.isNaN(sub.score)) {
+        allScores.push(sub.score);
+      }
+    });
+  });
+  const avgScore = allScores.length
+    ? (allScores.reduce((a, b) => a + b, 0) / allScores.length).toFixed(2)
+    : "—";
+
+  // Gom chặng đường theo từng năm/tháng (YYYY-MM)
+  const timelineMap = {};
+  exams.forEach((ex) => {
+    const ym = (ex.examDate || todayKey(0)).slice(0, 7);
+    if (!timelineMap[ym]) timelineMap[ym] = { ym, examCount: 0, scores: [] };
+    timelineMap[ym].examCount += 1;
+    (ex.subjects || []).forEach((s) => {
+      if (typeof s.score === "number" && !Number.isNaN(s.score)) {
+        timelineMap[ym].scores.push(s.score);
+      }
+    });
+  });
+  const timelineList = Object.values(timelineMap).sort((a, b) => b.ym.localeCompare(a.ym));
+
+  main.innerHTML = `
+    <div class="grid-3">
+      <div class="stat-box">
+        <div class="stat-val">${exams.length}</div>
+        <div class="stat-lbl">Kỳ thi</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">${avgScore}</div>
+        <div class="stat-lbl">Điểm TB</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">${timelineList.length}</div>
+        <div class="stat-lbl">Chặng tháng</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Tạo kỳ thi mới</div>
+      <div class="field-group">
+        <label class="field-label">Tên kỳ thi</label>
+        <input id="exam-name-input" placeholder="Ví dụ: Kiểm tra giữa kỳ 1, Thi thử HAU..." />
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label class="field-label">Ngày thi / Chặng</label>
+          <input id="exam-date-input" type="date" value="${todayKey(0)}" />
+        </div>
+        <div>
+          <label class="field-label">Ghi chú chặng đường</label>
+          <input id="exam-note-input" placeholder="Ví dụ: Giai đoạn ôn tập" />
+        </div>
+      </div>
+      <button class="primary" style="width:100%;" onclick="createExamSession()">+ Tạo kỳ thi</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Chặng đường năm tháng</div>
+      <div class="pill-list" style="margin-bottom:10px;">
+        <button type="button" class="chip ${selectedPeriod === "all" ? "selected" : ""}" onclick="setExamPeriodFilter('all')">Tất cả</button>
+        ${timelineList.map((t) => {
+          const tAvg = t.scores.length
+            ? (t.scores.reduce((a, b) => a + b, 0) / t.scores.length).toFixed(2)
+            : "—";
+          return `
+            <button type="button" class="chip ${selectedPeriod === t.ym ? "selected" : ""}" onclick="setExamPeriodFilter('${t.ym}')">
+              ${t.ym} · TB ${tAvg}
+            </button>
+          `;
+        }).join("")}
+      </div>
+      ${timelineList.length ? timelineList.map((t) => {
+        const tAvg = t.scores.length
+          ? (t.scores.reduce((a, b) => a + b, 0) / t.scores.length).toFixed(2)
+          : "Chưa có điểm";
+        return `
+          <div class="list-item between">
+            <div>
+              <strong style="font-size:14px;">🗓️ Chặng ${escapeHtml(t.ym)}</strong>
+              <div class="muted">${t.examCount} kỳ thi · ${t.scores.length} môn đã nhập điểm</div>
+            </div>
+            <span class="badge">TB: ${tAvg}</span>
+          </div>
+        `;
+      }).join("") : `<div class="muted">Tạo kỳ thi đầu tiên để bắt đầu ghi dấu chặng đường năm tháng.</div>`}
+    </div>
+
+    <div class="card">
+      <div class="card-title">Danh sách kỳ thi & Nhập điểm môn (${filteredExams.length})</div>
+      ${filteredExams.length ? filteredExams.map((ex) => {
+        const subs = ex.subjects || [];
+        return `
+          <div class="card" style="margin-bottom:12px;box-shadow:none;">
+            <div class="between" style="margin-bottom:6px;">
+              <div>
+                <div style="font-weight:800;font-size:15px;">${escapeHtml(ex.name)}</div>
+                <div class="muted">Ngày: ${escapeHtml(ex.examDate || "")} ${ex.note ? `· ${escapeHtml(ex.note)}` : ""}</div>
+              </div>
+              <button class="danger small" onclick="deleteExamSession('${ex.id}')">Xóa</button>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:8px;">
+              <input id="sub-name-${ex.id}" placeholder="Tên môn thi..." />
+              <input id="sub-score-${ex.id}" type="number" step="0.1" min="0" max="100" placeholder="Điểm số (VD: 8.5)" />
+            </div>
+            <button class="primary small" style="width:100%;margin-bottom:8px;" onclick="addExamSubjectScore('${ex.id}')">+ Thêm môn & Lưu điểm</button>
+
+            ${subs.length ? subs.map((s) => `
+              <div class="list-item between">
+                <div style="font-size:13px;"><strong>${escapeHtml(s.subjectName)}</strong></div>
+                <div class="row" style="gap:6px;">
+                  <span class="badge">Điểm: ${s.score}</span>
+                  <button class="ghost small" onclick="deleteExamSubjectScore('${ex.id}', '${s.id}')">✕</button>
+                </div>
+              </div>
+            `).join("") : `<div class="muted">Chưa có môn nào trong kỳ thi này.</div>`}
+          </div>
+        `;
+      }).join("") : `<div class="muted">Không có kỳ thi nào trong khoảng lọc hiện tại.</div>`}
+    </div>
+  `;
 }
 
-function toggleChallenge(challengeText) {
+function setExamPeriodFilter(period) {
+  window._examFilterPeriod = period;
+  render();
+}
+
+function createExamSession() {
   const u = currentUser();
   if (!u) return;
-  const arr = u.privateData.completedChallenges || [];
-  const i = arr.indexOf(challengeText);
-  if (i >= 0) {
-    arr.splice(i, 1);
-    showToast("Đã bỏ đánh dấu thử thách");
-  } else {
-    arr.push(challengeText);
-    showToast("Chúc mừng bạn đã hoàn thành thử thách!");
+  const name = (document.getElementById("exam-name-input").value || "").trim();
+  const examDate = document.getElementById("exam-date-input").value || todayKey(0);
+  const note = (document.getElementById("exam-note-input").value || "").trim();
+  if (!name) {
+    showToast("Vui lòng nhập tên kỳ thi.");
+    return;
   }
-  u.privateData.completedChallenges = arr;
+  u.privateData.exams = u.privateData.exams || [];
+  u.privateData.exams.unshift({
+    id: "exam-" + Date.now(),
+    name,
+    examDate,
+    note,
+    subjects: [],
+    createdAt: nowIso()
+  });
+  saveDb();
+  showToast(`Đã tạo kỳ thi "${name}"`);
+  render();
+}
+
+function deleteExamSession(examId) {
+  const u = currentUser();
+  if (!u) return;
+  u.privateData.exams = (u.privateData.exams || []).filter((x) => x.id !== examId);
+  saveDb();
+  showToast("Đã xóa kỳ thi.");
+  render();
+}
+
+function addExamSubjectScore(examId) {
+  const u = currentUser();
+  if (!u) return;
+  const subName = (document.getElementById(`sub-name-${examId}`).value || "").trim();
+  const scoreRaw = parseFloat(document.getElementById(`sub-score-${examId}`).value);
+  if (!subName || Number.isNaN(scoreRaw)) {
+    showToast("Nhập đầy đủ tên môn và điểm số hợp lệ.");
+    return;
+  }
+  const ex = (u.privateData.exams || []).find((x) => x.id === examId);
+  if (!ex) return;
+  ex.subjects = ex.subjects || [];
+  ex.subjects.push({
+    id: "esub-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
+    subjectName: subName,
+    score: scoreRaw
+  });
+  saveDb();
+  showToast(`Đã lưu điểm ${scoreRaw} cho môn ${subName}`);
+  render();
+}
+
+function deleteExamSubjectScore(examId, subId) {
+  const u = currentUser();
+  if (!u) return;
+  const ex = (u.privateData.exams || []).find((x) => x.id === examId);
+  if (!ex) return;
+  ex.subjects = (ex.subjects || []).filter((s) => s.id !== subId);
   saveDb();
   render();
 }
 
+/* ==================== TAB BẢNG TIN ==================== */
 function renderSocialTab(u) {
   const main = document.getElementById("main-content");
   const friends = u.friends || [];
@@ -1408,14 +2076,15 @@ function renderSocialTab(u) {
 
   main.innerHTML = `
     <div class="card">
-      <div class="card-title">Đăng trạng thái (Ảnh / Video ngắn 3-10s)</div>
+      <div class="card-title">Đăng trạng thái (Ảnh cắt chỉnh / Video ngắn 3-10s)</div>
       <div class="field-group">
         <textarea id="post-caption" placeholder="Chia sẻ dòng trạng thái học tập hôm nay..."></textarea>
       </div>
       <div class="grid-2" style="margin-bottom:10px;">
         <div>
           <label class="field-label">Ảnh trạng thái</label>
-          <input id="post-photo-file" type="file" accept="image/*" />
+          <input id="post-photo-file" type="file" accept="image/*" onchange="onPostPhotoSelected(event)" />
+          <div id="post-cropped-preview" style="margin-top:6px;"></div>
         </div>
         <div>
           <label class="field-label">Video ngắn (3–10s)</label>
@@ -1462,26 +2131,40 @@ function renderSocialTab(u) {
   `;
 }
 
+function onPostPhotoSelected(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  openPhotoEditor(file, 4/3, (croppedUrl) => {
+    window._pendingPostPhoto = croppedUrl;
+    const box = document.getElementById("post-cropped-preview");
+    if (box) {
+      box.innerHTML = `<img src="${croppedUrl}" alt="Preview" style="width:72px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" />`;
+    }
+    showToast("Đã cắt chỉnh ảnh đăng bảng tin!");
+  });
+}
+
 function publishPost() {
   const u = currentUser();
   if (!u) return;
   const caption = (document.getElementById("post-caption").value || "").trim();
-  const photoFile = document.getElementById("post-photo-file").files[0];
+  const photoData = window._pendingPostPhoto || "";
   const videoFile = document.getElementById("post-video-file").files[0];
 
-  if (!caption && !photoFile && !videoFile) {
+  if (!caption && !photoData && !videoFile) {
     showToast("Hãy nhập nội dung hoặc chọn ảnh/video ngắn 3-10s.");
     return;
   }
 
-  const finalize = (photoData, videoData) => {
+  const finalize = (finalPhoto, videoData) => {
     u.privateData.posts.unshift({
       id: "post-" + Date.now(),
       caption,
-      photo: photoData || "",
+      photo: finalPhoto || "",
       video: videoData || "",
       createdAt: nowIso()
     });
+    window._pendingPostPhoto = "";
     saveDb();
     showToast("Đã đăng trạng thái!");
     render();
@@ -1498,21 +2181,14 @@ function publishPost() {
         return;
       }
       const reader = new FileReader();
-      reader.onload = () => finalize("", reader.result);
+      reader.onload = () => finalize(photoData, reader.result);
       reader.readAsDataURL(videoFile);
     };
     vidEl.src = url;
     return;
   }
 
-  if (photoFile) {
-    const reader = new FileReader();
-    reader.onload = () => finalize(reader.result, "");
-    reader.readAsDataURL(photoFile);
-    return;
-  }
-
-  finalize("", "");
+  finalize(photoData, "");
 }
 
 function addFriendById() {
@@ -1539,6 +2215,7 @@ function addFriendById() {
   }
 }
 
+/* ==================== TAB TIẾN ĐỘ ==================== */
 function renderProgressTab(u) {
   const main = document.getElementById("main-content");
   const logs = u.privateData.studyLogs || [];
@@ -1632,6 +2309,7 @@ function renderProgressTab(u) {
   `;
 }
 
+/* ==================== TAB NHẬT KÝ ==================== */
 function renderJournalTab(u) {
   const main = document.getElementById("main-content");
   const journals = u.privateData.journals || [];
@@ -1685,6 +2363,7 @@ function addJournalEntry() {
   render();
 }
 
+/* ==================== TAB CÁ NHÂN & QUẢN TRỊ ==================== */
 function renderProfileTab(u) {
   const main = document.getElementById("main-content");
   const brand = db.brand || DEFAULT_BRAND;
@@ -1696,7 +2375,7 @@ function renderProfileTab(u) {
     <div class="card" style="border-color:var(--accent);">
       <div class="card-title">👑 Bảng Điều Khiển Chủ Sở Hữu</div>
       <p class="muted" style="margin:0 0 12px;">
-        Dữ liệu riêng tư bên trong từng tài khoản thành viên luôn được cô lập; bạn chỉ quản lý cấp tài khoản, thông báo trống, hình phạt/thử thách và thương hiệu web.
+        Dữ liệu riêng tư bên trong từng tài khoản thành viên luôn được cô lập; bạn quản lý cấp tài khoản, xóa phạt các tài khoản, chu kỳ thông báo, hình phạt/thử thách và thương hiệu web.
       </p>
 
       <div class="field-group">
@@ -1714,6 +2393,18 @@ function renderProfileTab(u) {
         </div>
         <input type="file" accept="image/*" onchange="handleBrandImageUpload(event)" />
       </div>
+
+      <div class="field-group">
+        <label class="field-label">⏰ Thời gian lặp lại thông báo</label>
+        <select id="repeat-interval-select" onchange="saveRepeatInterval(this.value)">
+          <option value="0" ${(brand.repeatIntervalMin || 0) === 0 ? "selected" : ""}>Tắt lặp lại</option>
+          <option value="30" ${brand.repeatIntervalMin === 30 ? "selected" : ""}>Cứ 30 phút thông báo 1 lần</option>
+          <option value="60" ${brand.repeatIntervalMin === 60 ? "selected" : ""}>Cứ 1 giờ thông báo 1 lần</option>
+          <option value="120" ${brand.repeatIntervalMin === 120 ? "selected" : ""}>Cứ 2 giờ thông báo 1 lần</option>
+          <option value="180" ${brand.repeatIntervalMin === 180 ? "selected" : ""}>Cứ 3 giờ thông báo 1 lần</option>
+        </select>
+      </div>
+
       <button class="primary small" style="margin-bottom:14px;" onclick="saveBrandSettings()">Lưu Tên & Biểu tượng Web</button>
 
       <hr style="border:none;border-top:1px solid var(--border);margin:10px 0 14px;" />
@@ -1728,20 +2419,35 @@ function renderProfileTab(u) {
         <button class="primary small" onclick="createMemberAccount()">Tạo ID</button>
       </div>
 
-      <div style="font-weight:700;margin-bottom:6px;">Danh sách tài khoản (${db.users.length})</div>
-      ${db.users.map((mem) => `
-        <div class="list-item between">
-          <div>
-            <div style="font-weight:700;font-size:13px;">${escapeHtml(mem.nickname)} <span class="badge">${mem.id}</span></div>
-            <div class="muted">${escapeHtml(mem.email)}</div>
+      <div style="font-weight:700;margin-bottom:6px;">Danh sách tài khoản & Xóa phạt (${db.users.length})</div>
+      ${db.users.map((mem) => {
+        const memPenalties = (mem.privateData && mem.privateData.penaltyHistory) || [];
+        return `
+          <div class="list-item">
+            <div class="between">
+              <div>
+                <div style="font-weight:700;font-size:13px;">${escapeHtml(mem.nickname)} <span class="badge">${mem.id}</span></div>
+                <div class="muted">${escapeHtml(mem.email)} · ${memPenalties.length} phạt</div>
+              </div>
+              ${mem.role === "owner" ? `<span class="badge owner">Chủ</span>` : `
+                <button class="small ${mem.active ? "danger" : "primary"}" onclick="toggleUserActive('${mem.id}')">
+                  ${mem.active ? "Khóa" : "Mở"}
+                </button>
+              `}
+            </div>
+            ${memPenalties.length ? `
+              <div style="margin-top:8px;padding-left:8px;border-left:2px solid var(--border);">
+                ${memPenalties.map((pen) => `
+                  <div class="between" style="font-size:12px;margin-bottom:4px;">
+                    <span class="muted" style="padding-right:6px;">${escapeHtml(pen.penalty)}</span>
+                    <button class="danger small" onclick="deletePenaltyForUser('${mem.id}', '${pen.id}')">Xóa phạt</button>
+                  </div>
+                `).join("")}
+              </div>
+            ` : ""}
           </div>
-          ${mem.role === "owner" ? `<span class="badge owner">Chủ</span>` : `
-            <button class="small ${mem.active ? "danger" : "primary"}" onclick="toggleUserActive('${mem.id}')">
-              ${mem.active ? "Khóa" : "Mở"}
-            </button>
-          `}
-        </div>
-      `).join("")}
+        `;
+      }).join("")}
 
       <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
 
@@ -1777,7 +2483,7 @@ function renderProfileTab(u) {
           </div>
           <div class="muted">ID: ${u.id} · ${escapeHtml(u.email)}</div>
           <label class="small" style="display:inline-block;margin-top:6px;border:1px solid var(--border);padding:5px 10px;border-radius:10px;cursor:pointer;">
-            Đổi avatar từ bộ sưu tập
+            Đổi avatar & cắt ảnh
             <input type="file" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
           </label>
         </div>
@@ -1850,14 +2556,17 @@ function renderProfileTab(u) {
     </div>
 
     <div class="card">
-      <div class="card-title">Tạo mã điểm danh môn học</div>
+      <div class="card-title">Quản lý mã điểm danh môn học</div>
       <div class="row" style="margin-bottom:10px;">
         <input id="new-subj-name" placeholder="Nhập tên môn học bất kỳ..." />
         <button class="primary small" onclick="createSubjectQr()">Tạo mã</button>
       </div>
       ${subjects.map((s) => `
         <div class="qr-box" style="margin-bottom:10px;">
-          <div style="font-weight:800;font-size:15px;">${escapeHtml(s.name)}</div>
+          <div class="between" style="margin-bottom:4px;">
+            <span style="font-weight:800;font-size:15px;">${escapeHtml(s.name)}</span>
+            <button type="button" class="danger small" onclick="deleteSubjectQr('${escapeJs(s.code)}')">Xóa mã</button>
+          </div>
           <div style="font-size:12px;color:#52525b;margin:2px 0 8px;">Mã điểm danh: <strong>${escapeHtml(s.code)}</strong></div>
           <div style="display:inline-block;padding:10px 16px;border:2px dashed #111111;border-radius:10px;font-family:monospace;font-weight:800;letter-spacing:1px;">
             [QR: ${escapeHtml(s.code)}]
@@ -1884,16 +2593,14 @@ function renderProfileTab(u) {
 function handleAvatarUpload(ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
+  openPhotoEditor(file, 1, (croppedUrl) => {
     const u = currentUser();
     if (!u) return;
-    u.avatar = reader.result;
+    u.avatar = croppedUrl;
     saveDb();
     showToast("Đã cập nhật ảnh đại diện!");
     render();
-  };
-  reader.readAsDataURL(file);
+  });
 }
 
 function saveProfileInfo() {
@@ -1978,6 +2685,15 @@ function createSubjectQr() {
   render();
 }
 
+function deleteSubjectQr(codeToDelete) {
+  const u = currentUser();
+  if (!u) return;
+  u.customSubjects = (u.customSubjects || []).filter((s) => s.code !== codeToDelete);
+  saveDb();
+  showToast(`Đã xóa mã ${codeToDelete}`);
+  render();
+}
+
 function toggleBlockedApp(appName) {
   const u = currentUser();
   if (!u) return;
@@ -2003,15 +2719,24 @@ function handleBrandImageUpload(ev) {
   if (!u || u.role !== "owner") return;
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
+  openPhotoEditor(file, 1, (croppedUrl) => {
     db.brand.iconType = "image";
-    db.brand.iconImage = reader.result;
+    db.brand.iconImage = croppedUrl;
     saveDb();
     showToast("Đã cập nhật biểu tượng web!");
     render();
-  };
-  reader.readAsDataURL(file);
+  });
+}
+
+function saveRepeatInterval(val) {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const mins = parseInt(val, 10) || 0;
+  db.brand.repeatIntervalMin = mins;
+  db.brand.lastRepeatAlertAt = nowIso();
+  saveDb();
+  showToast(mins > 0 ? `Đã cài lặp lại thông báo mỗi ${mins} phút.` : "Đã tắt lặp lại thông báo.");
+  render();
 }
 
 function saveBrandSettings() {
@@ -2070,7 +2795,8 @@ function createMemberAccount() {
       penaltyHistory: [],
       completedChallenges: [],
       journals: [],
-      posts: []
+      posts: [],
+      exams: []
     }
   });
   saveDb();
@@ -2106,6 +2832,7 @@ function sendBroadcast() {
     message: msg,
     createdAt: nowIso()
   });
+  db.brand.lastRepeatAlertAt = nowIso();
   saveDb();
   showToast("Đã phát thông báo kèm biểu tượng chiếc trống!");
   render();
