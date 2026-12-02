@@ -696,7 +696,7 @@ let pendingDmDoc = null;
 let dmVideoTarget = false;
 
 let videoTrimState = { file: null, objectUrl: "", duration: 0, startSec: 0, lengthSec: 5, trimmedDataUrl: "", trimmedDuration: 0 };
-let cropState = { img: null, onDone: null, aspect: 0, rotation: 0, flipH: 1, brightness: 100, contrast: 100, cropRect: { x: 0.08, y: 0.08, w: 0.84, h: 0.84 }, dragMode: null, startPointer: { x: 0, y: 0 }, startRect: null };
+let cropState = { img: null, onDone: null, onCancel: null, aspect: 0, rotation: 0, flipH: 1, brightness: 100, contrast: 100, cropRect: { x: 0.08, y: 0.08, w: 0.84, h: 0.84 }, dragMode: null, startPointer: { x: 0, y: 0 }, startRect: null };
 
 function formatTextWithMentions(rawText) {
   const text = String(rawText || "");
@@ -1364,14 +1364,23 @@ function stopQrCameraScanner() {
 }
 
 /* ==================== CẮT XÉN & CHỈNH ẢNH RÕ NÉT ==================== */
-function openPhotoEditor(fileOrDataUrl, aspectRatio, onDone) {
+function openPhotoEditor(fileOrDataUrl, aspectRatio, onDone, onCancel) {
   const loadImg = (src) => {
     const img = new Image();
     img.onload = () => {
       cropState = {
-        img, onDone, aspect: aspectRatio || 0, rotation: 0, flipH: 1, brightness: 100, contrast: 100,
+        img,
+        onDone,
+        onCancel,
+        aspect: aspectRatio || 0,
+        rotation: 0,
+        flipH: 1,
+        brightness: 100,
+        contrast: 100,
         cropRect: { x: 0.05, y: 0.05, w: 0.9, h: 0.9 },
-        dragMode: null, startPointer: { x: 0, y: 0 }, startRect: null
+        dragMode: null,
+        startPointer: { x: 0, y: 0 },
+        startRect: null
       };
       renderPhotoEditorModal();
     };
@@ -1387,9 +1396,15 @@ function openPhotoEditor(fileOrDataUrl, aspectRatio, onDone) {
   }
 }
 
+function cancelPhotoEditorModal() {
+  const cb = cropState.onCancel;
+  hideModalOnly();
+  if (typeof cb === "function") cb();
+}
+
 function renderPhotoEditorModal() {
   document.getElementById("modal-card").innerHTML = `
-    <div class="card-title"><span>✂️ Cắt xén & Chỉnh ảnh rõ nét</span><button type="button" class="ghost small" onclick="closeModal()">✕</button></div>
+    <div class="card-title"><span>✂️ Cắt xén & Chỉnh ảnh rõ nét</span><button type="button" class="ghost small" onclick="cancelPhotoEditorModal()">✕</button></div>
     <p class="muted" style="margin:0 0 8px;">Kéo khung bên trong để di chuyển hoặc kéo góc dưới phải để cắt xén.</p>
     <div class="crop-stage-wrap" style="margin-bottom:10px;"><canvas id="crop-canvas" width="440" height="320"></canvas></div>
     <div class="pill-list" style="margin-bottom:10px;">
@@ -1411,7 +1426,7 @@ function renderPhotoEditorModal() {
       <input type="range" min="50" max="150" value="${cropState.contrast}" oninput="cropState.contrast=+this.value;document.getElementById('lbl-contrast').textContent=this.value+'%';drawCropCanvas()" />
     </div>
     <div class="row" style="margin-top:10px;">
-      <button type="button" style="flex:1;" onclick="closeModal()">Hủy</button>
+      <button type="button" style="flex:1;" onclick="cancelPhotoEditorModal()">Hủy</button>
       <button type="button" class="primary" style="flex:1;" onclick="applyCroppedPhoto()">Áp dụng ảnh rõ nét</button>
     </div>
   `;
@@ -1535,7 +1550,7 @@ function applyCroppedPhoto() {
 
     const dataUrl = outCanvas.toDataURL("image/jpeg", 0.85);
     const cb = cropState.onDone;
-    closeModal();
+    hideModalOnly();
     if (typeof cb === "function") cb(dataUrl);
   } catch (err) {
     showToast("Không thể áp dụng ảnh này; hãy thử chọn ảnh khác.");
@@ -2730,57 +2745,64 @@ function openEditPostModal(authorId, postId) {
   if (!actor || !post) return;
   if (authorId !== actor.id && actor.role !== "owner") { showToast("Bạn chỉ có thể chỉnh sửa bài đăng của mình."); return; }
 
-  window._editPostDraftPhoto = post.photo || "";
+  window._editPostDraft = {
+    authorId,
+    postId,
+    caption: post.caption || "",
+    photo: post.photo || ""
+  };
+  renderEditPostModalContent();
+}
+
+function renderEditPostModalContent() {
+  const draft = window._editPostDraft;
+  if (!draft) return;
   document.getElementById("modal-card").innerHTML = `
-    <div class="card-title"><span>✏️ Chỉnh sửa bài đăng</span><button type="button" class="ghost small" onclick="closeModal()">✕</button></div>
+    <div class="card-title"><span>✏️ Chỉnh sửa bài đăng</span><button type="button" class="ghost small" onclick="window._editPostDraft=null;closeModal()">✕</button></div>
     <div class="field-group">
       <label class="field-label">Nội dung bài đăng</label>
-      <textarea id="edit-post-caption">${escapeHtml(post.caption || "")}</textarea>
+      <textarea id="edit-post-caption" oninput="if(window._editPostDraft)window._editPostDraft.caption=this.value">${escapeHtml(draft.caption || "")}</textarea>
     </div>
     <div class="field-group">
       <label class="field-label">Ảnh bài đăng</label>
-      <div id="edit-post-photo-preview">${post.photo ? `<img src="${post.photo}" alt="Ảnh bài đăng" style="width:100%;max-height:190px;object-fit:contain;background:#000;border-radius:10px;margin-bottom:6px;" />` : `<div class="muted">Hiện chưa có ảnh.</div>`}</div>
+      <div id="edit-post-photo-preview">${draft.photo ? `<img src="${draft.photo}" alt="Ảnh bài đăng" style="width:100%;max-height:190px;object-fit:contain;background:#000;border-radius:10px;margin-bottom:6px;" />` : `<div class="muted">Hiện chưa có ảnh.</div>`}</div>
       ${renderDualPhotoInputs("onEditPostPhotoSelected(event)")}
       <div class="row" style="gap:6px;margin-top:6px;">
-        <button type="button" class="small" onclick="if(window._editPostDraftPhoto){openPhotoEditor(window._editPostDraftPhoto, 0, (u)=>{window._editPostDraftPhoto=u;refreshEditPostPhotoPreview();});}">✂️ Cắt lại ảnh</button>
-        <button type="button" class="small danger" onclick="window._editPostDraftPhoto='';refreshEditPostPhotoPreview();">🗑️ Xóa ảnh</button>
+        <button type="button" class="small" onclick="if(window._editPostDraft&&window._editPostDraft.photo){openPhotoEditor(window._editPostDraft.photo, 0, (u)=>{window._editPostDraft.photo=u;renderEditPostModalContent();}, ()=>renderEditPostModalContent());}">✂️ Cắt lại ảnh</button>
+        <button type="button" class="small danger" onclick="if(window._editPostDraft){window._editPostDraft.photo='';renderEditPostModalContent();}">🗑️ Xóa ảnh</button>
       </div>
     </div>
     <div class="row" style="gap:8px;margin-top:12px;">
-      <button type="button" style="flex:1;" onclick="closeModal()">Hủy</button>
-      <button type="button" class="primary" style="flex:1;" onclick="saveEditedPost('${escapeJs(authorId)}', '${escapeJs(postId)}')">Lưu thay đổi</button>
+      <button type="button" style="flex:1;" onclick="window._editPostDraft=null;closeModal()">Hủy</button>
+      <button type="button" class="primary" style="flex:1;" onclick="saveEditedPost()">Lưu thay đổi</button>
     </div>
   `;
   document.getElementById("modal-backdrop").classList.add("open");
 }
 
-function refreshEditPostPhotoPreview() {
-  const el = document.getElementById("edit-post-photo-preview");
-  if (!el) return;
-  el.innerHTML = window._editPostDraftPhoto
-    ? `<img src="${window._editPostDraftPhoto}" alt="Ảnh bài đăng" style="width:100%;max-height:190px;object-fit:contain;background:#000;border-radius:10px;margin-bottom:6px;" />`
-    : `<div class="muted">Đã xóa ảnh bài đăng.</div>`;
-}
-
 function onEditPostPhotoSelected(ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
+  const curCap = document.getElementById("edit-post-caption")?.value;
+  if (window._editPostDraft && typeof curCap === "string") window._editPostDraft.caption = curCap;
   openPhotoEditor(file, 0, (croppedUrl) => {
-    window._editPostDraftPhoto = croppedUrl;
-    refreshEditPostPhotoPreview();
+    if (window._editPostDraft) window._editPostDraft.photo = croppedUrl;
+    renderEditPostModalContent();
     showToast("Đã cập nhật ảnh mới — bấm Lưu thay đổi để lưu!");
-  });
+  }, () => renderEditPostModalContent());
 }
 
-function saveEditedPost(authorId, postId) {
+function saveEditedPost() {
   const actor = currentUser();
-  const author = db.users.find((x) => x.id === authorId);
-  const post = author && author.privateData ? (author.privateData.posts || []).find((p) => p.id === postId) : null;
-  if (!actor || !post) return;
-  if (authorId !== actor.id && actor.role !== "owner") return;
+  const draft = window._editPostDraft;
+  if (!actor || !draft) return;
+  const author = db.users.find((x) => x.id === draft.authorId);
+  const post = author && author.privateData ? (author.privateData.posts || []).find((p) => p.id === draft.postId) : null;
+  if (!post) return;
+  if (draft.authorId !== actor.id && actor.role !== "owner") return;
 
-  const caption = (document.getElementById("edit-post-caption")?.value || "").trim();
-  const photo = window._editPostDraftPhoto || "";
+  const caption = (document.getElementById("edit-post-caption")?.value ?? draft.caption ?? "").trim();
+  const photo = draft.photo || "";
   if (!caption && !photo && !post.video) {
     showToast("Bài đăng cần có nội dung hoặc ảnh/video.");
     return;
@@ -2790,8 +2812,8 @@ function saveEditedPost(authorId, postId) {
   post.mentions = extractMentionedUserIds(caption);
   post.photo = photo;
   post.updatedAt = nowIso();
-  window._editPostDraftPhoto = "";
-  closeModal();
+  window._editPostDraft = null;
+  hideModalOnly();
   saveDb(true);
   showToast("Đã lưu chỉnh sửa bài đăng!");
   render();
@@ -3162,67 +3184,79 @@ function openEditJournalModal(journalId) {
   const entry = u && (u.privateData.journals || []).find((j) => j.id === journalId);
   if (!u || !entry) return;
 
-  window._editJournalDraftPhoto = entry.photo || "";
+  window._editJournalDraft = {
+    id: journalId,
+    title: entry.title || "",
+    content: entry.content || "",
+    photo: entry.photo || ""
+  };
+  renderEditJournalModalContent();
+}
+
+function renderEditJournalModalContent() {
+  const draft = window._editJournalDraft;
+  if (!draft) return;
   document.getElementById("modal-card").innerHTML = `
-    <div class="card-title"><span>✏️ Chỉnh sửa nhật ký</span><button type="button" class="ghost small" onclick="closeModal()">✕</button></div>
+    <div class="card-title"><span>✏️ Chỉnh sửa nhật ký</span><button type="button" class="ghost small" onclick="window._editJournalDraft=null;closeModal()">✕</button></div>
     <div class="field-group">
       <label class="field-label">Tiêu đề</label>
-      <input id="edit-journal-title" value="${escapeAttr(entry.title || "")}" />
+      <input id="edit-journal-title" value="${escapeAttr(draft.title || "")}" oninput="if(window._editJournalDraft)window._editJournalDraft.title=this.value" />
     </div>
     <div class="field-group">
       <label class="field-label">Nội dung</label>
-      <textarea id="edit-journal-content">${escapeHtml(entry.content || "")}</textarea>
+      <textarea id="edit-journal-content" oninput="if(window._editJournalDraft)window._editJournalDraft.content=this.value">${escapeHtml(draft.content || "")}</textarea>
     </div>
     <div class="field-group">
       <label class="field-label">Ảnh đính kèm nhật ký</label>
-      <div id="edit-journal-photo-preview">${entry.photo ? `<img src="${entry.photo}" alt="Ảnh nhật ký" style="width:100%;max-height:190px;object-fit:contain;background:#000;border-radius:10px;margin-bottom:6px;" />` : `<div class="muted">Hiện chưa có ảnh.</div>`}</div>
+      <div id="edit-journal-photo-preview">${draft.photo ? `<img src="${draft.photo}" alt="Ảnh nhật ký" style="width:100%;max-height:200px;object-fit:contain;background:#000;border-radius:10px;margin-bottom:6px;" />` : `<div class="muted">Hiện chưa có ảnh.</div>`}</div>
       ${renderDualPhotoInputs("onEditJournalPhotoSelected(event)")}
       <div class="row" style="gap:6px;margin-top:6px;">
-        <button type="button" class="small" onclick="if(window._editJournalDraftPhoto){openPhotoEditor(window._editJournalDraftPhoto, 0, (u)=>{window._editJournalDraftPhoto=u;refreshEditJournalPhotoPreview();});}">✂️ Cắt lại ảnh</button>
-        <button type="button" class="small danger" onclick="window._editJournalDraftPhoto='';refreshEditJournalPhotoPreview();">🗑️ Xóa ảnh</button>
+        <button type="button" class="small" onclick="if(window._editJournalDraft&&window._editJournalDraft.photo){openPhotoEditor(window._editJournalDraft.photo, 0, (u)=>{window._editJournalDraft.photo=u;renderEditJournalModalContent();}, ()=>renderEditJournalModalContent());}">✂️ Cắt lại ảnh</button>
+        <button type="button" class="small danger" onclick="if(window._editJournalDraft){window._editJournalDraft.photo='';renderEditJournalModalContent();}">🗑️ Xóa ảnh</button>
       </div>
     </div>
     <div class="row" style="gap:8px;margin-top:12px;">
-      <button type="button" style="flex:1;" onclick="closeModal()">Hủy</button>
-      <button type="button" class="primary" style="flex:1;" onclick="saveEditedJournal('${escapeJs(journalId)}')">Lưu nhật ký</button>
+      <button type="button" style="flex:1;" onclick="window._editJournalDraft=null;closeModal()">Hủy</button>
+      <button type="button" class="primary" style="flex:1;" onclick="saveEditedJournal()">Lưu nhật ký</button>
     </div>
   `;
   document.getElementById("modal-backdrop").classList.add("open");
 }
 
-function refreshEditJournalPhotoPreview() {
-  const el = document.getElementById("edit-journal-photo-preview");
-  if (!el) return;
-  el.innerHTML = window._editJournalDraftPhoto
-    ? `<img src="${window._editJournalDraftPhoto}" alt="Ảnh nhật ký" style="width:100%;max-height:190px;object-fit:contain;background:#000;border-radius:10px;margin-bottom:6px;" />`
-    : `<div class="muted">Đã xóa ảnh nhật ký.</div>`;
-}
-
 function onEditJournalPhotoSelected(ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
+  const curTitle = document.getElementById("edit-journal-title")?.value;
+  const curContent = document.getElementById("edit-journal-content")?.value;
+  if (window._editJournalDraft) {
+    if (typeof curTitle === "string") window._editJournalDraft.title = curTitle;
+    if (typeof curContent === "string") window._editJournalDraft.content = curContent;
+  }
   openPhotoEditor(file, 0, (croppedUrl) => {
-    window._editJournalDraftPhoto = croppedUrl;
-    refreshEditJournalPhotoPreview();
+    if (window._editJournalDraft) window._editJournalDraft.photo = croppedUrl;
+    renderEditJournalModalContent();
     showToast("Đã cập nhật ảnh mới — bấm Lưu nhật ký để lưu!");
-  });
+  }, () => renderEditJournalModalContent());
 }
 
-function saveEditedJournal(journalId) {
+function saveEditedJournal() {
   const u = currentUser();
-  const entry = u && (u.privateData.journals || []).find((j) => j.id === journalId);
-  if (!u || !entry) return;
-  const title = (document.getElementById("edit-journal-title")?.value || "").trim() || "Nhật ký học tập";
-  const content = (document.getElementById("edit-journal-content")?.value || "").trim();
-  const photo = window._editJournalDraftPhoto || "";
+  const draft = window._editJournalDraft;
+  if (!u || !draft) return;
+  const entry = (u.privateData.journals || []).find((j) => j.id === draft.id);
+  if (!entry) return;
+
+  const title = (document.getElementById("edit-journal-title")?.value ?? draft.title ?? "").trim() || "Nhật ký học tập";
+  const content = (document.getElementById("edit-journal-content")?.value ?? draft.content ?? "").trim();
+  const photo = draft.photo || "";
   if (!content && !photo) { showToast("Nội dung nhật ký không được để trống."); return; }
 
   entry.title = title;
   entry.content = content;
   entry.photo = photo;
   entry.updatedAt = nowIso();
-  window._editJournalDraftPhoto = "";
-  closeModal();
+  window._editJournalDraft = null;
+  hideModalOnly();
   saveDb(true);
   showToast("Đã lưu chỉnh sửa nhật ký!");
   render();
@@ -3626,7 +3660,8 @@ function sendBroadcast() {
 function addPenaltyRule() { const txt = (document.getElementById("new-penalty-text").value || "").trim(); if (txt) { db.penalties.unshift(txt); saveDb(); render(); } }
 function addChallengeRule() { const txt = (document.getElementById("new-challenge-text").value || "").trim(); if (txt) { db.challenges.unshift(txt); saveDb(); render(); } }
 function switchTab(tab) { db.activeTab = tab; saveDb(false); render(); }
-function closeModal() { stopQrCameraScanner(); const v = document.getElementById("trim-preview-video"); if (v && !v.paused) v.pause(); document.getElementById("modal-backdrop").classList.remove("open"); render(); }
+function hideModalOnly() { stopQrCameraScanner(); const v = document.getElementById("trim-preview-video"); if (v && !v.paused) v.pause(); document.getElementById("modal-backdrop").classList.remove("open"); }
+function closeModal() { hideModalOnly(); render(); }
 function renderAvatarInner(u) { return u && u.avatar ? `<img src="${u.avatar}" alt="Avatar" />` : escapeHtml(((u && u.nickname) || "?").trim().charAt(0).toUpperCase() || "?"); }
 function escapeHtml(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function escapeAttr(s) { return escapeHtml(s).replace(/'/g, "&#39;"); }
