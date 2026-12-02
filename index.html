@@ -1604,3 +1604,785 @@ function onPenaltyProofFileSelected(penaltyId, ev) {
   if (!file) return;
   const selfReview = (document.getElementById("penalty-review-input")?.value || "").trim();
   openPhotoEditor(file, 4/3, (croppedUrl) => {
+    const u = currentUser();
+    const item = u && (u.privateData.penaltyHistory || []).find((x) => x.id === penaltyId);
+    if (!item) return;
+    item.completed = true; item.proofPhoto = croppedUrl; if (selfReview) item.selfReview = selfReview;
+    const rootId = item.overdueForPenaltyId || item.id;
+    (u.privateData.penaltyHistory || []).forEach((other) => {
+      if (!other.completed && (other.id === rootId || other.overdueForPenaltyId === rootId)) {
+        other.completed = true; if (!other.proofPhoto) other.proofPhoto = croppedUrl;
+      }
+    });
+    recordStudyMinutes(u, "Hoàn thành hình phạt học tập", 20, todayKey(0));
+    u.privateData.journals.unshift({
+      id: "j-pen-" + Date.now(),
+      title: "Minh chứng hoàn thành hình phạt (+20p học)",
+      content: `Đã nộp ảnh minh chứng hình phạt: ${item.penalty}${selfReview ? `\nTự nhận xét: ${selfReview}` : ""}`,
+      photo: croppedUrl,
+      createdAt: nowIso()
+    });
+    saveDb();
+    showToast("Hình phạt đã hoàn tất & +20 phút học!");
+    render();
+    openPenaltyModal();
+  });
+}
+
+function deletePenaltyForUser(targetUserId, penaltyId) {
+  const actor = currentUser();
+  if (!actor || (actor.role !== "owner" && actor.id !== targetUserId)) return;
+  const target = db.users.find((x) => x.id === targetUserId);
+  if (!target) return;
+  target.privateData.penaltyHistory = (target.privateData.penaltyHistory || []).filter((p) => p.id !== penaltyId);
+  saveDb();
+  showToast(`Đã xóa hình phạt của ${target.nickname}`);
+  render();
+  if (document.getElementById("modal-backdrop").classList.contains("open")) openPenaltyModal();
+}
+
+function spinManualPenalty() {
+  const u = currentUser();
+  if (!u) return;
+  u.privateData.penaltyHistory.unshift({ id: "pen-spin-" + Date.now(), reason: "Quay hình phạt học tập", penalty: pickRandomPenalty(), createdAt: nowIso(), completed: false });
+  saveDb();
+  openPenaltyModal();
+  render();
+}
+
+/* ==================== TAB THI CỬ ==================== */
+function renderExamsTab(u) {
+  const exams = u.privateData.exams || [];
+  const selectedPeriod = window._examFilterPeriod || "all";
+  const filteredExams = selectedPeriod === "all" ? exams : exams.filter((ex) => (ex.examDate || todayKey(0)).startsWith(selectedPeriod));
+
+  const allScores = [];
+  filteredExams.forEach((ex) => (ex.subjects || []).forEach((s) => { if (typeof s.score === "number" && !Number.isNaN(s.score)) allScores.push(s.score); }));
+  const avgScore = allScores.length ? (allScores.reduce((a, b) => a + b, 0) / allScores.length).toFixed(2) : "—";
+
+  const timelineMap = {};
+  exams.forEach((ex) => {
+    const ym = (ex.examDate || todayKey(0)).slice(0, 7);
+    if (!timelineMap[ym]) timelineMap[ym] = { ym, examCount: 0, scores: [] };
+    timelineMap[ym].examCount += 1;
+    (ex.subjects || []).forEach((s) => { if (typeof s.score === "number" && !Number.isNaN(s.score)) timelineMap[ym].scores.push(s.score); });
+  });
+  const timelineList = Object.values(timelineMap).sort((a, b) => b.ym.localeCompare(a.ym));
+
+  document.getElementById("main-content").innerHTML = `
+    <div class="grid-3">
+      <div class="stat-box"><div class="stat-val">${exams.length}</div><div class="stat-lbl">Kỳ thi</div></div>
+      <div class="stat-box"><div class="stat-val">${avgScore}</div><div class="stat-lbl">Điểm TB</div></div>
+      <div class="stat-box"><div class="stat-val">${timelineList.length}</div><div class="stat-lbl">Chặng tháng</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Tạo kỳ thi mới</div>
+      <div class="field-group"><label class="field-label">Tên kỳ thi</label><input id="exam-name-input" placeholder="Ví dụ: Kiểm tra giữa kỳ 1, Thi thử..." /></div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div><label class="field-label">Ngày thi</label><input id="exam-date-input" type="date" value="${todayKey(0)}" /></div>
+        <div><label class="field-label">Ghi chú chặng</label><input id="exam-note-input" placeholder="Giai đoạn ôn tập" /></div>
+      </div>
+      <button class="primary" style="width:100%;" onclick="createExamSession()">+ Tạo kỳ thi</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Chặng đường năm tháng</div>
+      <div class="pill-list" style="margin-bottom:10px;">
+        <button type="button" class="chip ${selectedPeriod === "all" ? "selected" : ""}" onclick="window._examFilterPeriod='all';render()">Tất cả</button>
+        ${timelineList.map((t) => `<button type="button" class="chip ${selectedPeriod === t.ym ? "selected" : ""}" onclick="window._examFilterPeriod='${t.ym}';render()">${t.ym} · TB ${t.scores.length ? (t.scores.reduce((a, b) => a + b, 0) / t.scores.length).toFixed(2) : "—"}</button>`).join("")}
+      </div>
+      ${timelineList.length ? timelineList.map((t) => `<div class="list-item between"><div><strong>🗓️ Chặng ${escapeHtml(t.ym)}</strong><div class="muted">${t.examCount} kỳ thi · ${t.scores.length} môn</div></div><span class="badge">TB: ${t.scores.length ? (t.scores.reduce((a, b) => a + b, 0) / t.scores.length).toFixed(2) : "—"}</span></div>`).join("") : `<div class="muted">Tạo kỳ thi đầu tiên để ghi dấu chặng đường.</div>`}
+    </div>
+
+    <div class="card" style="grid-column:1 / -1;">
+      <div class="card-title">Danh sách kỳ thi & Điểm môn (${filteredExams.length})</div>
+      ${filteredExams.length ? filteredExams.map((ex) => `
+        <div class="card" style="margin-bottom:12px;box-shadow:none;">
+          <div class="between" style="margin-bottom:6px;">
+            <div><div style="font-weight:800;font-size:15px;">${escapeHtml(ex.name)}</div><div class="muted">${escapeHtml(ex.examDate || "")} ${ex.note ? `· ${escapeHtml(ex.note)}` : ""}</div></div>
+            <button class="danger small" onclick="deleteExamSession('${ex.id}')">Xóa</button>
+          </div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <input id="sub-name-${ex.id}" placeholder="Tên môn thi..." />
+            <input id="sub-score-${ex.id}" type="number" step="0.1" min="0" max="100" placeholder="Điểm (VD: 8.5)" />
+          </div>
+          <button class="primary small" style="width:100%;margin-bottom:8px;" onclick="addExamSubjectScore('${ex.id}')">+ Thêm môn & Lưu điểm</button>
+          ${(ex.subjects || []).map((s) => `<div class="list-item between"><strong>${escapeHtml(s.subjectName)}</strong><div class="row" style="gap:6px;"><span class="badge">Điểm: ${s.score}</span><button class="ghost small" onclick="deleteExamSubjectScore('${ex.id}', '${s.id}')">✕</button></div></div>`).join("")}
+        </div>
+      `).join("") : `<div class="muted">Chưa có kỳ thi nào.</div>`}
+    </div>
+  `;
+}
+
+function createExamSession() {
+  const u = currentUser();
+  const name = (document.getElementById("exam-name-input").value || "").trim();
+  if (!u || !name) { showToast("Vui lòng nhập tên kỳ thi."); return; }
+  u.privateData.exams.unshift({ id: "exam-" + Date.now(), name, examDate: document.getElementById("exam-date-input").value || todayKey(0), note: (document.getElementById("exam-note-input").value || "").trim(), subjects: [], createdAt: nowIso() });
+  saveDb(); render();
+}
+
+function deleteExamSession(examId) { const u = currentUser(); if (!u) return; u.privateData.exams = u.privateData.exams.filter((x) => x.id !== examId); saveDb(); render(); }
+
+function addExamSubjectScore(examId) {
+  const u = currentUser();
+  const subName = (document.getElementById(`sub-name-${examId}`).value || "").trim();
+  const scoreRaw = parseFloat(document.getElementById(`sub-score-${examId}`).value);
+  if (!u || !subName || Number.isNaN(scoreRaw)) { showToast("Nhập đủ tên môn và điểm hợp lệ."); return; }
+  const ex = u.privateData.exams.find((x) => x.id === examId);
+  if (!ex) return;
+  ex.subjects.push({ id: "esub-" + Date.now(), subjectName: subName, score: scoreRaw });
+  saveDb(); render();
+}
+
+function deleteExamSubjectScore(examId, subId) {
+  const u = currentUser();
+  const ex = u && u.privateData.exams.find((x) => x.id === examId);
+  if (!ex) return;
+  ex.subjects = ex.subjects.filter((s) => s.id !== subId);
+  saveDb(); render();
+}
+
+/* ==================== TAB BẢNG TIN & KẾT BẠN ==================== */
+function renderSocialTab(u) {
+  const friends = u.friends || [];
+  const incomingRequests = u.friendRequests || [];
+  const sentRequests = u.sentFriendRequests || [];
+  const feedPosts = [];
+  db.users.filter((other) => other.id === u.id || friends.includes(other.id)).forEach((person) => {
+    ((person.privateData && person.privateData.posts) || []).forEach((post) => feedPosts.push({ ...post, author: person }));
+  });
+  feedPosts.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  document.getElementById("main-content").innerHTML = `
+    <div class="card">
+      <div class="card-title">Đăng trạng thái (Ảnh cắt chỉnh / Video 3-10s)</div>
+      <div class="field-group"><textarea id="post-caption" placeholder="Chia sẻ dòng trạng thái học tập hôm nay..."></textarea></div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label class="field-label">Ảnh trạng thái</label>
+          <input id="post-photo-file" type="file" accept="image/*" onchange="onPostPhotoSelected(event)" />
+          <div id="post-cropped-preview" style="margin-top:6px;"></div>
+        </div>
+        <div>
+          <label class="field-label">Video ngắn (3–10s)</label>
+          <input id="post-video-file" type="file" accept="video/*" onchange="onPostVideoSelected(event)" />
+          <div class="muted" style="font-size:12px;margin-top:6px;">${videoTrimState.trimmedDataUrl ? `✅ Đã cắt ${videoTrimState.trimmedDuration.toFixed(1)}s` : "Chọn video để cắt 3–10s"}</div>
+        </div>
+      </div>
+      <button class="primary" style="width:100%;" onclick="publishPost()">Đăng lên bảng tin</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Kết bạn & Lời mời</span><span class="badge">${friends.length} bạn bè</span></div>
+      <div class="row" style="margin-bottom:10px;">
+        <input id="friend-id-input" placeholder="Nhập ID gửi lời mời (VD: ID-1002)" />
+        <button class="primary small" onclick="sendFriendRequestById()">Gửi lời mời</button>
+      </div>
+      ${incomingRequests.map((reqId) => {
+        const sender = db.users.find((x) => x.id === reqId);
+        return `<div class="list-item between"><div><strong>${sender ? escapeHtml(sender.nickname) : reqId}</strong><div class="muted">${escapeHtml(reqId)} muốn kết bạn</div></div><div class="row" style="gap:6px;"><button class="primary small" onclick="acceptFriendRequest('${escapeJs(reqId)}')">Đồng ý</button><button class="danger small" onclick="rejectFriendRequest('${escapeJs(reqId)}')">Từ chối</button></div></div>`;
+      }).join("")}
+      ${sentRequests.length ? `<div class="pill-list" style="margin:8px 0;">${sentRequests.map((tid) => `<span class="chip">Đã gửi: ${escapeHtml(tid)} <button type="button" class="ghost small" style="padding:0 2px;" onclick="cancelSentFriendRequest('${escapeJs(tid)}')">✕</button></span>`).join("")}</div>` : ""}
+      <div class="pill-list" style="margin-top:8px;">
+        ${friends.length ? friends.map((fid) => {
+          const fu = db.users.find((x) => x.id === fid);
+          return `<span class="chip"><span>${fu ? escapeHtml(fu.nickname) : fid} · ${escapeHtml(fid)}</span><button type="button" class="ghost small" style="padding:0 2px;" onclick="removeFriendById('${escapeJs(fid)}')">✕</button></span>`;
+        }).join("") : `<span class="muted">Chưa có bạn bè nào.</span>`}
+      </div>
+    </div>
+
+    <div class="card" style="grid-column:1 / -1;">
+      <div class="card-title">Bảng tin trạng thái (${feedPosts.length})</div>
+      ${feedPosts.length ? feedPosts.map((p) => {
+        const canDelete = p.author.id === u.id || u.role === "owner";
+        const likes = p.likes || [], dislikes = p.dislikes || [], comments = p.comments || [];
+        return `
+          <div class="list-item">
+            <div class="between" style="margin-bottom:8px;">
+              <div class="row">
+                <div class="avatar" style="width:36px;height:36px;font-size:13px;">${renderAvatarInner(p.author)}</div>
+                <div>
+                  <div class="row" style="gap:6px;">
+                    <strong style="font-size:14px;">${escapeHtml(p.author.nickname)}</strong>
+                    ${p.author.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (p.author.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">${escapeHtml(normalizeLearnerType(p.author.learnerType))}</span>`)}
+                  </div>
+                  <div class="muted">${p.author.id} · ${formatDateTimeVi(p.createdAt)}</div>
+                </div>
+              </div>
+              ${canDelete ? `<button type="button" class="danger small" onclick="deletePost('${escapeJs(p.author.id)}', '${escapeJs(p.id)}')">Xóa</button>` : ""}
+            </div>
+            ${p.caption ? `<div style="margin-bottom:8px;white-space:pre-line;">${escapeHtml(p.caption)}</div>` : ""}
+            ${p.photo ? `<img src="${p.photo}" alt="Ảnh" style="width:100%;border-radius:12px;margin-bottom:8px;max-height:300px;object-fit:cover;" />` : ""}
+            ${p.video ? `<video src="${p.video}" controls playsinline style="width:100%;border-radius:12px;max-height:280px;background:#000;margin-bottom:8px;"></video>` : ""}
+            <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap;">
+              <button type="button" class="small ${likes.includes(u.id) ? "primary" : ""}" onclick="togglePostReaction('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', 'like')">👍 (${likes.length})</button>
+              <button type="button" class="small ${dislikes.includes(u.id) ? "primary" : ""}" onclick="togglePostReaction('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', 'dislike')">👎 (${dislikes.length})</button>
+              <span class="badge">💬 ${comments.length}</span>
+            </div>
+            <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);">
+              <div class="row" style="gap:6px;margin-bottom:8px;">
+                <input id="cmt-input-${escapeAttr(p.author.id)}-${escapeAttr(p.id)}" placeholder="Viết bình luận..." />
+                <button type="button" class="primary small" onclick="addPostComment('${escapeJs(p.author.id)}', '${escapeJs(p.id)}')">Gửi</button>
+              </div>
+              ${comments.map((c) => {
+                const targetKey = `${p.author.id}::${p.id}::${c.id}`;
+                return `
+                  <div style="padding:6px 0;border-bottom:1px solid rgba(128,128,128,0.12);">
+                    <div class="between" style="font-size:13px;align-items:flex-start;">
+                      <div>
+                        <strong>${escapeHtml(c.nickname)}</strong>: <span>${escapeHtml(c.text)}</span>
+                        <div class="row" style="gap:8px;margin-top:2px;">
+                          <span class="muted" style="font-size:11px;">${formatDateTimeVi(c.createdAt)}</span>
+                          <button type="button" class="ghost small" style="padding:0;font-size:11px;text-decoration:underline;" onclick="activeReplyTargetKey='${escapeJs(targetKey)}';render()">↩ Trả lời (${(c.replies || []).length})</button>
+                        </div>
+                      </div>
+                      ${(c.userId === u.id || p.author.id === u.id || u.role === "owner") ? `<button type="button" class="ghost small" onclick="deletePostComment('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', '${escapeJs(c.id)}')">✕</button>` : ""}
+                    </div>
+                    ${(c.replies || []).length ? `<div class="reply-list">${c.replies.map((r) => `<div class="reply-item between"><div><strong>${escapeHtml(r.nickname)}</strong>: ${escapeHtml(r.text)}</div>${(r.userId === u.id || p.author.id === u.id || u.role === "owner") ? `<button type="button" class="ghost small" style="padding:0 4px;" onclick="deleteCommentReply('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', '${escapeJs(c.id)}', '${escapeJs(r.id)}')">✕</button>` : ""}</div>`).join("")}</div>` : ""}
+                    ${activeReplyTargetKey === targetKey ? `<div class="row" style="gap:6px;margin-top:8px;padding-left:12px;"><input id="reply-input-${escapeAttr(p.author.id)}-${escapeAttr(p.id)}-${escapeAttr(c.id)}" placeholder="Trả lời ${escapeAttr(c.nickname)}..." /><button type="button" class="primary small" onclick="submitCommentReply('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', '${escapeJs(c.id)}', '${escapeJs(c.nickname)}')">Gửi</button><button type="button" class="ghost small" onclick="activeReplyTargetKey='';render()">Hủy</button></div>` : ""}
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }).join("") : `<div class="muted">Chưa có bài đăng nào trong bảng tin.</div>`}
+    </div>
+  `;
+}
+
+function submitCommentReply(authorId, postId, commentId, replyToNickname) {
+  const u = currentUser();
+  const post = findPostByAuthorAndId(authorId, postId);
+  const cmt = post && post.comments.find((c) => c.id === commentId);
+  const text = (document.getElementById(`reply-input-${authorId}-${postId}-${commentId}`)?.value || "").trim();
+  if (!u || !cmt || !text) return;
+  cmt.replies = cmt.replies || [];
+  cmt.replies.push({ id: "rep-" + Date.now(), userId: u.id, nickname: u.nickname, replyToNickname, text, createdAt: nowIso() });
+  activeReplyTargetKey = ""; saveDb(); render();
+}
+
+function deleteCommentReply(authorId, postId, commentId, replyId) {
+  const post = findPostByAuthorAndId(authorId, postId);
+  const cmt = post && post.comments.find((c) => c.id === commentId);
+  if (!cmt) return;
+  cmt.replies = (cmt.replies || []).filter((r) => r.id !== replyId);
+  saveDb(); render();
+}
+
+function sendFriendRequestById() {
+  const u = currentUser();
+  const raw = (document.getElementById("friend-id-input").value || "").trim().toUpperCase();
+  if (!u || !raw || raw === u.id.toUpperCase()) return;
+  const target = db.users.find((x) => x.id.toUpperCase() === raw);
+  if (!target) { showToast("Không tìm thấy tài khoản với ID này."); return; }
+  if (u.friends.includes(target.id)) { showToast("Đã là bạn bè."); return; }
+  if (u.friendRequests.includes(target.id)) { acceptFriendRequest(target.id); return; }
+  if (!u.sentFriendRequests.includes(target.id)) u.sentFriendRequests.push(target.id);
+  if (!target.friendRequests.includes(u.id)) target.friendRequests.push(u.id);
+  saveDb(); showToast(`Đã gửi lời mời kết bạn tới ${target.nickname}!`); render();
+}
+
+function acceptFriendRequest(reqId) {
+  const u = currentUser();
+  const sender = db.users.find((x) => x.id === reqId);
+  if (!u) return;
+  u.friendRequests = u.friendRequests.filter((id) => id !== reqId);
+  if (!u.friends.includes(reqId)) u.friends.push(reqId);
+  if (sender) {
+    sender.sentFriendRequests = sender.sentFriendRequests.filter((id) => id !== u.id);
+    if (!sender.friends.includes(u.id)) sender.friends.push(u.id);
+  }
+  saveDb(); render();
+}
+
+function rejectFriendRequest(reqId) {
+  const u = currentUser();
+  const sender = db.users.find((x) => x.id === reqId);
+  if (!u) return;
+  u.friendRequests = u.friendRequests.filter((id) => id !== reqId);
+  if (sender) sender.sentFriendRequests = sender.sentFriendRequests.filter((id) => id !== u.id);
+  saveDb(); render();
+}
+
+function cancelSentFriendRequest(targetId) {
+  const u = currentUser();
+  const target = db.users.find((x) => x.id === targetId);
+  if (!u) return;
+  u.sentFriendRequests = u.sentFriendRequests.filter((id) => id !== targetId);
+  if (target) target.friendRequests = target.friendRequests.filter((id) => id !== u.id);
+  saveDb(); render();
+}
+
+function removeFriendById(fid) {
+  const u = currentUser();
+  const other = db.users.find((x) => x.id === fid);
+  if (!u) return;
+  u.friends = u.friends.filter((id) => id !== fid);
+  if (other) other.friends = other.friends.filter((id) => id !== u.id);
+  saveDb(); render();
+}
+
+function findPostByAuthorAndId(authorId, postId) {
+  const author = db.users.find((x) => x.id === authorId);
+  return author && author.privateData ? author.privateData.posts.find((p) => p.id === postId) : null;
+}
+
+function togglePostReaction(authorId, postId, type) {
+  const u = currentUser();
+  const post = findPostByAuthorAndId(authorId, postId);
+  if (!u || !post) return;
+  post.likes = post.likes || []; post.dislikes = post.dislikes || [];
+  const primary = type === "like" ? post.likes : post.dislikes;
+  const secondary = type === "like" ? post.dislikes : post.likes;
+  const idx = primary.indexOf(u.id);
+  if (idx >= 0) primary.splice(idx, 1);
+  else { primary.push(u.id); const sIdx = secondary.indexOf(u.id); if (sIdx >= 0) secondary.splice(sIdx, 1); }
+  saveDb(); render();
+}
+
+function addPostComment(authorId, postId) {
+  const u = currentUser();
+  const post = findPostByAuthorAndId(authorId, postId);
+  const text = (document.getElementById(`cmt-input-${authorId}-${postId}`)?.value || "").trim();
+  if (!u || !post || !text) return;
+  post.comments = post.comments || [];
+  post.comments.push({ id: "cmt-" + Date.now(), userId: u.id, nickname: u.nickname, text, replies: [], createdAt: nowIso() });
+  saveDb(); render();
+}
+
+function deletePostComment(authorId, postId, commentId) {
+  const post = findPostByAuthorAndId(authorId, postId);
+  if (!post) return;
+  post.comments = (post.comments || []).filter((c) => c.id !== commentId);
+  saveDb(); render();
+}
+
+function deletePost(authorId, postId) {
+  const author = db.users.find((x) => x.id === authorId);
+  if (!author) return;
+  author.privateData.posts = (author.privateData.posts || []).filter((p) => p.id !== postId);
+  saveDb(); render();
+}
+
+function onPostPhotoSelected(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  openPhotoEditor(file, 4/3, (croppedUrl) => {
+    window._pendingPostPhoto = croppedUrl;
+    const box = document.getElementById("post-cropped-preview");
+    if (box) box.innerHTML = `<img src="${croppedUrl}" alt="Preview" style="width:72px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" />`;
+  });
+}
+
+function publishPost() {
+  const u = currentUser();
+  if (!u) return;
+  const caption = (document.getElementById("post-caption").value || "").trim();
+  const photo = window._pendingPostPhoto || "";
+  const video = window._pendingPostVideo || "";
+  if (!caption && !photo && !video) { showToast("Hãy nhập nội dung hoặc chọn ảnh/video."); return; }
+  u.privateData.posts.unshift({ id: "post-" + Date.now(), caption, photo, video, likes: [], dislikes: [], comments: [], createdAt: nowIso() });
+  window._pendingPostPhoto = ""; window._pendingPostVideo = ""; videoTrimState.trimmedDataUrl = "";
+  saveDb(); showToast("Đã đăng trạng thái!"); render();
+}
+
+/* ==================== TAB TIẾN ĐỘ & NHẬT KÝ ==================== */
+function renderProgressTab(u) {
+  const logs = u.privateData.studyLogs || [];
+  const totalMin = logs.reduce((acc, l) => acc + (l.minutes || 0), 0);
+  const currentStreak = u.privateData.streak || 0;
+  const restoresLeft = u.privateData.streakRestores || 0;
+  const days7 = Array.from({ length: 7 }, (_, idx) => {
+    const k = todayKey(idx - 6);
+    return { label: k.slice(5), minutes: logs.filter((l) => l.dayKey === k).reduce((a, b) => a + (b.minutes || 0), 0) };
+  });
+  const maxMin = Math.max(30, ...days7.map((d) => d.minutes));
+  const leaderboard = db.users.map((p) => ({ user: p, mins: ((p.privateData && p.privateData.studyLogs) || []).reduce((a, b) => a + (b.minutes || 0), 0) })).sort((a, b) => b.mins - a.mins);
+
+  document.getElementById("main-content").innerHTML = `
+    <div class="grid-3">
+      <div class="stat-box"><div class="stat-val">${currentStreak}</div><div class="stat-lbl">Chuỗi liên tiếp</div></div>
+      <div class="stat-box"><div class="stat-val">🛡️ ${restoresLeft}</div><div class="stat-lbl">Khôi phục chuỗi</div></div>
+      <div class="stat-box"><div class="stat-val">${totalMin}p</div><div class="stat-lbl">Tổng phút học</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Biểu đồ 7 ngày gần nhất (phút)</div>
+      <div class="chart-bars">
+        ${days7.map((d) => `<div class="bar-col"><div class="muted" style="font-size:10px;">${d.minutes}</div><div class="bar-fill" style="height:${Math.max(4, Math.round((d.minutes / maxMin) * 100))}%;"></div><div class="bar-lbl">${d.label}</div></div>`).join("")}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Bảng xếp hạng học tập</div>
+      ${leaderboard.map((row, idx) => `<div class="list-item between"><div class="row"><strong>#${idx + 1}</strong><div class="avatar" style="width:32px;height:32px;font-size:12px;">${renderAvatarInner(row.user)}</div><div><div style="font-weight:700;font-size:13px;">${escapeHtml(row.user.nickname)}</div><div class="muted">${escapeHtml(normalizeLearnerType(row.user.learnerType))} · Chuỗi ${row.user.privateData?.streak || 0}d</div></div></div><strong>${row.mins} phút</strong></div>`).join("")}
+    </div>
+  `;
+}
+
+function renderJournalTab(u) {
+  const journals = u.privateData.journals || [];
+  document.getElementById("main-content").innerHTML = `
+    <div class="card">
+      <div class="card-title">Viết nhật ký học tập riêng tư</div>
+      <div class="field-group"><label class="field-label">Tiêu đề</label><input id="journal-title" placeholder="Tổng kết bài hôm nay" /></div>
+      <div class="field-group"><label class="field-label">Nội dung</label><textarea id="journal-content" placeholder="Ghi chép kiến thức, kế hoạch..."></textarea></div>
+      <button class="primary" style="width:100%;" onclick="addJournalEntry()">Lưu vào nhật ký</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Nhật ký của bạn (${journals.length})</div>
+      ${journals.length ? journals.map((j) => `<div class="list-item"><div class="between"><strong>${escapeHtml(j.title)}</strong><button type="button" class="danger small" onclick="deleteJournalEntry('${escapeJs(j.id)}')">Xóa</button></div><div class="muted" style="margin-bottom:6px;">${formatDateTimeVi(j.createdAt)}</div><div style="white-space:pre-line;">${escapeHtml(j.content)}</div>${j.photo ? `<img src="${j.photo}" alt="Minh chứng" style="width:100%;border-radius:10px;margin-top:8px;max-height:220px;object-fit:cover;" />` : ""}</div>`).join("") : `<div class="muted">Chưa có trang nhật ký nào.</div>`}
+    </div>
+  `;
+}
+
+function addJournalEntry() {
+  const u = currentUser();
+  const content = (document.getElementById("journal-content").value || "").trim();
+  if (!u || !content) { showToast("Vui lòng nhập nội dung nhật ký."); return; }
+  u.privateData.journals.unshift({ id: "j-" + Date.now(), title: (document.getElementById("journal-title").value || "").trim() || "Nhật ký học tập", content, photo: "", createdAt: nowIso() });
+  saveDb(); render();
+}
+
+function deleteJournalEntry(id) { const u = currentUser(); if (!u) return; u.privateData.journals = u.privateData.journals.filter((j) => j.id !== id); saveDb(); render(); }
+
+/* ==================== TAB CÁ NHÂN & BẢNG ĐIỀU KHIỂN CHỦ ==================== */
+function renderSubjectCardHtml(s, canDelete, fnName) {
+  return `<div class="qr-box" style="margin-bottom:10px;"><div class="between" style="margin-bottom:4px;"><span style="font-weight:800;font-size:15px;">${escapeHtml(s.name)}</span>${canDelete ? `<button type="button" class="danger small" onclick="${fnName}('${escapeJs(s.code)}')">Xóa</button>` : `<span class="badge">Dùng chung</span>`}</div><div style="font-size:12px;color:#52525b;margin:2px 0 6px;">Mã QR: <strong>${escapeHtml(s.code)}</strong></div><div class="qr-canvas-holder" data-qr-value="${escapeAttr(s.code)}"></div></div>`;
+}
+
+function setThemeMode(mode) {
+  const u = currentUser();
+  if (!u) return;
+  u.theme = mode === "dark" ? "dark" : "light";
+  saveDb();
+  render();
+}
+
+function selectPresetAccent(hex) {
+  const u = currentUser();
+  if (!u || !hex) return;
+  const clean = hex.trim().toLowerCase();
+  u.accent = clean.startsWith("#") ? clean : "#" + clean;
+  saveDb();
+  showToast(`Đã đổi màu chủ đạo: ${u.accent}`);
+  render();
+}
+
+function renderProfileTab(u) {
+  const brand = db.brand || DEFAULT_BRAND;
+  const sharedSubjects = db.sharedSubjects || [];
+  const personalSubjects = u.customSubjects || [];
+  const broadcastsList = db.broadcasts || [];
+  const emojis = ["📚", "🥁", "🎓", "⚡", "🖤", "🏛️", "🎯", "✨", "🦉"];
+  const currentAccent = (u.accent || DEFAULT_ACCENT).toLowerCase();
+  const currentLearnerType = normalizeLearnerType(u.learnerType);
+  const isPrimaryActor = u.id === PRIMARY_OWNER_ID;
+
+  const ownerSection = u.role === "owner" ? `
+    <div class="card" style="border-color:var(--accent);grid-column:1 / -1;">
+      <div class="card-title">👑 Bảng Điều Khiển Chủ</div>
+      <div class="field-group"><label class="field-label">Tên Web / Ứng dụng</label><input id="brand-name-input" value="${escapeAttr(brand.name)}" /></div>
+      <div class="field-group"><label class="field-label">Khẩu hiệu phụ</label><input id="brand-sub-input" value="${escapeAttr(brand.subtitle)}" /></div>
+      <div class="field-group">
+        <label class="field-label">Biểu tượng Web</label>
+        <div class="pill-list" style="margin-bottom:8px;">${emojis.map((em) => `<button type="button" class="chip ${brand.iconType !== "image" && brand.iconEmoji === em ? "selected" : ""}" onclick="db.brand.iconType='emoji';db.brand.iconEmoji='${escapeJs(em)}';saveDb();render()">${em}</button>`).join("")}</div>
+        <input type="file" accept="image/*" onchange="handleBrandImageUpload(event)" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">⏰ Lặp lại thông báo</label>
+        <select onchange="saveRepeatInterval(this.value)">
+          <option value="0" ${(brand.repeatIntervalMin || 0) === 0 ? "selected" : ""}>Tắt lặp lại</option>
+          <option value="30" ${brand.repeatIntervalMin === 30 ? "selected" : ""}>Mỗi 30 phút</option>
+          <option value="60" ${brand.repeatIntervalMin === 60 ? "selected" : ""}>Mỗi 1 giờ</option>
+          <option value="120" ${brand.repeatIntervalMin === 120 ? "selected" : ""}>Mỗi 2 giờ</option>
+        </select>
+      </div>
+      <button class="primary small" style="margin-bottom:14px;" onclick="saveBrandSettings()">Lưu Tên & Biểu tượng</button>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:10px 0 14px;" />
+      <div style="font-weight:700;margin-bottom:8px;">Cấp tài khoản học sinh / sinh viên mới</div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <input id="new-user-nick" placeholder="Biệt danh" />
+        <select id="new-user-learner-type"><option value="Học sinh" selected>🎒 Học sinh</option><option value="Sinh viên">🎓 Sinh viên</option></select>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <input id="new-user-email" type="email" placeholder="Email đăng nhập" />
+        <input id="new-user-pass" type="text" placeholder="Mật khẩu tạm thời" />
+      </div>
+      <button class="primary small" style="width:100%;margin-bottom:12px;" onclick="createMemberAccount()">Tạo ID</button>
+
+      <div style="font-weight:700;margin-bottom:8px;">Danh sách tài khoản (${db.users.length})</div>
+      ${db.users.map((mem) => {
+        const isPrimaryTarget = mem.id === PRIMARY_OWNER_ID;
+        const memPenalties = (mem.privateData && mem.privateData.penaltyHistory) || [];
+        return `
+          <div class="list-item">
+            <div class="between" style="align-items:flex-start;">
+              <div>
+                <div class="row" style="gap:6px;flex-wrap:wrap;">
+                  <strong>${escapeHtml(mem.nickname)}</strong> <span class="badge">${mem.id}</span>
+                  ${isPrimaryTarget ? `<span class="badge owner">👑 CHỦ GỐC</span>` : mem.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">${escapeHtml(normalizeLearnerType(mem.learnerType))}</span>`}
+                </div>
+                <div class="muted">${escapeHtml(mem.email)} · ${memPenalties.length} phạt</div>
+              </div>
+              <div class="row" style="gap:4px;flex-wrap:wrap;">
+                ${(isPrimaryActor && !isPrimaryTarget) ? `<button class="small ${mem.role === "owner" ? "" : "primary"}" onclick="toggleOwnerRole('${escapeJs(mem.id)}')">${mem.role === "owner" ? "Gỡ chủ" : "👑 Cấp chủ"}</button>` : ""}
+                ${(!isPrimaryTarget && mem.id !== u.id) ? `<button class="small ${mem.active ? "danger" : "primary"}" onclick="toggleUserActive('${escapeJs(mem.id)}')">${mem.active ? "Khóa" : "Mở"}</button><button class="small danger" onclick="deleteMemberAccount('${escapeJs(mem.id)}')">Xóa</button>` : ""}
+              </div>
+            </div>
+            ${memPenalties.map((pen) => `<div class="between" style="font-size:12px;margin-top:6px;padding-left:8px;border-left:2px solid var(--border);"><span class="muted">${escapeHtml(pen.penalty)}</span><button class="danger small" onclick="deletePenaltyForUser('${mem.id}', '${pen.id}')">Xóa phạt</button></div>`).join("")}
+          </div>
+        `;
+      }).join("")}
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+      <div style="font-weight:700;margin-bottom:8px;">🥁 Phát thông báo trống đánh</div>
+      <div class="field-group"><input id="broadcast-title" placeholder="Tiêu đề thông báo" /></div>
+      <div class="field-group"><input id="broadcast-msg" placeholder="Nội dung thông báo..." /></div>
+      <button class="primary small" style="margin-bottom:10px;" onclick="sendBroadcast()">Gửi thông báo</button>
+      ${broadcastsList.map((bc) => `<div class="list-item between"><div><strong>${escapeHtml(bc.title)}</strong><div class="muted">${escapeHtml(bc.message)}</div></div><button type="button" class="danger small" onclick="db.broadcasts=db.broadcasts.filter(x=>x.id!=='${escapeJs(bc.id)}');saveDb();render()">Xóa</button></div>`).join("")}
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+      <div class="row" style="margin-bottom:8px;"><input id="new-penalty-text" placeholder="Thêm hình phạt..." /><button class="small" onclick="addPenaltyRule()">+ Phạt</button></div>
+      <div class="row"><input id="new-challenge-text" placeholder="Thêm thử thách..." /><button class="small" onclick="addChallengeRule()">+ Thử thách</button></div>
+    </div>
+  ` : "";
+
+  document.getElementById("main-content").innerHTML = `
+    <div class="card">
+      <div class="row" style="margin-bottom:12px;">
+        <div class="avatar lg">${renderAvatarInner(u)}</div>
+        <div>
+          <div class="row" style="gap:6px;flex-wrap:wrap;">
+            <strong style="font-size:17px;">${escapeHtml(u.nickname)}</strong>
+            ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">${escapeHtml(currentLearnerType)}</span>`)}
+          </div>
+          <div class="muted">ID: ${u.id} · ${escapeHtml(u.email)}</div>
+          <label class="small" style="display:inline-block;margin-top:6px;border:1px solid var(--border);padding:5px 10px;border-radius:10px;cursor:pointer;">
+            Đổi avatar & cắt ảnh <input type="file" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
+          </label>
+        </div>
+      </div>
+      <div class="field-group"><label class="field-label">Biệt danh</label><input id="prof-nick" value="${escapeAttr(u.nickname)}" /></div>
+      <div class="field-group">
+        <label class="field-label">Vai trò học tập</label>
+        <select id="prof-learner-type" onchange="changeLearnerType(this.value)">
+          <option value="Học sinh" ${currentLearnerType === "Học sinh" ? "selected" : ""}>🎒 Học sinh</option>
+          <option value="Sinh viên" ${currentLearnerType === "Sinh viên" ? "selected" : ""}>🎓 Sinh viên</option>
+        </select>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div><label class="field-label">Giới tính</label><select id="prof-gender"><option value="Nam" ${u.gender === "Nam" ? "selected" : ""}>Nam</option><option value="Nữ" ${u.gender === "Nữ" ? "selected" : ""}>Nữ</option><option value="Khác" ${u.gender === "Khác" ? "selected" : ""}>Khác</option></select></div>
+        <div><label class="field-label">Ngày sinh</label><input id="prof-bday" type="date" value="${escapeAttr(u.birthDate || "")}" /></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div><label class="field-label">Email đăng nhập</label><input id="prof-email" type="email" value="${escapeAttr(u.email)}" /></div>
+        <div><label class="field-label">Mật khẩu mới</label><input id="prof-pass" type="password" placeholder="Để trống nếu giữ cũ" /></div>
+      </div>
+      <button class="primary" style="width:100%;" onclick="saveProfileInfo()">Lưu thông tin cá nhân</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Giao diện & Màu trầm chủ đạo</div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <button type="button" class="${u.theme === "light" ? "primary" : ""}" onclick="setThemeMode('light')">☀️ Chế độ Sáng</button>
+        <button type="button" class="${u.theme === "dark" ? "primary" : ""}" onclick="setThemeMode('dark')">🌙 Chế độ Tối</button>
+      </div>
+      <div class="pill-list" style="margin-bottom:10px;">
+        ${MUTED_ACCENTS.map((hex) => `
+          <button type="button" class="chip ${currentAccent === hex ? "selected" : ""}" onclick="selectPresetAccent('${hex}')">
+            <span style="width:12px;height:12px;border-radius:50%;background:${hex};display:inline-block;border:1px solid var(--border);"></span>
+            <span>${hex}</span>
+          </button>
+        `).join("")}
+      </div>
+      <div class="row">
+        <input id="custom-accent-picker" type="color" value="${escapeAttr(currentAccent)}" style="width:54px;height:40px;padding:2px;" oninput="document.getElementById('custom-accent-hex').value=this.value.toLowerCase();selectPresetAccent(this.value)" />
+        <input id="custom-accent-hex" type="text" value="${escapeAttr(currentAccent)}" placeholder="#2f3542" maxlength="7" />
+        <button type="button" class="primary small" onclick="applyCustomAccent()">Áp dụng</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Cài đặt điểm danh & Thời gian học</div>
+      <div class="field-group">
+        <label class="field-label">Thông báo ra bên ngoài</label>
+        <button type="button" class="primary small" onclick="requestExternalNotificationPermission(true).then(() => render())">🔔 Cấp quyền thông báo</button>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Kiểu điểm danh</label>
+        <select onchange="u.checkinMethod=this.value;saveDb();render()">
+          <option value="direct" ${u.checkinMethod === "direct" ? "selected" : ""}>Bấm trực tiếp trong app</option>
+          <option value="qr" ${u.checkinMethod === "qr" ? "selected" : ""}>Mã QR (Camera / Tải ảnh / Nhập mã)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Thời gian học mặc định (phút)</label>
+        <div class="row"><input id="set-focus-min" type="number" min="1" max="300" value="${u.focusMinutes || 25}" /><button class="primary small" onclick="u.focusMinutes=Math.max(1,+document.getElementById('set-focus-min').value||25);saveDb();showToast('Đã lưu!')">Lưu</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Mã QR điểm danh môn học</div>
+      ${u.role === "owner" ? `<div class="row" style="margin-bottom:10px;"><input id="new-shared-subj-name" placeholder="Tên môn dùng chung..." /><button class="primary small" onclick="createSharedSubjectQr()">+ Mã chung</button></div>` : ""}
+      ${sharedSubjects.map((s) => renderSubjectCardHtml(s, u.role === "owner", "deleteSharedSubjectQr")).join("")}
+      <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+      <div class="row" style="margin-bottom:10px;"><input id="new-subj-name" placeholder="Tên môn học riêng..." /><button class="primary small" onclick="createSubjectQr()">+ Mã riêng</button></div>
+      ${personalSubjects.map((s) => renderSubjectCardHtml(s, true, "deleteSubjectQr")).join("")}
+    </div>
+
+    ${ownerSection}
+  `;
+  renderQrCodeBoxesInDom();
+}
+
+function changeLearnerType(val) { const u = currentUser(); if (!u) return; u.learnerType = normalizeLearnerType(val); saveDb(); render(); }
+
+function handleAvatarUpload(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  openPhotoEditor(file, 1, (url) => { const u = currentUser(); if (!u) return; u.avatar = url; saveDb(); showToast("Đã cập nhật avatar!"); render(); });
+}
+
+function saveProfileInfo() {
+  const u = currentUser();
+  if (!u) return;
+  const nick = (document.getElementById("prof-nick").value || "").trim();
+  const email = (document.getElementById("prof-email").value || "").trim();
+  const newPass = (document.getElementById("prof-pass").value || "").trim();
+  if (!nick || !email) { showToast("Biệt danh và email không được trống."); return; }
+  u.nickname = nick;
+  u.learnerType = normalizeLearnerType(document.getElementById("prof-learner-type")?.value);
+  u.gender = document.getElementById("prof-gender").value;
+  u.birthDate = document.getElementById("prof-bday").value;
+  u.email = email;
+  if (newPass) u.passwordHash = btoa(newPass);
+  saveDb();
+  showToast("Đã lưu thông tin cá nhân lên đám mây!");
+  render();
+}
+
+function applyCustomAccent() {
+  const u = currentUser();
+  let hex = (document.getElementById("custom-accent-hex")?.value || "").trim();
+  if (!u || !/^#?[0-9a-fA-F]{6}$/.test(hex)) { showToast("Mã màu HEX không hợp lệ."); return; }
+  u.accent = (hex.startsWith("#") ? hex : "#" + hex).toLowerCase();
+  saveDb();
+  showToast(`Đã áp dụng màu ${u.accent}!`);
+  render();
+}
+
+function buildSubjectCodeFromName(name) {
+  const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toUpperCase().slice(0, 8) || "MON";
+  return `${slug}-${Math.floor(10 + Math.random() * 89)}`;
+}
+
+function createSharedSubjectQr() {
+  const u = currentUser();
+  const name = (document.getElementById("new-shared-subj-name").value || "").trim();
+  if (!u || u.role !== "owner" || !name) return;
+  db.sharedSubjects.unshift({ name, code: buildSubjectCodeFromName(name), scope: "shared" });
+  saveDb(); render();
+}
+
+function deleteSharedSubjectQr(code) { db.sharedSubjects = db.sharedSubjects.filter((s) => s.code !== code); saveDb(); render(); }
+
+function createSubjectQr() {
+  const u = currentUser();
+  const name = (document.getElementById("new-subj-name").value || "").trim();
+  if (!u || !name) return;
+  u.customSubjects.unshift({ name, code: buildSubjectCodeFromName(name), scope: "personal" });
+  saveDb(); render();
+}
+
+function deleteSubjectQr(code) { const u = currentUser(); if (!u) return; u.customSubjects = u.customSubjects.filter((s) => s.code !== code); saveDb(); render(); }
+
+function handleBrandImageUpload(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  openPhotoEditor(file, 1, (url) => { db.brand.iconType = "image"; db.brand.iconImage = url; saveDb(); render(); });
+}
+
+function saveRepeatInterval(val) { db.brand.repeatIntervalMin = parseInt(val, 10) || 0; db.brand.lastRepeatAlertAt = nowIso(); saveDb(); render(); }
+
+function saveBrandSettings() {
+  const name = (document.getElementById("brand-name-input").value || "").trim();
+  if (!name) return;
+  db.brand.name = name;
+  db.brand.subtitle = (document.getElementById("brand-sub-input").value || "").trim() || DEFAULT_BRAND.subtitle;
+  saveDb(); showToast("Đã lưu thông tin Web!"); render();
+}
+
+function createMemberAccount() {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const nick = (document.getElementById("new-user-nick").value || "").trim() || "Thành viên mới";
+  const learnerType = normalizeLearnerType(document.getElementById("new-user-learner-type")?.value);
+  const email = (document.getElementById("new-user-email").value || "").trim();
+  const pass = (document.getElementById("new-user-pass").value || "").trim();
+  if (!email || !pass) { showToast("Nhập đủ email và mật khẩu."); return; }
+  if (db.users.some((x) => x.email.toLowerCase() === email.toLowerCase())) { showToast("Email này đã tồn tại."); return; }
+  const newId = "ID-" + Math.floor(1003 + Math.random() * 8996);
+  db.users.push({
+    id: newId, email, passwordHash: btoa(pass), role: "member", learnerType, active: true, nickname: nick,
+    gender: "Khác", birthDate: "", avatar: "", theme: "light", accent: DEFAULT_ACCENT, checkinMethod: null,
+    subjectPoolMode: "all", focusMinutes: 25, customSubjects: [], friends: [u.id], friendRequests: [], sentFriendRequests: [],
+    privateData: { streak: 0, streakRestores: 0, restoredDays: [], awardedWeekMilestones: [], studyLogs: [], pendingProofs: [], penaltyHistory: [], completedChallenges: [], journals: [], posts: [], exams: [] }
+  });
+  saveDb(); showToast(`Đã tạo tài khoản ${nick} (${newId})`); render();
+}
+
+function toggleOwnerRole(targetId) {
+  const actor = currentUser();
+  const target = db.users.find((x) => x.id === targetId);
+  if (!actor || actor.id !== PRIMARY_OWNER_ID || !target || targetId === PRIMARY_OWNER_ID) return;
+  target.role = target.role === "owner" ? "member" : "owner";
+  saveDb(); render();
+}
+
+function toggleUserActive(id) {
+  const target = db.users.find((x) => x.id === id);
+  if (!target || id === PRIMARY_OWNER_ID) return;
+  target.active = !target.active;
+  saveDb(); render();
+}
+
+function deleteMemberAccount(id) {
+  const target = db.users.find((x) => x.id === id);
+  if (!target || id === PRIMARY_OWNER_ID || !confirm(`Xóa tài khoản ${target.nickname} (${id})?`)) return;
+  db.users = db.users.filter((x) => x.id !== id).map((x) => ({
+    ...x,
+    friends: (x.friends || []).filter((fid) => fid !== id),
+    friendRequests: (x.friendRequests || []).filter((rid) => rid !== id),
+    sentFriendRequests: (x.sentFriendRequests || []).filter((sid) => sid !== id)
+  }));
+  saveDb(); render();
+}
+
+function sendBroadcast() {
+  const msg = (document.getElementById("broadcast-msg").value || "").trim();
+  if (!msg) return;
+  const title = (document.getElementById("broadcast-title").value || "").trim() || "Trống báo học tập!";
+  db.broadcasts.unshift({ id: "bc-" + Date.now(), title, message: msg, createdAt: nowIso() });
+  db.brand.lastRepeatAlertAt = nowIso();
+  saveDb();
+  sendExternalNotification(title, msg, "psh-broadcast");
+  render();
+}
+
+function addPenaltyRule() { const txt = (document.getElementById("new-penalty-text").value || "").trim(); if (txt) { db.penalties.unshift(txt); saveDb(); render(); } }
+function addChallengeRule() { const txt = (document.getElementById("new-challenge-text").value || "").trim(); if (txt) { db.challenges.unshift(txt); saveDb(); render(); } }
+function switchTab(tab) { db.activeTab = tab; saveDb(false); render(); }
+function closeModal() { stopQrCameraScanner(); const v = document.getElementById("trim-preview-video"); if (v && !v.paused) v.pause(); document.getElementById("modal-backdrop").classList.remove("open"); }
+function renderAvatarInner(u) { return u && u.avatar ? `<img src="${u.avatar}" alt="Avatar" />` : escapeHtml(((u && u.nickname) || "?").trim().charAt(0).toUpperCase() || "?"); }
+function escapeHtml(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function escapeAttr(s) { return escapeHtml(s).replace(/'/g, "&#39;"); }
+function escapeJs(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"); }
+
+render();
+initFirebaseRealtimeSync();
+</script>
+</body>
+</html>
