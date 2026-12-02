@@ -775,6 +775,16 @@ function todayKey(offsetDays = 0) {
   return `${y}-${m}-${day}`;
 }
 
+function isoToDayKey(isoStr) {
+  if (!isoStr) return todayKey(0);
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return todayKey(0);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 function dayKeyToDate(dKey) {
   if (!dKey || typeof dKey !== "string") return null;
   const parts = dKey.split("-").map((n) => parseInt(n, 10));
@@ -1208,7 +1218,6 @@ function recalculateStreakAndRestores(u, notifyMilestone = false) {
   const today = todayKey(0);
   const yesterday = todayKey(-1);
 
-  // Tự động dùng lượt khôi phục chuỗi nếu hôm qua bị bỏ lỡ nhưng còn lượt khôi phục và trước đó đang có chuỗi
   if (studiedSet.size > 0 && !studiedSet.has(yesterday) && !restoredSet.has(yesterday) && pd.streakRestores > 0) {
     const dayBeforeYesterday = shiftDayKey(yesterday, -1);
     if (studiedSet.has(dayBeforeYesterday) || restoredSet.has(dayBeforeYesterday)) {
@@ -1242,7 +1251,6 @@ function recalculateStreakAndRestores(u, notifyMilestone = false) {
     changed = true;
   }
 
-  // Cứ học tròn 1 tuần (7 ngày liên tiếp) được thêm 2 lần khôi phục chuỗi cho tuần kế tiếp
   const fullWeeksEarned = Math.floor(consecutive / 7);
   const alreadyAwardedWeeks = pd.awardedWeekMilestones.length;
   if (fullWeeksEarned > alreadyAwardedWeeks) {
@@ -1266,6 +1274,7 @@ function enforceRulesForUser(u) {
   let changed = false;
   const now = Date.now();
   const twentyFourHoursMs = 24 * 60 * 60 * 1000;
+  const today = todayKey(0);
 
   const stillPending = [];
   for (const p of u.privateData.pendingProofs || []) {
@@ -1310,6 +1319,32 @@ function enforceRulesForUser(u) {
       completed: false
     });
     changed = true;
+  }
+
+  // Phạt bổ sung nếu qua ngày mới (từ ngày hôm sau trở đi) vẫn chưa hoàn thành hình phạt
+  const currentHistory = Array.isArray(u.privateData.penaltyHistory) ? u.privateData.penaltyHistory : [];
+  const activeRootPenalties = currentHistory.filter((item) => !item.completed && !item.overdueForPenaltyId);
+  for (const rootPen of activeRootPenalties) {
+    const rootDayKey = rootPen.autoDayKey || isoToDayKey(rootPen.createdAt);
+    const daysOverdue = diffDaysBetweenKeys(today, rootDayKey);
+    if (daysOverdue >= 1) {
+      const alreadyEscalatedToday = currentHistory.some(
+        (item) => item.overdueForPenaltyId === rootPen.id && item.overdueDayKey === today
+      );
+      if (!alreadyEscalatedToday) {
+        const extraPenaltyText = pickRandomPenalty();
+        u.privateData.penaltyHistory.unshift({
+          id: "pen-ovd-" + rootPen.id + "-" + today,
+          overdueForPenaltyId: rootPen.id,
+          overdueDayKey: today,
+          reason: `Chưa hoàn thành phạt từ ngày ${rootDayKey} (trễ ${daysOverdue} ngày tính đến ${today})`,
+          penalty: extraPenaltyText,
+          createdAt: nowIso(),
+          completed: false
+        });
+        changed = true;
+      }
+    }
   }
 
   return changed;
@@ -2649,7 +2684,7 @@ function openPenaltyModal() {
   const modalCard = document.getElementById("modal-card");
   modalCard.innerHTML = `
     <div class="card-title"><span>Hình phạt & Vòng quay học tập</span><button class="ghost small" onclick="closeModal()">✕</button></div>
-    <p class="muted" style="margin:0 0 10px;">Hoàn thành hình phạt cần có ảnh minh chứng mới tính là đã học. Chủ có thể xóa phạt trực tiếp.</p>
+    <p class="muted" style="margin:0 0 10px;">Qua ngày mới chưa hoàn thành phạt sẽ bị thêm phạt tiếp. Hoàn thành phạt cần có ảnh minh chứng. Chủ có thể xóa phạt trực tiếp.</p>
     <button class="primary small" style="margin-bottom:12px;" onclick="spinManualPenalty()">🎲 Quay thử hình phạt học tập</button>
     ${list.length ? list.map((item) => `
       <div class="list-item">
@@ -2707,6 +2742,17 @@ function onPenaltyProofFileSelected(penaltyId, ev) {
     item.completed = true;
     item.proofPhoto = croppedUrl;
     if (selfReview) item.selfReview = selfReview;
+
+    // Nếu hoàn tất một hình phạt gốc, đánh dấu hoàn tất luôn các phạt trễ hạn phát sinh từ chính phạt đó
+    const rootId = item.overdueForPenaltyId || item.id;
+    (u.privateData.penaltyHistory || []).forEach((other) => {
+      if (!other.completed && (other.id === rootId || other.overdueForPenaltyId === rootId)) {
+        other.completed = true;
+        if (!other.proofPhoto) other.proofPhoto = croppedUrl;
+        if (!other.selfReview && selfReview) other.selfReview = selfReview;
+      }
+    });
+
     recordStudyMinutes(u, "Hoàn thành hình phạt học tập", 20, todayKey(0));
     const reviewPart = selfReview ? `\nTự nhận xét: ${selfReview}` : "";
     u.privateData.journals.unshift({
