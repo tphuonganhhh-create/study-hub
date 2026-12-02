@@ -21,7 +21,6 @@
     --ok-bg: #f0fdf4;
     --shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
   }
-
   [data-theme="dark"] {
     --bg: #0c0c0d;
     --surface: #161618;
@@ -36,29 +35,16 @@
     --ok-bg: #11261a;
     --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
   }
-
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
   html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--bg);
-    color: var(--text);
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 15px;
-    line-height: 1.45;
-    min-height: 100dvh;
+    font-size: 15px; line-height: 1.45; min-height: 100dvh;
   }
-
   button, input, select, textarea { font-family: inherit; font-size: 15px; color: var(--text); }
-
   button {
-    cursor: pointer;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    border-radius: 12px;
-    padding: 10px 14px;
-    font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border); background: var(--surface);
+    border-radius: 12px; padding: 10px 14px; font-weight: 600;
     transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
   }
   button:active { transform: scale(0.98); }
@@ -66,85 +52,44 @@
   button.danger { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
   button.ghost { background: transparent; border-color: transparent; }
   button.small { padding: 6px 10px; font-size: 13px; border-radius: 10px; }
-
-  input, select, textarea {
-    width: 100%;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px 12px;
-    outline: none;
-  }
+  input, select, textarea { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; outline: none; }
   input:focus, select:focus, textarea:focus { border-color: var(--accent); }
   textarea { min-height: 76px; resize: vertical; }
 
   .app-shell {
-    max-width: 480px;
-    margin: 0 auto;
-    min-height: 100dvh;
-    background: var(--bg);
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    border-left: 1px solid var(--border);
-    border-right: 1px solid var(--border);
+    max-width: 480px; margin: 0 auto; min-height: 100dvh; background: var(--bg);
+    display: flex; flex-direction: column; position: relative;
+    border-left: 1px solid var(--border); border-right: 1px solid var(--border);
   }
-
   @media (min-width: 640px) {
     body { background: var(--surface); padding: 16px; }
     .app-shell {
-      max-width: 780px;
-      min-height: calc(100dvh - 32px);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      box-shadow: var(--shadow);
-      overflow: hidden;
+      max-width: 780px; min-height: calc(100dvh - 32px);
+      border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--shadow); overflow: hidden;
     }
   }
   @media (max-width: 480px) { .app-shell { border: none; } }
 
   .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 12px 16px;
-    background: var(--bg);
-    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 12px 16px; background: var(--bg); border-bottom: 1px solid var(--border);
   }
-
   .brand-box { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .brand-icon {
-    width: 36px; height: 36px; border-radius: 10px;
-    background: var(--accent); color: var(--accent-contrast);
+    width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: var(--accent-contrast);
     display: grid; place-items: center; font-size: 18px; flex-shrink: 0; overflow: hidden;
   }
   .brand-icon img { width: 100%; height: 100%; object-fit: cover; }
   .brand-title { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .brand-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .content {
-    flex: 1;
-    padding: 16px 18px 96px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
+  .content { flex: 1; padding: 16px 18px 96px; display: flex; flex-direction: column; gap: 14px; }
   @media (min-width: 680px) {
     .content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; padding: 18px 20px 96px; }
     .content > .alert-box, .content > .grid-3 { grid-column: 1 / -1; }
   }
 
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 14px;
-    box-shadow: var(--shadow);
-  }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: var(--shadow); }
   .card-title { font-size: 15px; font-weight: 700; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .muted { color: var(--muted); font-size: 13px; }
   .row { display: flex; align-items: center; gap: 10px; }
@@ -157,24 +102,19 @@
   .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
   .badge {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
-    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
   }
   .badge.owner { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
 
   .avatar {
-    width: 44px; height: 44px; border-radius: 50%;
-    background: var(--surface-2); border: 1px solid var(--border);
+    width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border);
     display: grid; place-items: center; font-weight: 700; font-size: 16px; overflow: hidden; flex-shrink: 0;
   }
   .avatar.lg { width: 68px; height: 68px; font-size: 24px; }
   .avatar img { width: 100%; height: 100%; object-fit: cover; }
 
-  .drum-banner {
-    display: flex; align-items: center; gap: 12px; padding: 12px;
-    border-radius: 14px; border: 1px solid var(--border); background: var(--bg);
-  }
+  .drum-banner { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--bg); }
   .drum-icon { font-size: 26px; display: inline-block; animation: drumBeat 1.1s infinite ease-in-out; }
   @keyframes drumBeat {
     0%, 100% { transform: scale(1) rotate(0deg); }
@@ -188,9 +128,8 @@
   .alert-box.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid rgba(21, 128, 61, 0.25); }
 
   .bottom-nav {
-    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
-    width: 100%; max-width: 480px; background: var(--bg);
-    border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(6, 1fr); z-index: 25;
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px;
+    background: var(--bg); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(6, 1fr); z-index: 25;
   }
   @media (min-width: 640px) {
     .bottom-nav { bottom: 16px; max-width: 780px; border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); }
@@ -198,15 +137,14 @@
   }
   .nav-btn {
     border: none; background: transparent; border-radius: 0; padding: 8px 2px 10px;
-    display: flex; flex-direction: column; align-items: center; gap: 3px;
-    font-size: 10px; font-weight: 600; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; color: var(--muted);
   }
   .nav-btn.active { color: var(--accent); }
   .nav-ico { font-size: 17px; line-height: 1; }
 
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
-    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: none;
+    align-items: center; justify-content: center; padding: 16px; z-index: 50;
   }
   .modal-backdrop.open { display: flex; }
   .modal-card {
@@ -243,10 +181,8 @@
   .field-label { font-size: 13px; font-weight: 600; }
 
   .toast {
-    position: fixed; top: 66px; left: 50%; transform: translateX(-50%);
-    background: var(--accent); color: var(--accent-contrast); padding: 10px 16px;
-    border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 70;
-    display: none; box-shadow: var(--shadow); max-width: 90%; text-align: center;
+    position: fixed; top: 66px; left: 50%; transform: translateX(-50%); background: var(--accent); color: var(--accent-contrast);
+    padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 70; display: none; box-shadow: var(--shadow); max-width: 90%; text-align: center;
   }
   .toast.show { display: block; }
 
@@ -419,7 +355,7 @@ function createDefaultDb() {
         role: "owner",
         learnerType: "Học sinh",
         active: true,
-        nickname: "Chủ Sở Hữu",
+        nickname: "Chủ",
         gender: "Nữ",
         birthDate: "2008-01-01",
         avatar: "",
@@ -433,17 +369,9 @@ function createDefaultDb() {
         friendRequests: [],
         sentFriendRequests: [],
         privateData: {
-          streak: 0,
-          streakRestores: 0,
-          restoredDays: [],
-          awardedWeekMilestones: [],
-          studyLogs: [],
-          pendingProofs: [],
-          penaltyHistory: [],
-          completedChallenges: [],
-          journals: [],
-          posts: [],
-          exams: []
+          streak: 0, streakRestores: 0, restoredDays: [], awardedWeekMilestones: [],
+          studyLogs: [], pendingProofs: [], penaltyHistory: [], completedChallenges: [],
+          journals: [], posts: [], exams: []
         }
       }
     ]
@@ -512,9 +440,7 @@ function mergeParsedDb(parsed) {
     };
   });
 
-  if (!normalizedUsers.some((u) => u.id === PRIMARY_OWNER_ID)) {
-    normalizedUsers.unshift(primaryTemplate);
-  }
+  if (!normalizedUsers.some((u) => u.id === PRIMARY_OWNER_ID)) normalizedUsers.unshift(primaryTemplate);
 
   return {
     ...base,
@@ -564,10 +490,7 @@ function syncToFirebase() {
 }
 
 function initFirebaseRealtimeSync() {
-  if (typeof rtdb === "undefined") {
-    hasLoadedInitialRemote = true;
-    return;
-  }
+  if (typeof rtdb === "undefined") { hasLoadedInitialRemote = true; return; }
   rtdb.ref(RTDB_PATH).on("value", (snapshot) => {
     const remoteVal = snapshot.val();
     const localUsersLen = Array.isArray(db.users) ? db.users.length : 0;
@@ -585,12 +508,7 @@ function initFirebaseRealtimeSync() {
       return;
     }
 
-    const merged = mergeParsedDb({
-      ...remoteVal,
-      sessionUserId: db.sessionUserId,
-      activeTab: db.activeTab
-    });
-
+    const merged = mergeParsedDb({ ...remoteVal, sessionUserId: db.sessionUserId, activeTab: db.activeTab });
     hasLoadedInitialRemote = true;
     if (JSON.stringify(merged) === JSON.stringify(db)) return;
 
@@ -603,11 +521,7 @@ function initFirebaseRealtimeSync() {
 }
 
 function saveDb(pushCloud = true) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-  } catch (e) {
-    showToast("Bộ nhớ trình duyệt đang đầy, hãy dùng ảnh/video nhẹ hơn.");
-  }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) { showToast("Bộ nhớ trình duyệt đang đầy."); }
   if (pushCloud) syncToFirebase();
 }
 
@@ -643,8 +557,7 @@ function getCurrentBrandIconUrl() {
   const b = db.brand || DEFAULT_BRAND;
   const u = currentUser();
   const accent = u ? u.accent || DEFAULT_ACCENT : DEFAULT_ACCENT;
-  if (b.iconType === "image" && b.iconImage) return b.iconImage;
-  return buildDynamicIconDataUrl({ bgColor: accent, fgColor: "#ffffff", label: b.iconEmoji || "📚" });
+  return (b.iconType === "image" && b.iconImage) ? b.iconImage : buildDynamicIconDataUrl({ bgColor: accent, fgColor: "#ffffff", label: b.iconEmoji || "📚" });
 }
 
 function requestExternalNotificationPermission(showFeedback = false) {
@@ -653,11 +566,11 @@ function requestExternalNotificationPermission(showFeedback = false) {
     return Promise.resolve("unsupported");
   }
   if (Notification.permission === "granted") {
-    if (showFeedback) showToast("Thông báo ngoài trình duyệt đã được bật sẵn!");
+    if (showFeedback) showToast("Thông báo ngoài trình duyệt đã bật!");
     return Promise.resolve("granted");
   }
   if (Notification.permission === "denied") {
-    if (showFeedback) showToast("Bạn đã chặn quyền thông báo. Hãy bật lại trong Cài đặt trình duyệt.");
+    if (showFeedback) showToast("Quyền thông báo đang bị chặn trong cài đặt trình duyệt.");
     return Promise.resolve("denied");
   }
   return Notification.requestPermission().then((perm) => {
@@ -741,13 +654,12 @@ function applyBrandAndTheme() {
   document.documentElement.setAttribute("data-theme", theme);
   document.documentElement.style.setProperty("--accent", accent);
 
-  const iconBox = document.getElementById("header-brand-icon");
-  const faviconEl = document.getElementById("dynamic-favicon");
   const iconUrl = (b.iconType === "image" && b.iconImage)
     ? b.iconImage
     : buildDynamicIconDataUrl({ bgColor: accent, fgColor: "#ffffff", label: b.iconEmoji || "📚" });
-  iconBox.innerHTML = `<img src="${iconUrl}" alt="Logo" />`;
-  if (faviconEl) faviconEl.href = iconUrl;
+  document.getElementById("header-brand-icon").innerHTML = `<img src="${iconUrl}" alt="Logo" />`;
+  const fav = document.getElementById("dynamic-favicon");
+  if (fav) fav.href = iconUrl;
 }
 
 /* ==================== CHUỖI HỌC & QUY TẮC 24H / PHẠT ==================== */
@@ -833,12 +745,8 @@ function enforceRulesForUser(u) {
   const studiedYest = (u.privateData.studyLogs || []).some((l) => l.dayKey === yesterday);
   if ((u.privateData.studyLogs || []).length > 0 && !studiedYest && !restoredSet.has(yesterday) && !alreadyCheckedYest) {
     u.privateData.penaltyHistory.unshift({
-      id: "pen-day-" + yesterday,
-      autoDayKey: yesterday,
-      reason: `Ngày ${yesterday} không học môn nào`,
-      penalty: pickRandomPenalty(),
-      createdAt: nowIso(),
-      completed: false
+      id: "pen-day-" + yesterday, autoDayKey: yesterday, reason: `Ngày ${yesterday} không học môn nào`,
+      penalty: pickRandomPenalty(), createdAt: nowIso(), completed: false
     });
     changed = true;
   }
@@ -849,13 +757,9 @@ function enforceRulesForUser(u) {
     const daysOvd = diffDaysBetweenKeys(today, rootDay);
     if (daysOvd >= 1 && !hist.some((x) => x.overdueForPenaltyId === rootPen.id && x.overdueDayKey === today)) {
       const esc = {
-        id: "pen-ovd-" + rootPen.id + "-" + today,
-        overdueForPenaltyId: rootPen.id,
-        overdueDayKey: today,
-        reason: `Chưa hoàn thành phạt từ ngày ${rootDay} (trễ ${daysOvd} ngày)`,
-        penalty: pickRandomPenalty(),
-        createdAt: nowIso(),
-        completed: false
+        id: "pen-ovd-" + rootPen.id + "-" + today, overdueForPenaltyId: rootPen.id, overdueDayKey: today,
+        reason: `Chưa hoàn thành phạt từ ngày ${rootDay} (trễ ${daysOvd} ngày)`, penalty: pickRandomPenalty(),
+        createdAt: nowIso(), completed: false
       };
       u.privateData.penaltyHistory.unshift(esc);
       newlyEscalated.push(esc);
@@ -942,9 +846,8 @@ function renderQrCodeBoxesInDom() {
     const val = el.getAttribute("data-qr-value") || "";
     if (!val) return;
     el.innerHTML = "";
-    try {
-      new QRCode(el, { text: val, width: 128, height: 128, colorDark: "#111111", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
-    } catch (e) { el.textContent = val; }
+    try { new QRCode(el, { text: val, width: 128, height: 128, colorDark: "#111111", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M }); }
+    catch (e) { el.textContent = val; }
   });
 }
 
@@ -1265,7 +1168,7 @@ function renderLoginView() {
     <div class="card">
       <div class="card-title">Đăng nhập tài khoản cá nhân</div>
       <p class="muted" style="margin:0 0 12px;">
-        Mỗi người dùng một tài khoản riêng biệt. Nếu mới khôi phục lại lần đầu, tài khoản Chủ dùng email <strong>${PRIMARY_OWNER_EMAIL}</strong> (mật khẩu khởi tạo: <strong>MatKhauChuGoc@2026</strong>, hãy đổi mật khẩu riêng sau khi vào).
+        Mỗi người dùng một tài khoản riêng biệt. Tài khoản <strong>chủ</strong> mặc định dùng email <strong>${PRIMARY_OWNER_EMAIL}</strong> (mật khẩu khởi tạo: <strong>MatKhauChuGoc@2026</strong>, nên đổi mật khẩu riêng sau khi vào).
       </p>
       <div class="field-group">
         <label class="field-label">Email</label>
@@ -1339,7 +1242,7 @@ function renderFirstLoginCheckinSetup(u) {
       <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
         <button class="card" style="text-align:left;box-shadow:none;" onclick="chooseFirstCheckin('direct')">
           <div style="font-weight:700;">👆 Điểm danh bấm trực tiếp trong app</div>
-          <div class="muted">Chọn môn học (dùng chung của Chủ hoặc riêng của bạn) và bấm bắt đầu học ngay.</div>
+          <div class="muted">Chọn môn học (dùng chung của chủ hoặc riêng của bạn) và bấm bắt đầu học ngay.</div>
         </button>
         <button class="card" style="text-align:left;box-shadow:none;" onclick="chooseFirstCheckin('qr')">
           <div style="font-weight:700;">📷 Điểm danh bằng mã QR</div>
@@ -1385,7 +1288,7 @@ function renderHomeTab(u) {
       <label class="field-label">Nguồn danh sách mã môn học</label>
       <div class="pill-list">
         <button type="button" class="chip ${poolMode === "all" ? "selected" : ""}" onclick="setUserSubjectPoolMode('all')">Chung + Riêng</button>
-        <button type="button" class="chip ${poolMode === "shared" ? "selected" : ""}" onclick="setUserSubjectPoolMode('shared')">Dùng chung (Chủ)</button>
+        <button type="button" class="chip ${poolMode === "shared" ? "selected" : ""}" onclick="setUserSubjectPoolMode('shared')">Dùng chung (chủ)</button>
         <button type="button" class="chip ${poolMode === "personal" ? "selected" : ""}" onclick="setUserSubjectPoolMode('personal')">Riêng của tôi</button>
       </div>
     </div>
@@ -2152,6 +2055,24 @@ function renderSubjectCardHtml(s, canDelete, fnName) {
   return `<div class="qr-box" style="margin-bottom:10px;"><div class="between" style="margin-bottom:4px;"><span style="font-weight:800;font-size:15px;">${escapeHtml(s.name)}</span>${canDelete ? `<button type="button" class="danger small" onclick="${fnName}('${escapeJs(s.code)}')">Xóa</button>` : `<span class="badge">Dùng chung</span>`}</div><div style="font-size:12px;color:#52525b;margin:2px 0 6px;">Mã QR: <strong>${escapeHtml(s.code)}</strong></div><div class="qr-canvas-holder" data-qr-value="${escapeAttr(s.code)}"></div></div>`;
 }
 
+function setThemeMode(mode) {
+  const u = currentUser();
+  if (!u) return;
+  u.theme = mode === "dark" ? "dark" : "light";
+  saveDb();
+  render();
+}
+
+function selectPresetAccent(hex) {
+  const u = currentUser();
+  if (!u || !hex) return;
+  const clean = hex.trim().toLowerCase();
+  u.accent = clean.startsWith("#") ? clean : "#" + clean;
+  saveDb();
+  showToast(`Đã đổi màu chủ đạo: ${u.accent}`);
+  render();
+}
+
 function renderProfileTab(u) {
   const brand = db.brand || DEFAULT_BRAND;
   const sharedSubjects = db.sharedSubjects || [];
@@ -2164,7 +2085,7 @@ function renderProfileTab(u) {
 
   const ownerSection = u.role === "owner" ? `
     <div class="card" style="border-color:var(--accent);grid-column:1 / -1;">
-      <div class="card-title">👑 Bảng Điều Khiển Chủ Sở Hữu</div>
+      <div class="card-title">👑 Bảng Điều Khiển Chủ</div>
       <div class="field-group"><label class="field-label">Tên Web / Ứng dụng</label><input id="brand-name-input" value="${escapeAttr(brand.name)}" /></div>
       <div class="field-group"><label class="field-label">Khẩu hiệu phụ</label><input id="brand-sub-input" value="${escapeAttr(brand.subtitle)}" /></div>
       <div class="field-group">
@@ -2269,15 +2190,20 @@ function renderProfileTab(u) {
     <div class="card">
       <div class="card-title">Giao diện & Màu trầm chủ đạo</div>
       <div class="grid-2" style="margin-bottom:10px;">
-        <button class="${u.theme === "light" ? "primary" : ""}" onclick="u.theme='light';saveDb();render()">☀️ Chế độ Sáng</button>
-        <button class="${u.theme === "dark" ? "primary" : ""}" onclick="u.theme='dark';saveDb();render()">🌙 Chế độ Tối</button>
+        <button type="button" class="${u.theme === "light" ? "primary" : ""}" onclick="setThemeMode('light')">☀️ Chế độ Sáng</button>
+        <button type="button" class="${u.theme === "dark" ? "primary" : ""}" onclick="setThemeMode('dark')">🌙 Chế độ Tối</button>
       </div>
       <div class="pill-list" style="margin-bottom:10px;">
-        ${MUTED_ACCENTS.map((hex) => `<button type="button" class="chip ${currentAccent === hex ? "selected" : ""}" onclick="u.accent='${hex}';saveDb();render()"><span style="width:12px;height:12px;border-radius:50%;background:${hex};display:inline-block;"></span><span>${hex}</span></button>`).join("")}
+        ${MUTED_ACCENTS.map((hex) => `
+          <button type="button" class="chip ${currentAccent === hex ? "selected" : ""}" onclick="selectPresetAccent('${hex}')">
+            <span style="width:12px;height:12px;border-radius:50%;background:${hex};display:inline-block;border:1px solid var(--border);"></span>
+            <span>${hex}</span>
+          </button>
+        `).join("")}
       </div>
       <div class="row">
-        <input id="custom-accent-picker" type="color" value="${escapeAttr(currentAccent)}" style="width:54px;height:40px;padding:2px;" oninput="document.getElementById('custom-accent-hex').value=this.value" />
-        <input id="custom-accent-hex" type="text" value="${escapeAttr(currentAccent)}" maxlength="7" />
+        <input id="custom-accent-picker" type="color" value="${escapeAttr(currentAccent)}" style="width:54px;height:40px;padding:2px;" oninput="document.getElementById('custom-accent-hex').value=this.value.toLowerCase();selectPresetAccent(this.value)" />
+        <input id="custom-accent-hex" type="text" value="${escapeAttr(currentAccent)}" placeholder="#2f3542" maxlength="7" />
         <button type="button" class="primary small" onclick="applyCustomAccent()">Áp dụng</button>
       </div>
     </div>
@@ -2346,7 +2272,9 @@ function applyCustomAccent() {
   let hex = (document.getElementById("custom-accent-hex")?.value || "").trim();
   if (!u || !/^#?[0-9a-fA-F]{6}$/.test(hex)) { showToast("Mã màu HEX không hợp lệ."); return; }
   u.accent = (hex.startsWith("#") ? hex : "#" + hex).toLowerCase();
-  saveDb(); render();
+  saveDb();
+  showToast(`Đã áp dụng màu ${u.accent}!`);
+  render();
 }
 
 function buildSubjectCodeFromName(name) {
