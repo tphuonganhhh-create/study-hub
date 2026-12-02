@@ -411,6 +411,12 @@ function formatFileSize(bytes) {
   return `${(b / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+function isAnyOverlayOpen() {
+  const m = document.getElementById("modal-backdrop");
+  const l = document.getElementById("media-lightbox");
+  return Boolean((m && m.classList.contains("open")) || (l && l.classList.contains("open")));
+}
+
 let currentLightboxMedia = { src: "", type: "image", caption: "" };
 
 function downloadMediaDataUrl(src, filenameBase = "anh-minh-chung") {
@@ -795,7 +801,9 @@ function syncToFirebase() {
   if (isApplyingRemoteDb || typeof rtdb === "undefined" || !hasLoadedInitialRemote) return;
   try {
     const { sessionUserId, activeTab, ...sharedData } = db;
-    rtdb.ref(RTDB_PATH).set(sharedData).catch(() => {});
+    rtdb.ref(RTDB_PATH).set(sharedData).catch(() => {
+      showToast("Ảnh lớn nên lưu cục bộ trên máy; thu nhỏ khung nếu cần đồng bộ cloud.");
+    });
   } catch (e) {}
 }
 
@@ -833,7 +841,7 @@ function initFirebaseRealtimeSync() {
     isApplyingRemoteDb = true;
     db = merged;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
-    render();
+    if (!isAnyOverlayOpen()) render();
     isApplyingRemoteDb = false;
 
     if (!wasInitial && db.sessionUserId) {
@@ -854,8 +862,15 @@ function initFirebaseRealtimeSync() {
 }
 
 function saveDb(pushCloud = true) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) { showToast("Bộ nhớ trình duyệt đang đầy."); }
+  let savedLocal = false;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    savedLocal = true;
+  } catch (e) {
+    showToast("Ảnh lớn nên chưa lưu hết vào bộ nhớ trình duyệt; hãy cắt gọn ảnh hơn.");
+  }
   if (pushCloud) syncToFirebase();
+  return savedLocal;
 }
 
 function showToast(msg) {
@@ -1202,7 +1217,7 @@ setInterval(() => {
     const rulesChanged = enforceRulesForUser(activeUsr);
     if (sessionAutoCompleted || rulesChanged) {
       saveDb();
-      if (sessionAutoCompleted) {
+      if (sessionAutoCompleted && !isAnyOverlayOpen()) {
         render();
         openProofModal();
       }
@@ -1360,16 +1375,22 @@ function openPhotoEditor(fileOrDataUrl, aspectRatio, onDone) {
       };
       renderPhotoEditorModal();
     };
+    img.onerror = () => showToast("Không đọc được ảnh vừa chọn.");
     img.src = src;
   };
   if (typeof fileOrDataUrl === "string") loadImg(fileOrDataUrl);
-  else if (fileOrDataUrl) { const r = new FileReader(); r.onload = () => loadImg(r.result); r.readAsDataURL(fileOrDataUrl); }
+  else if (fileOrDataUrl) {
+    const r = new FileReader();
+    r.onload = () => loadImg(r.result);
+    r.onerror = () => showToast("Lỗi đọc tệp ảnh.");
+    r.readAsDataURL(fileOrDataUrl);
+  }
 }
 
 function renderPhotoEditorModal() {
   document.getElementById("modal-card").innerHTML = `
-    <div class="card-title"><span>✂️ Cắt xén & Chỉnh ảnh rõ nét</span><button class="ghost small" onclick="closeModal()">✕</button></div>
-    <p class="muted" style="margin:0 0 8px;">Kéo khung bên trong để di chuyển hoặc kéo góc dưới phải để cắt xén. Ảnh xuất ra giữ độ phân giải cao.</p>
+    <div class="card-title"><span>✂️ Cắt xén & Chỉnh ảnh rõ nét</span><button type="button" class="ghost small" onclick="closeModal()">✕</button></div>
+    <p class="muted" style="margin:0 0 8px;">Kéo khung bên trong để di chuyển hoặc kéo góc dưới phải để cắt xén.</p>
     <div class="crop-stage-wrap" style="margin-bottom:10px;"><canvas id="crop-canvas" width="440" height="320"></canvas></div>
     <div class="pill-list" style="margin-bottom:10px;">
       <button type="button" class="chip ${cropState.aspect === 0 ? "selected" : ""}" onclick="setCropAspect(0)">Tự do</button>
@@ -1390,8 +1411,8 @@ function renderPhotoEditorModal() {
       <input type="range" min="50" max="150" value="${cropState.contrast}" oninput="cropState.contrast=+this.value;document.getElementById('lbl-contrast').textContent=this.value+'%';drawCropCanvas()" />
     </div>
     <div class="row" style="margin-top:10px;">
-      <button style="flex:1;" onclick="closeModal()">Hủy</button>
-      <button class="primary" style="flex:1;" onclick="applyCroppedPhoto()">Áp dụng ảnh rõ nét</button>
+      <button type="button" style="flex:1;" onclick="closeModal()">Hủy</button>
+      <button type="button" class="primary" style="flex:1;" onclick="applyCroppedPhoto()">Áp dụng ảnh rõ nét</button>
     </div>
   `;
   document.getElementById("modal-backdrop").classList.add("open");
@@ -1482,36 +1503,43 @@ function setupCropCanvasEvents() {
 
 function applyCroppedPhoto() {
   if (!cropState.img) return;
-  const fullCanvas = document.createElement("canvas");
-  const swap = cropState.rotation === 90 || cropState.rotation === 270;
-  const rawW = swap ? cropState.img.height : cropState.img.width;
-  const rawH = swap ? cropState.img.width : cropState.img.height;
-  // Giữ độ phân giải cao tối đa 1920px để chữ & ảnh chụp rõ nét
-  const ratio = Math.min(1920 / Math.max(rawW, rawH), 1);
-  fullCanvas.width = Math.max(120, Math.round(rawW * ratio));
-  fullCanvas.height = Math.max(120, Math.round(rawH * ratio));
-  drawTransformedSourceToCanvas(fullCanvas, 1920, true);
-  const r = cropState.cropRect;
-  const outCanvas = document.createElement("canvas");
-  outCanvas.width = Math.max(40, Math.round(r.w * fullCanvas.width));
-  outCanvas.height = Math.max(40, Math.round(r.h * fullCanvas.height));
-  const outCtx = outCanvas.getContext("2d");
-  outCtx.imageSmoothingEnabled = true;
-  outCtx.imageSmoothingQuality = "high";
-  outCtx.drawImage(
-    fullCanvas,
-    Math.round(r.x * fullCanvas.width),
-    Math.round(r.y * fullCanvas.height),
-    outCanvas.width,
-    outCanvas.height,
-    0,
-    0,
-    outCanvas.width,
-    outCanvas.height
-  );
-  const cb = cropState.onDone;
-  closeModal();
-  if (typeof cb === "function") cb(outCanvas.toDataURL("image/jpeg", 0.94));
+  try {
+    const fullCanvas = document.createElement("canvas");
+    const swap = cropState.rotation === 90 || cropState.rotation === 270;
+    const rawW = swap ? cropState.img.height : cropState.img.width;
+    const rawH = swap ? cropState.img.width : cropState.img.height;
+    const maxExportSide = 1400;
+    const ratio = Math.min(maxExportSide / Math.max(rawW, rawH), 1);
+    fullCanvas.width = Math.max(120, Math.round(rawW * ratio));
+    fullCanvas.height = Math.max(120, Math.round(rawH * ratio));
+    drawTransformedSourceToCanvas(fullCanvas, maxExportSide, true);
+
+    const r = cropState.cropRect;
+    const outCanvas = document.createElement("canvas");
+    outCanvas.width = Math.max(40, Math.round(r.w * fullCanvas.width));
+    outCanvas.height = Math.max(40, Math.round(r.h * fullCanvas.height));
+    const outCtx = outCanvas.getContext("2d");
+    outCtx.imageSmoothingEnabled = true;
+    outCtx.imageSmoothingQuality = "high";
+    outCtx.drawImage(
+      fullCanvas,
+      Math.round(r.x * fullCanvas.width),
+      Math.round(r.y * fullCanvas.height),
+      outCanvas.width,
+      outCanvas.height,
+      0,
+      0,
+      outCanvas.width,
+      outCanvas.height
+    );
+
+    const dataUrl = outCanvas.toDataURL("image/jpeg", 0.85);
+    const cb = cropState.onDone;
+    closeModal();
+    if (typeof cb === "function") cb(dataUrl);
+  } catch (err) {
+    showToast("Không thể áp dụng ảnh này; hãy thử chọn ảnh khác.");
+  }
 }
 
 /* ==================== CẮT VIDEO 3–10 GIÂY ==================== */
@@ -2063,12 +2091,12 @@ function openProofModal() {
   const proofs = u.privateData.pendingProofs || [];
   const modalCard = document.getElementById("modal-card");
   if (!proofs.length) {
-    modalCard.innerHTML = `<div class="card-title"><span>Ảnh minh chứng</span><button class="ghost small" onclick="closeModal()">✕</button></div><p class="muted">Không có phiên học nào chờ ảnh minh chứng.</p><button class="primary" style="width:100%;" onclick="closeModal()">Đóng</button>`;
+    modalCard.innerHTML = `<div class="card-title"><span>Ảnh minh chứng</span><button type="button" class="ghost small" onclick="closeModal()">✕</button></div><p class="muted">Không có phiên học nào chờ ảnh minh chứng.</p><button type="button" class="primary" style="width:100%;" onclick="closeModal()">Đóng</button>`;
     document.getElementById("modal-backdrop").classList.add("open");
     return;
   }
   modalCard.innerHTML = `
-    <div class="card-title"><span>Nộp ảnh minh chứng (Hạn 24h)</span><button class="ghost small" onclick="closeModal()">✕</button></div>
+    <div class="card-title"><span>Nộp ảnh minh chứng (Hạn 24h)</span><button type="button" class="ghost small" onclick="closeModal()">✕</button></div>
     <p class="muted" style="margin:0 0 12px;">Tự nhận xét (tùy chọn), sau đó chọn ảnh từ bộ sưu tập hoặc chụp ảnh mới.</p>
     ${proofs.map((p) => `
       <div class="card" style="margin-bottom:10px;box-shadow:none;">
@@ -2102,14 +2130,13 @@ function submitProofPhoto(proofId, ev) {
       saveDb();
       showToast("Đã lưu ảnh minh chứng rõ nét vào nhật ký!");
       render();
-      openProofModal();
     }
   });
 }
 
 function requestChallengeProof(challengeText) {
   document.getElementById("modal-card").innerHTML = `
-    <div class="card-title"><span>Minh chứng thử thách</span><button class="ghost small" onclick="closeModal()">✕</button></div>
+    <div class="card-title"><span>Minh chứng thử thách</span><button type="button" class="ghost small" onclick="closeModal()">✕</button></div>
     <div class="card" style="margin-bottom:12px;box-shadow:none;"><div style="font-weight:700;font-size:14px;">${escapeHtml(challengeText)}</div></div>
     <div class="field-group"><label class="field-label">✍️ Tự nhận xét (tùy chọn)</label><textarea id="challenge-review-input" placeholder="Cảm nhận sau thử thách..."></textarea></div>
     ${renderDualPhotoInputs(`onChallengeProofFileSelected('${escapeJs(challengeText)}', event)`)}
@@ -2145,8 +2172,8 @@ function openPenaltyModal() {
   const list = u.privateData.penaltyHistory || [];
   window._mediaViewStore = window._mediaViewStore || {};
   document.getElementById("modal-card").innerHTML = `
-    <div class="card-title"><span>Hình phạt & Vòng quay học tập</span><button class="ghost small" onclick="closeModal()">✕</button></div>
-    <button class="primary small" style="margin-bottom:12px;" onclick="spinManualPenalty()">🎲 Quay thử hình phạt học tập</button>
+    <div class="card-title"><span>Hình phạt & Vòng quay học tập</span><button type="button" class="ghost small" onclick="closeModal()">✕</button></div>
+    <button type="button" class="primary small" style="margin-bottom:12px;" onclick="spinManualPenalty()">🎲 Quay thử hình phạt học tập</button>
     ${list.length ? list.map((item) => {
       const mKey = `pen_img_${item.id}`;
       if (item.proofPhoto) window._mediaViewStore[mKey] = item.proofPhoto;
@@ -2159,8 +2186,8 @@ function openPenaltyModal() {
             <div class="muted">${formatDateTimeVi(item.createdAt)} · ${item.completed ? "✅ Đã xong" : "⏳ Chưa xong"}</div>
           </div>
           <div class="row" style="gap:6px;flex-shrink:0;">
-            ${!item.completed ? `<button class="small primary" onclick="requestPenaltyProof('${item.id}')">📸 Nộp ảnh</button>` : ""}
-            ${u.role === "owner" ? `<button class="small danger" onclick="deletePenaltyForUser('${u.id}', '${item.id}')">Xóa</button>` : ""}
+            ${!item.completed ? `<button type="button" class="small primary" onclick="requestPenaltyProof('${item.id}')">📸 Nộp ảnh</button>` : ""}
+            ${u.role === "owner" ? `<button type="button" class="small danger" onclick="deletePenaltyForUser('${u.id}', '${item.id}')">Xóa</button>` : ""}
           </div>
         </div>
         ${item.proofPhoto ? `
@@ -2181,7 +2208,7 @@ function requestPenaltyProof(penaltyId) {
   const item = u && (u.privateData.penaltyHistory || []).find((x) => x.id === penaltyId);
   if (!item) return;
   document.getElementById("modal-card").innerHTML = `
-    <div class="card-title"><span>Minh chứng hoàn thành phạt</span><button class="ghost small" onclick="closeModal()">✕</button></div>
+    <div class="card-title"><span>Minh chứng hoàn thành phạt</span><button type="button" class="ghost small" onclick="closeModal()">✕</button></div>
     <div class="card" style="margin-bottom:12px;box-shadow:none;"><div style="font-weight:700;font-size:13px;">${escapeHtml(item.penalty)}</div></div>
     <div class="field-group"><label class="field-label">✍️ Tự nhận xét (tùy chọn)</label><textarea id="penalty-review-input" placeholder="Bài học rút ra..."></textarea></div>
     ${renderDualPhotoInputs(`onPenaltyProofFileSelected('${penaltyId}', event)`)}
@@ -2215,7 +2242,6 @@ function onPenaltyProofFileSelected(penaltyId, ev) {
     saveDb();
     showToast("Hình phạt đã hoàn tất & +20 phút học!");
     render();
-    openPenaltyModal();
   });
 }
 
@@ -2742,7 +2768,7 @@ function onEditPostPhotoSelected(ev) {
   openPhotoEditor(file, 0, (croppedUrl) => {
     window._editPostDraftPhoto = croppedUrl;
     refreshEditPostPhotoPreview();
-    showToast("Đã cập nhật ảnh rõ nét cho bài đăng!");
+    showToast("Đã cập nhật ảnh mới — bấm Lưu thay đổi để lưu!");
   });
 }
 
@@ -3045,6 +3071,7 @@ function onPostPhotoSelected(ev) {
     window._pendingPostPhoto = croppedUrl;
     const box = document.getElementById("post-cropped-preview");
     if (box) box.innerHTML = `<img src="${croppedUrl}" alt="Preview" style="width:92px;height:68px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" />`;
+    showToast("Đã áp dụng ảnh mới cho bài đăng!");
   });
 }
 
@@ -3177,7 +3204,7 @@ function onEditJournalPhotoSelected(ev) {
   openPhotoEditor(file, 0, (croppedUrl) => {
     window._editJournalDraftPhoto = croppedUrl;
     refreshEditJournalPhotoPreview();
-    showToast("Đã cập nhật ảnh rõ nét cho nhật ký!");
+    showToast("Đã cập nhật ảnh mới — bấm Lưu nhật ký để lưu!");
   });
 }
 
@@ -3599,7 +3626,7 @@ function sendBroadcast() {
 function addPenaltyRule() { const txt = (document.getElementById("new-penalty-text").value || "").trim(); if (txt) { db.penalties.unshift(txt); saveDb(); render(); } }
 function addChallengeRule() { const txt = (document.getElementById("new-challenge-text").value || "").trim(); if (txt) { db.challenges.unshift(txt); saveDb(); render(); } }
 function switchTab(tab) { db.activeTab = tab; saveDb(false); render(); }
-function closeModal() { stopQrCameraScanner(); const v = document.getElementById("trim-preview-video"); if (v && !v.paused) v.pause(); document.getElementById("modal-backdrop").classList.remove("open"); }
+function closeModal() { stopQrCameraScanner(); const v = document.getElementById("trim-preview-video"); if (v && !v.paused) v.pause(); document.getElementById("modal-backdrop").classList.remove("open"); render(); }
 function renderAvatarInner(u) { return u && u.avatar ? `<img src="${u.avatar}" alt="Avatar" />` : escapeHtml(((u && u.nickname) || "?").trim().charAt(0).toUpperCase() || "?"); }
 function escapeHtml(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function escapeAttr(s) { return escapeHtml(s).replace(/'/g, "&#39;"); }
@@ -3612,8 +3639,10 @@ document.addEventListener("visibilitychange", () => {
       const settled = checkAndSettleFocusSessionForUser(u, true);
       if (settled) {
         saveDb();
-        render();
-        openProofModal();
+        if (!isAnyOverlayOpen()) {
+          render();
+          openProofModal();
+        }
       } else {
         syncFocusLockUi(u);
       }
@@ -3627,8 +3656,10 @@ window.addEventListener("pageshow", () => {
     const settled = checkAndSettleFocusSessionForUser(u, true);
     if (settled) {
       saveDb();
-      render();
-      openProofModal();
+      if (!isAnyOverlayOpen()) {
+        render();
+        openProofModal();
+      }
     } else {
       syncFocusLockUi(u);
     }
