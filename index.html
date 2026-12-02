@@ -401,7 +401,7 @@ function createDefaultDb() {
         friendRequests: [],
         sentFriendRequests: [],
         privateData: {
-          streak: 0, streakRestores: 0, restoredDays: [], awardedWeekMilestones: [],
+          streak: 0, streakRestores: 0, restoredDays: [], awardedWeekMilestones: [], clearedPenaltyDays: [],
           studyLogs: [], pendingProofs: [], penaltyHistory: [], completedChallenges: [],
           journals: [], posts: [], exams: [], directMessages: []
         }
@@ -465,6 +465,7 @@ function mergeParsedDb(parsed) {
         streakRestores: typeof pd.streakRestores === "number" ? pd.streakRestores : 0,
         restoredDays: Array.isArray(pd.restoredDays) ? pd.restoredDays : [],
         awardedWeekMilestones: Array.isArray(pd.awardedWeekMilestones) ? pd.awardedWeekMilestones : [],
+        clearedPenaltyDays: Array.isArray(pd.clearedPenaltyDays) ? pd.clearedPenaltyDays : [],
         studyLogs: Array.isArray(pd.studyLogs) ? pd.studyLogs : [],
         pendingProofs: Array.isArray(pd.pendingProofs) ? pd.pendingProofs : [],
         penaltyHistory: Array.isArray(pd.penaltyHistory) ? pd.penaltyHistory : [],
@@ -480,7 +481,13 @@ function mergeParsedDb(parsed) {
             replies: Array.isArray(c && c.replies) ? c.replies : []
           }))
         })),
-        exams: Array.isArray(pd.exams) ? pd.exams : [],
+        exams: (Array.isArray(pd.exams) ? pd.exams : []).map((ex) => ({
+          ...ex,
+          subjects: (Array.isArray(ex && ex.subjects) ? ex.subjects : []).map((s) => ({
+            ...s,
+            score: typeof s.score === "number" ? s.score : parseFloat(String(s.score || "").replace(",", "."))
+          }))
+        })),
         directMessages: Array.isArray(pd.directMessages) ? pd.directMessages : []
       }
     };
@@ -528,7 +535,7 @@ let lastQrImageDataUrl = "";
 let activeReplyTargetKey = "";
 let pendingOnboardingLearnerType = "Học sinh";
 
-let chatMode = "dm"; // "dm" | "group"
+let chatMode = "dm";
 let selectedFriendChatId = "";
 let selectedGroupChatId = "";
 let showCreateGroupForm = false;
@@ -756,7 +763,6 @@ function renderDualPhotoInputs(changeHandlerExpr) {
   `;
 }
 
-/* ==================== THÔNG BÁO HIỂN THỊ MỌI THIẾT BỊ & ĐIỆN THOẠI ==================== */
 function getCurrentBrandIconUrl() {
   const b = db.brand || DEFAULT_BRAND;
   const u = currentUser();
@@ -955,6 +961,9 @@ function enforceRulesForUser(u) {
   const expiredProofs = [];
   const newlyEscalated = [];
 
+  u.privateData.clearedPenaltyDays = Array.isArray(u.privateData.clearedPenaltyDays) ? u.privateData.clearedPenaltyDays : [];
+  const clearedDays = new Set(u.privateData.clearedPenaltyDays);
+
   const stillPending = [];
   for (const p of u.privateData.pendingProofs || []) {
     if (now - new Date(p.deadlineOrCreatedAt).getTime() >= 86400000) {
@@ -978,10 +987,20 @@ function enforceRulesForUser(u) {
   const restoredSet = new Set(u.privateData.restoredDays || []);
   const alreadyCheckedYest = (u.privateData.penaltyHistory || []).some((x) => x.autoDayKey === yesterday);
   const studiedYest = (u.privateData.studyLogs || []).some((l) => l.dayKey === yesterday);
-  if ((u.privateData.studyLogs || []).length > 0 && !studiedYest && !restoredSet.has(yesterday) && !alreadyCheckedYest) {
+  if (
+    (u.privateData.studyLogs || []).length > 0 &&
+    !studiedYest &&
+    !restoredSet.has(yesterday) &&
+    !clearedDays.has(yesterday) &&
+    !alreadyCheckedYest
+  ) {
     u.privateData.penaltyHistory.unshift({
-      id: "pen-day-" + yesterday, autoDayKey: yesterday, reason: `Ngày ${yesterday} không học môn nào`,
-      penalty: pickRandomPenalty(), createdAt: nowIso(), completed: false
+      id: "pen-day-" + yesterday,
+      autoDayKey: yesterday,
+      reason: `Ngày ${yesterday} không học môn nào`,
+      penalty: pickRandomPenalty(),
+      createdAt: nowIso(),
+      completed: false
     });
     changed = true;
   }
@@ -989,12 +1008,17 @@ function enforceRulesForUser(u) {
   const hist = u.privateData.penaltyHistory || [];
   for (const rootPen of hist.filter((x) => !x.completed && !x.overdueForPenaltyId)) {
     const rootDay = rootPen.autoDayKey || isoToDayKey(rootPen.createdAt);
+    if (clearedDays.has(rootDay)) continue;
     const daysOvd = diffDaysBetweenKeys(today, rootDay);
     if (daysOvd >= 1 && !hist.some((x) => x.overdueForPenaltyId === rootPen.id && x.overdueDayKey === today)) {
       const esc = {
-        id: "pen-ovd-" + rootPen.id + "-" + today, overdueForPenaltyId: rootPen.id, overdueDayKey: today,
-        reason: `Chưa hoàn thành phạt từ ngày ${rootDay} (trễ ${daysOvd} ngày)`, penalty: pickRandomPenalty(),
-        createdAt: nowIso(), completed: false
+        id: "pen-ovd-" + rootPen.id + "-" + today,
+        overdueForPenaltyId: rootPen.id,
+        overdueDayKey: today,
+        reason: `Chưa hoàn thành phạt từ ngày ${rootDay} (trễ ${daysOvd} ngày)`,
+        penalty: pickRandomPenalty(),
+        createdAt: nowIso(),
+        completed: false
       };
       u.privateData.penaltyHistory.unshift(esc);
       newlyEscalated.push(esc);
@@ -1889,9 +1913,25 @@ function deletePenaltyForUser(targetUserId, penaltyId) {
   const actor = currentUser();
   if (!actor || (actor.role !== "owner" && actor.id !== targetUserId)) return;
   const target = db.users.find((x) => x.id === targetUserId);
-  if (!target) return;
-  target.privateData.penaltyHistory = (target.privateData.penaltyHistory || []).filter((p) => p.id !== penaltyId);
-  saveDb();
+  if (!target || !target.privateData) return;
+
+  const hist = target.privateData.penaltyHistory || [];
+  const removedItem = hist.find((p) => p.id === penaltyId);
+  const rootId = removedItem ? (removedItem.overdueForPenaltyId || removedItem.id) : penaltyId;
+
+  target.privateData.penaltyHistory = hist.filter(
+    (p) => p.id !== penaltyId && p.overdueForPenaltyId !== rootId
+  );
+
+  const clearedDay = removedItem ? (removedItem.autoDayKey || removedItem.overdueDayKey || isoToDayKey(removedItem.createdAt)) : "";
+  if (clearedDay) {
+    target.privateData.clearedPenaltyDays = target.privateData.clearedPenaltyDays || [];
+    if (!target.privateData.clearedPenaltyDays.includes(clearedDay)) {
+      target.privateData.clearedPenaltyDays.push(clearedDay);
+    }
+  }
+
+  saveDb(true);
   showToast(`Đã xóa hình phạt của ${target.nickname}`);
   render();
   if (document.getElementById("modal-backdrop").classList.contains("open")) openPenaltyModal();
@@ -1957,14 +1997,14 @@ function renderExamsTab(u) {
         <div class="card" style="margin-bottom:12px;box-shadow:none;">
           <div class="between" style="margin-bottom:6px;">
             <div><div style="font-weight:800;font-size:15px;">${escapeHtml(ex.name)}</div><div class="muted">${escapeHtml(ex.examDate || "")} ${ex.note ? `· ${escapeHtml(ex.note)}` : ""}</div></div>
-            <button class="danger small" onclick="deleteExamSession('${ex.id}')">Xóa</button>
+            <button class="danger small" onclick="deleteExamSession('${escapeJs(ex.id)}')">Xóa</button>
           </div>
           <div class="grid-2" style="margin-bottom:8px;">
-            <input id="sub-name-${ex.id}" placeholder="Tên môn thi..." />
-            <input id="sub-score-${ex.id}" type="number" step="0.1" min="0" max="100" placeholder="Điểm (VD: 8.5)" />
+            <input id="sub-name-${escapeAttr(ex.id)}" placeholder="Tên môn thi..." />
+            <input id="sub-score-${escapeAttr(ex.id)}" type="text" inputmode="decimal" placeholder="Điểm (VD: 8.5 hoặc 8,5)" />
           </div>
-          <button class="primary small" style="width:100%;margin-bottom:8px;" onclick="addExamSubjectScore('${ex.id}')">+ Thêm môn & Lưu điểm</button>
-          ${(ex.subjects || []).map((s) => `<div class="list-item between"><strong>${escapeHtml(s.subjectName)}</strong><div class="row" style="gap:6px;"><span class="badge">Điểm: ${s.score}</span><button class="ghost small" onclick="deleteExamSubjectScore('${ex.id}', '${s.id}')">✕</button></div></div>`).join("")}
+          <button type="button" class="primary small" style="width:100%;margin-bottom:8px;" onclick="addExamSubjectScore('${escapeJs(ex.id)}')">+ Thêm môn & Lưu điểm</button>
+          ${(ex.subjects || []).map((s) => `<div class="list-item between"><strong>${escapeHtml(s.subjectName)}</strong><div class="row" style="gap:6px;"><span class="badge">Điểm: ${s.score}</span><button type="button" class="ghost small" onclick="deleteExamSubjectScore('${escapeJs(ex.id)}', '${escapeJs(s.id)}')">✕</button></div></div>`).join("")}
         </div>
       `).join("") : `<div class="muted">Chưa có kỳ thi nào.</div>`}
     </div>
@@ -1975,29 +2015,46 @@ function createExamSession() {
   const u = currentUser();
   const name = (document.getElementById("exam-name-input").value || "").trim();
   if (!u || !name) { showToast("Vui lòng nhập tên kỳ thi."); return; }
+  u.privateData.exams = Array.isArray(u.privateData.exams) ? u.privateData.exams : [];
   u.privateData.exams.unshift({ id: "exam-" + Date.now(), name, examDate: document.getElementById("exam-date-input").value || todayKey(0), note: (document.getElementById("exam-note-input").value || "").trim(), subjects: [], createdAt: nowIso() });
-  saveDb(); render();
+  saveDb(true); render();
 }
 
-function deleteExamSession(examId) { const u = currentUser(); if (!u) return; u.privateData.exams = u.privateData.exams.filter((x) => x.id !== examId); saveDb(); render(); }
+function deleteExamSession(examId) { const u = currentUser(); if (!u) return; u.privateData.exams = (u.privateData.exams || []).filter((x) => x.id !== examId); saveDb(true); render(); }
 
 function addExamSubjectScore(examId) {
   const u = currentUser();
-  const subName = (document.getElementById(`sub-name-${examId}`).value || "").trim();
-  const scoreRaw = parseFloat(document.getElementById(`sub-score-${examId}`).value);
-  if (!u || !subName || Number.isNaN(scoreRaw)) { showToast("Nhập đủ tên môn và điểm hợp lệ."); return; }
+  const subNameEl = document.getElementById(`sub-name-${examId}`);
+  const subScoreEl = document.getElementById(`sub-score-${examId}`);
+  const subName = (subNameEl ? subNameEl.value : "").trim();
+  const rawScore = (subScoreEl ? subScoreEl.value : "").trim().replace(",", ".");
+  const scoreRaw = rawScore === "" ? NaN : Number(rawScore);
+
+  if (!u || !subName || Number.isNaN(scoreRaw) || scoreRaw < 0 || scoreRaw > 100) {
+    showToast("Nhập đủ tên môn và điểm hợp lệ (0 - 100).");
+    return;
+  }
+
+  u.privateData.exams = Array.isArray(u.privateData.exams) ? u.privateData.exams : [];
   const ex = u.privateData.exams.find((x) => x.id === examId);
-  if (!ex) return;
-  ex.subjects.push({ id: "esub-" + Date.now(), subjectName: subName, score: scoreRaw });
-  saveDb(); render();
+  if (!ex) {
+    showToast("Không tìm thấy kỳ thi.");
+    return;
+  }
+
+  ex.subjects = Array.isArray(ex.subjects) ? ex.subjects : [];
+  ex.subjects.push({ id: "esub-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), subjectName: subName, score: scoreRaw });
+  saveDb(true);
+  showToast(`Đã lưu môn ${subName} (${scoreRaw} điểm)!`);
+  render();
 }
 
 function deleteExamSubjectScore(examId, subId) {
   const u = currentUser();
-  const ex = u && u.privateData.exams.find((x) => x.id === examId);
+  const ex = u && (u.privateData.exams || []).find((x) => x.id === examId);
   if (!ex) return;
-  ex.subjects = ex.subjects.filter((s) => s.id !== subId);
-  saveDb(); render();
+  ex.subjects = (ex.subjects || []).filter((s) => s.id !== subId);
+  saveDb(true); render();
 }
 
 /* ==================== TAB BẢNG TIN, NHẮN TIN NHÓM & TAG TÊN ==================== */
@@ -2942,7 +2999,7 @@ function createMemberAccount() {
     id: newId, email, passwordHash: btoa(pass), role: "member", learnerType, active: true, nickname: nick,
     gender: "Khác", birthDate: "", avatar: "", theme: "light", accent: DEFAULT_ACCENT, checkinMethod: null,
     subjectPoolMode: "all", focusMinutes: 25, customSubjects: [], friends: [u.id], friendRequests: [], sentFriendRequests: [],
-    privateData: { streak: 0, streakRestores: 0, restoredDays: [], awardedWeekMilestones: [], studyLogs: [], pendingProofs: [], penaltyHistory: [], completedChallenges: [], journals: [], posts: [], exams: [], directMessages: [] }
+    privateData: { streak: 0, streakRestores: 0, restoredDays: [], awardedWeekMilestones: [], clearedPenaltyDays: [], studyLogs: [], pendingProofs: [], penaltyHistory: [], completedChallenges: [], journals: [], posts: [], exams: [], directMessages: [] }
   });
   saveDb(); showToast(`Đã tạo tài khoản ${nick} (${newId})`); render();
 }
