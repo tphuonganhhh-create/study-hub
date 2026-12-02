@@ -1086,10 +1086,21 @@ function initFirebaseRealtimeSync() {
   if (typeof rtdb === "undefined") return;
   rtdb.ref(RTDB_PATH).on("value", (snapshot) => {
     const remoteVal = snapshot.val();
+    const localUsersLen = Array.isArray(db.users) ? db.users.length : 0;
+
     if (!remoteVal) {
+      if (localUsersLen > 1) {
+        syncToFirebase();
+      }
+      return;
+    }
+
+    const remoteUsersLen = Array.isArray(remoteVal.users) ? remoteVal.users.length : 0;
+    if (localUsersLen > 1 && remoteUsersLen <= 1) {
       syncToFirebase();
       return;
     }
+
     const localSessionId = db.sessionUserId;
     const localTab = db.activeTab;
     const merged = mergeParsedDb({
