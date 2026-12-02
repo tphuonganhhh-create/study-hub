@@ -1189,6 +1189,127 @@ function sendExternalNotification(title, body, tag = "psh-study-alert") {
   }
 }
 
+/* ==================== THÔNG BÁO GIỮ CHUỖI · NHẮC PHẠT · TỰ GỬI KHI QUÁ HẠN ==================== */
+const ALERT_COOLDOWN_MS = 60 * 60 * 1000;
+
+function getAlertDedupeMap() {
+  if (!window._pshAlertSentMap || typeof window._pshAlertSentMap !== "object") {
+    window._pshAlertSentMap = {};
+  }
+  return window._pshAlertSentMap;
+}
+
+function triggerSmartAlert(dedupeKey, title, message, toastMsg, cooldownMs = ALERT_COOLDOWN_MS) {
+  const map = getAlertDedupeMap();
+  const now = Date.now();
+  const lastSent = map[dedupeKey] || 0;
+
+  if (toastMsg && now - lastSent >= 15000) {
+    showToast(toastMsg);
+  }
+
+  if (now - lastSent >= cooldownMs) {
+    map[dedupeKey] = now;
+    sendExternalNotification(title, message, dedupeKey);
+    return true;
+  }
+  return false;
+}
+
+function checkStreakProtectionAlerts(u) {
+  if (!u || !u.privateData) return;
+  const pd = u.privateData;
+  const today = todayKey(0);
+  const studiedToday = (pd.studyLogs || []).some((l) => l.dayKey === today);
+  const currentStreak = pd.streak || 0;
+  const restoresLeft = pd.streakRestores || 0;
+  const brandTitle = (db.brand && db.brand.name) || "Personal Study Hub";
+
+  if (!studiedToday && currentStreak > 0) {
+    const msg = restoresLeft > 0
+      ? `Hôm nay bạn chưa học! Chuỗi ${currentStreak} ngày đang chờ bạn giữ (còn ${restoresLeft} lượt khôi phục chuỗi).`
+      : `Hôm nay bạn chưa học và không còn lượt khôi phục chuỗi! Vào học ngay để giữ chuỗi ${currentStreak} ngày.`;
+    triggerSmartAlert(
+      `psh-keep-streak-${u.id}-${today}`,
+      `🔥 Giữ chuỗi học tập (${brandTitle})`,
+      msg,
+      `🔥 ${msg}`,
+      2 * 60 * 60 * 1000
+    );
+  }
+}
+
+function checkUnfinishedPenaltyAlerts(u) {
+  if (!u || !u.privateData) return;
+  const unfinished = (u.privateData.penaltyHistory || []).filter((p) => !p.completed);
+  if (!unfinished.length) return;
+
+  const brandTitle = (db.brand && db.brand.name) || "Personal Study Hub";
+  const firstPen = unfinished[0];
+  const msg = unfinished.length === 1
+    ? `Bạn có hình phạt chưa hoàn tất: "${firstPen.penalty}". Hãy làm và nộp ảnh minh chứng nhé!`
+    : `Bạn còn ${unfinished.length} hình phạt chưa hoàn tất (mới nhất: "${firstPen.penalty}"). Hoàn tất sớm để tránh bị cộng thêm phạt!`;
+
+  triggerSmartAlert(
+    `psh-unfinished-penalty-${u.id}`,
+    `⚖️ Nhắc làm hình phạt (${brandTitle})`,
+    msg,
+    `⚖️ ${msg}`,
+    60 * 60 * 1000
+  );
+}
+
+function checkOverdueAlerts(u, expiredProofs = [], newlyEscalatedPenalties = []) {
+  if (!u || !u.privateData) return;
+  const brandTitle = (db.brand && db.brand.name) || "Personal Study Hub";
+  const now = Date.now();
+  const twentyFourHoursMs = 24 * 60 * 60 * 1000;
+
+  for (const exp of expiredProofs) {
+    const msg = `Phiên học "${exp.subject}" (${exp.minutes} phút) đã quá 24h chưa nộp ảnh minh chứng và đã bị ghi nhận phạt ngẫu nhiên.`;
+    triggerSmartAlert(
+      `psh-overdue-proof-${u.id}-${exp.id}`,
+      `⏰ Quá hạn 24h minh chứng (${brandTitle})`,
+      msg,
+      `⏰ ${msg}`,
+      24 * 60 * 60 * 1000
+    );
+  }
+
+  for (const pen of newlyEscalatedPenalties) {
+    const msg = `Hình phạt quá hạn chưa hoàn tất: "${pen.penalty}". Đã tự động thêm phạt mới cho hôm nay!`;
+    triggerSmartAlert(
+      `psh-overdue-penalty-${u.id}-${pen.id}`,
+      `🚨 Hình phạt quá hạn (${brandTitle})`,
+      msg,
+      `🚨 ${msg}`,
+      24 * 60 * 60 * 1000
+    );
+  }
+
+  for (const p of u.privateData.pendingProofs || []) {
+    const startMs = new Date(p.deadlineOrCreatedAt).getTime();
+    if (!Number.isNaN(startMs) && now - startMs >= twentyFourHoursMs * 0.75) {
+      const remHours = Math.max(0, ((twentyFourHoursMs - (now - startMs)) / (60 * 60 * 1000))).toFixed(1);
+      const msg = `Ảnh minh chứng cho môn "${p.subject}" sắp quá 24h (còn khoảng ${remHours} giờ). Nộp sớm để không bị phạt!`;
+      triggerSmartAlert(
+        `psh-near-overdue-proof-${u.id}-${p.id}`,
+        `⏳ Sắp quá hạn 24h minh chứng (${brandTitle})`,
+        msg,
+        null,
+        2 * 60 * 60 * 1000
+      );
+    }
+  }
+}
+
+function runAllSmartNotificationsForUser(u, expiredProofs = [], newlyEscalatedPenalties = []) {
+  if (!u) return;
+  checkOverdueAlerts(u, expiredProofs, newlyEscalatedPenalties);
+  checkUnfinishedPenaltyAlerts(u);
+  checkStreakProtectionAlerts(u);
+}
+
 function currentUser() {
   if (!db.sessionUserId) return null;
   return db.users.find((u) => u.id === db.sessionUserId) || null;
@@ -1331,6 +1452,8 @@ function enforceRulesForUser(u) {
   const now = Date.now();
   const twentyFourHoursMs = 24 * 60 * 60 * 1000;
   const today = todayKey(0);
+  const expiredProofs = [];
+  const newlyEscalatedPenalties = [];
 
   const stillPending = [];
   for (const p of u.privateData.pendingProofs || []) {
@@ -1344,6 +1467,7 @@ function enforceRulesForUser(u) {
         createdAt: nowIso(),
         completed: false
       });
+      expiredProofs.push(p);
       changed = true;
     } else {
       stillPending.push(p);
@@ -1388,7 +1512,7 @@ function enforceRulesForUser(u) {
       );
       if (!alreadyEscalatedToday) {
         const extraPenaltyText = pickRandomPenalty();
-        u.privateData.penaltyHistory.unshift({
+        const newEscalated = {
           id: "pen-ovd-" + rootPen.id + "-" + today,
           overdueForPenaltyId: rootPen.id,
           overdueDayKey: today,
@@ -1396,11 +1520,15 @@ function enforceRulesForUser(u) {
           penalty: extraPenaltyText,
           createdAt: nowIso(),
           completed: false
-        });
+        };
+        u.privateData.penaltyHistory.unshift(newEscalated);
+        newlyEscalatedPenalties.push(newEscalated);
         changed = true;
       }
     }
   }
+
+  runAllSmartNotificationsForUser(u, expiredProofs, newlyEscalatedPenalties);
 
   return changed;
 }
@@ -1434,6 +1562,15 @@ function checkRepeatNotificationCycle() {
 
 setInterval(() => {
   checkRepeatNotificationCycle();
+  const activeUsr = currentUser();
+  if (activeUsr) {
+    const changedByRules = enforceRulesForUser(activeUsr);
+    if (changedByRules) {
+      saveDb();
+    } else {
+      runAllSmartNotificationsForUser(activeUsr);
+    }
+  }
 }, 30000);
 
 function pickRandomPenalty() {
@@ -2326,11 +2463,28 @@ function renderHomeTab(u) {
   const repMin = (db.brand && db.brand.repeatIntervalMin) || 0;
   const repLabel = repMin >= 60 ? `Mỗi ${repMin / 60} giờ` : repMin > 0 ? `Mỗi ${repMin} phút` : "Tắt";
   const restoresLeft = u.privateData.streakRestores || 0;
+  const studiedToday = (u.privateData.studyLogs || []).some((l) => l.dayKey === todayKey(0));
 
   const bdayBanner = isBirthdayToday(u.birthDate)
     ? `<div class="card">
          <div style="font-weight:800;">🎂 Chúc mừng sinh nhật ${escapeHtml(u.nickname)}!</div>
          <div class="muted">Chúc bạn thêm tuổi mới học tập bứt phá và chạm mốc mục tiêu!</div>
+       </div>`
+    : "";
+
+  const streakReminderBox = (!studiedToday && (u.privateData.streak || 0) > 0)
+    ? `<div class="alert-box ok">
+         <div class="between">
+           <div>
+             <strong>🔥 Nhắc giữ chuỗi ${u.privateData.streak || 0} ngày liên tiếp</strong>
+             <div style="font-size:12px;margin-top:2px;">
+               ${restoresLeft > 0
+                 ? `Hôm nay chưa ghi nhận phiên học — bạn đang có ${restoresLeft} lượt khôi phục chuỗi dự phòng.`
+                 : "Hôm nay chưa ghi nhận phiên học — hãy học hôm nay để không bị ngắt chuỗi!"}
+             </div>
+           </div>
+           <span class="badge">🛡️ ${restoresLeft}</span>
+         </div>
        </div>`
     : "";
 
@@ -2340,7 +2494,7 @@ function renderHomeTab(u) {
          <div class="between">
            <div>
              <strong>📸 Có ${proofs.length} phiên học cần ảnh minh chứng (trong 24h)</strong>
-             <div style="font-size:12px;margin-top:2px;">Quá 24h không có ảnh minh chứng sẽ bị phạt học tập ngẫu nhiên.</div>
+             <div style="font-size:12px;margin-top:2px;">Quá 24h không có ảnh minh chứng sẽ bị phạt học tập ngẫu nhiên và tự gửi thông báo quá hạn.</div>
            </div>
            <button class="danger small" onclick="openProofModal()">Chụp / Tải</button>
          </div>
@@ -2352,7 +2506,7 @@ function renderHomeTab(u) {
     ? `<div class="alert-box danger">
          <div class="between">
            <div>
-             <strong>⚖️ Có ${unfinishedPenalties.length} hình phạt học tập chưa hoàn tất</strong>
+             <strong>⚖️ Nhắc làm hình phạt chưa hoàn tất (${unfinishedPenalties.length})</strong>
              <div style="font-size:12px;margin-top:2px;">${escapeHtml(unfinishedPenalties[0].penalty)}</div>
            </div>
            <button class="danger small" onclick="openPenaltyModal()">Xem & Làm</button>
@@ -2453,6 +2607,7 @@ function renderHomeTab(u) {
       </div>
     </div>
 
+    ${streakReminderBox}
     ${proofAlert}
     ${penaltyAlert}
 
@@ -2754,7 +2909,7 @@ function openPenaltyModal() {
   const modalCard = document.getElementById("modal-card");
   modalCard.innerHTML = `
     <div class="card-title"><span>Hình phạt & Vòng quay học tập</span><button class="ghost small" onclick="closeModal()">✕</button></div>
-    <p class="muted" style="margin:0 0 10px;">Qua ngày mới chưa hoàn thành phạt sẽ bị thêm phạt tiếp. Hoàn thành phạt cần có ảnh minh chứng. Chủ có thể xóa phạt trực tiếp.</p>
+    <p class="muted" style="margin:0 0 10px;">Qua ngày mới chưa hoàn thành phạt sẽ bị thêm phạt tiếp và tự gửi thông báo quá hạn. Hoàn thành phạt cần có ảnh minh chứng. Chủ có thể xóa phạt trực tiếp.</p>
     <button class="primary small" style="margin-bottom:12px;" onclick="spinManualPenalty()">🎲 Quay thử hình phạt học tập</button>
     ${list.length ? list.map((item) => `
       <div class="list-item">
@@ -2871,6 +3026,7 @@ function spinManualPenalty() {
   });
   saveDb();
   showToast("Đã nhận hình phạt học tập ngẫu nhiên!");
+  checkUnfinishedPenaltyAlerts(u);
   openPenaltyModal();
   render();
 }
@@ -3957,6 +4113,7 @@ function renderProfileTab(u) {
   const brand = db.brand || DEFAULT_BRAND;
   const sharedSubjects = db.sharedSubjects || [];
   const personalSubjects = u.customSubjects || [];
+  const broadcastsList = db.broadcasts || [];
   const emojis = ["📚", "🥁", "🎓", "⚡", "🖤", "🏛️", "🎯", "✨", "🦉"];
   const currentAccent = (u.accent || DEFAULT_ACCENT).toLowerCase();
   const currentLearnerType = normalizeLearnerType(u.learnerType);
@@ -4061,7 +4218,24 @@ function renderProfileTab(u) {
       <div class="field-group">
         <input id="broadcast-msg" placeholder="Nội dung thông báo học tập..." />
       </div>
-      <button class="primary small" style="margin-bottom:14px;" onclick="sendBroadcast()">Gửi thông báo trống</button>
+      <button class="primary small" style="margin-bottom:10px;" onclick="sendBroadcast()">Gửi thông báo trống</button>
+
+      <div class="between" style="margin-top:8px;margin-bottom:6px;">
+        <span style="font-weight:700;font-size:13px;">📋 Lịch sử thông báo (${broadcastsList.length})</span>
+        ${broadcastsList.length ? `<button type="button" class="danger small" onclick="clearAllBroadcasts()">Xóa hết</button>` : ""}
+      </div>
+      ${broadcastsList.length ? broadcastsList.map((bc) => `
+        <div class="list-item between" style="align-items:flex-start;gap:8px;">
+          <div style="min-width:0;">
+            <div style="font-weight:700;font-size:13px;">${escapeHtml(bc.title || "Thông báo")}</div>
+            <div class="muted" style="font-size:12px;">${escapeHtml(bc.message || "")}</div>
+            <div class="muted" style="font-size:11px;">${formatDateTimeVi(bc.createdAt)}</div>
+          </div>
+          <button type="button" class="danger small" onclick="deleteBroadcast('${escapeJs(bc.id)}')">Xóa</button>
+        </div>
+      `).join("") : `<div class="muted" style="font-size:12px;margin-bottom:10px;">Chưa có thông báo nào.</div>`}
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
 
       <div style="font-weight:700;margin-bottom:6px;">Thêm hình phạt / thử thách học tập</div>
       <div class="row" style="margin-bottom:8px;">
@@ -4159,7 +4333,7 @@ function renderProfileTab(u) {
       <div class="field-group">
         <label class="field-label">Thông báo ra bên ngoài màn hình</label>
         <div class="between">
-          <span class="muted">Hiện thông báo hệ thống khi nhắc học hoặc phát trống.</span>
+          <span class="muted">Hiện thông báo hệ thống khi giữ chuỗi, nhắc phạt, quá hạn hoặc phát trống.</span>
           <button type="button" class="primary small" onclick="requestExternalNotificationPermission(true).then(() => render())">🔔 Cấp quyền</button>
         </div>
       </div>
@@ -4599,6 +4773,33 @@ function sendBroadcast() {
     sendExternalNotification(title, msg, "psh-broadcast");
   });
   showToast("Đã phát thông báo kèm trống đánh!");
+  render();
+}
+
+function deleteBroadcast(broadcastId) {
+  const u = currentUser();
+  if (!u || u.role !== "owner") {
+    showToast("Chỉ Chủ mới có thể xóa thông báo.");
+    return;
+  }
+  const beforeLen = (db.broadcasts || []).length;
+  db.broadcasts = (db.broadcasts || []).filter((bc) => bc.id !== broadcastId);
+  if (db.broadcasts.length < beforeLen) {
+    saveDb();
+    showToast("Đã xóa thông báo!");
+    render();
+  }
+}
+
+function clearAllBroadcasts() {
+  const u = currentUser();
+  if (!u || u.role !== "owner") {
+    showToast("Chỉ Chủ mới có thể xóa thông báo.");
+    return;
+  }
+  db.broadcasts = [];
+  saveDb();
+  showToast("Đã xóa toàn bộ thông báo!");
   render();
 }
 
