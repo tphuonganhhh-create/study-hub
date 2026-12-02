@@ -107,6 +107,14 @@
   }
   .badge.owner { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
 
+  .anon-blur-name {
+    filter: blur(5px);
+    user-select: none;
+    -webkit-user-select: none;
+    opacity: 0.78;
+    display: inline-block;
+  }
+
   .avatar {
     width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border);
     display: grid; place-items: center; font-weight: 700; font-size: 16px; overflow: hidden; flex-shrink: 0;
@@ -393,6 +401,7 @@ function createDefaultDb() {
         avatar: "",
         theme: "light",
         accent: DEFAULT_ACCENT,
+        leaderboardAnonymous: false,
         checkinMethod: null,
         subjectPoolMode: "all",
         focusMinutes: 25,
@@ -455,6 +464,7 @@ function mergeParsedDb(parsed) {
       learnerType: normalizeLearnerType(usr && usr.learnerType),
       active: isPrimary ? true : (usr.active !== false),
       accent: (usr && usr.accent) || DEFAULT_ACCENT,
+      leaderboardAnonymous: Boolean(usr && usr.leaderboardAnonymous),
       subjectPoolMode: (usr && usr.subjectPoolMode) || "all",
       customSubjects: (Array.isArray(usr && usr.customSubjects) ? usr.customSubjects : []).map((s) => normalizeSubjectItem(s, "personal")).filter(Boolean),
       friends: Array.isArray(usr && usr.friends) ? usr.friends : [],
@@ -2640,11 +2650,23 @@ function publishPost() {
 }
 
 /* ==================== TAB TIẾN ĐỘ & NHẬT KÝ ==================== */
+function toggleLeaderboardAnonymous() {
+  const u = currentUser();
+  if (!u) return;
+  u.leaderboardAnonymous = !u.leaderboardAnonymous;
+  saveDb(true);
+  showToast(u.leaderboardAnonymous
+    ? "🕶️ Đã bật ẩn danh: tên của bạn sẽ bị làm mờ trên bảng xếp hạng."
+    : "👁️ Đã tắt ẩn danh: tên của bạn hiển thị bình thường trên bảng xếp hạng.");
+  render();
+}
+
 function renderProgressTab(u) {
   const logs = u.privateData.studyLogs || [];
   const totalMin = logs.reduce((acc, l) => acc + (l.minutes || 0), 0);
   const currentStreak = u.privateData.streak || 0;
   const restoresLeft = u.privateData.streakRestores || 0;
+  const isMeAnon = Boolean(u.leaderboardAnonymous);
   const days7 = Array.from({ length: 7 }, (_, idx) => {
     const k = todayKey(idx - 6);
     return { label: k.slice(5), minutes: logs.filter((l) => l.dayKey === k).reduce((a, b) => a + (b.minutes || 0), 0) };
@@ -2665,8 +2687,33 @@ function renderProgressTab(u) {
       </div>
     </div>
     <div class="card">
-      <div class="card-title">Bảng xếp hạng học tập</div>
-      ${leaderboard.map((row, idx) => `<div class="list-item between"><div class="row"><strong>#${idx + 1}</strong><div class="avatar" style="width:32px;height:32px;font-size:12px;">${renderAvatarInner(row.user)}</div><div><div style="font-weight:700;font-size:13px;">${escapeHtml(row.user.nickname)}</div><div class="muted">${escapeHtml(normalizeLearnerType(row.user.learnerType))} · Chuỗi ${row.user.privateData?.streak || 0}d</div></div></div><strong>${row.mins} phút</strong></div>`).join("")}
+      <div class="card-title">
+        <span>Bảng xếp hạng học tập</span>
+        <button type="button" class="small ${isMeAnon ? "primary" : ""}" onclick="toggleLeaderboardAnonymous()">${isMeAnon ? "🕶️ Đang ẩn danh" : "👁️ Không ẩn danh"}</button>
+      </div>
+      <div class="muted" style="margin-bottom:8px;">Bật chế độ ẩn danh để làm mờ tên của bạn trước người khác trên bảng xếp hạng.</div>
+      ${leaderboard.map((row, idx) => {
+        const isSelf = row.user.id === u.id;
+        const isRowAnon = Boolean(row.user.leaderboardAnonymous);
+        const shouldBlurName = isRowAnon && !isSelf;
+        return `
+          <div class="list-item between">
+            <div class="row">
+              <strong>#${idx + 1}</strong>
+              <div class="avatar" style="width:32px;height:32px;font-size:12px;">${shouldBlurName ? "?" : renderAvatarInner(row.user)}</div>
+              <div>
+                <div class="row" style="gap:6px;flex-wrap:wrap;">
+                  <span style="font-weight:700;font-size:13px;" class="${shouldBlurName ? "anon-blur-name" : ""}">${escapeHtml(row.user.nickname)}</span>
+                  ${isRowAnon ? `<span class="badge">🕶️ Ẩn danh</span>` : ""}
+                  ${isSelf ? `<span class="badge">Bạn</span>` : ""}
+                </div>
+                <div class="muted">${escapeHtml(normalizeLearnerType(row.user.learnerType))} · Chuỗi ${row.user.privateData?.streak || 0}d</div>
+              </div>
+            </div>
+            <strong>${row.mins} phút</strong>
+          </div>
+        `;
+      }).join("")}
     </div>
   `;
 }
@@ -2997,7 +3044,7 @@ function createMemberAccount() {
   const newId = "ID-" + Math.floor(1003 + Math.random() * 8996);
   db.users.push({
     id: newId, email, passwordHash: btoa(pass), role: "member", learnerType, active: true, nickname: nick,
-    gender: "Khác", birthDate: "", avatar: "", theme: "light", accent: DEFAULT_ACCENT, checkinMethod: null,
+    gender: "Khác", birthDate: "", avatar: "", theme: "light", accent: DEFAULT_ACCENT, leaderboardAnonymous: false, checkinMethod: null,
     subjectPoolMode: "all", focusMinutes: 25, customSubjects: [], friends: [u.id], friendRequests: [], sentFriendRequests: [],
     privateData: { streak: 0, streakRestores: 0, restoredDays: [], awardedWeekMilestones: [], clearedPenaltyDays: [], studyLogs: [], pendingProofs: [], penaltyHistory: [], completedChallenges: [], journals: [], posts: [], exams: [], directMessages: [] }
   });
