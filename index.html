@@ -688,14 +688,13 @@
 <div class="toast" id="toast"></div>
 
 <div class="lock-screen" id="focus-lock-screen">
-  <div style="font-size:44px;margin-bottom:8px;">🛡️</div>
-  <div style="font-size:13px;opacity:0.75;margin-bottom:4px;">KHIÊN CHẶN ỨNG DỤNG ĐANG BẬT</div>
+  <div style="font-size:44px;margin-bottom:8px;">⏱️</div>
+  <div style="font-size:13px;opacity:0.75;margin-bottom:4px;">PHIÊN HỌC TẬP ĐANG DIỄN RA</div>
   <div id="lock-subject" style="font-size:22px;font-weight:800;margin-bottom:6px;">Môn học</div>
   <div id="lock-timer" style="font-size:46px;font-weight:900;letter-spacing:2px;margin:10px 0;">25:00</div>
-  <p style="max-width:340px;font-size:13px;opacity:0.8;margin:0 0 14px;">
-    Các ứng dụng gây xao nhãng đã chọn đang bị chặn trong lúc tập trung. Hoàn tất phiên học để mở khóa và nộp ảnh minh chứng trong 24 giờ.
+  <p style="max-width:340px;font-size:13px;opacity:0.8;margin:0 0 20px;">
+    Tập trung hoàn thành phiên học để ghi nhận thời gian và nộp ảnh minh chứng trong vòng 24 giờ.
   </p>
-  <div id="lock-blocked-apps" class="pill-list" style="justify-content:center;margin-bottom:20px;"></div>
   <div class="row" style="gap:10px;">
     <button class="primary" onclick="completeFocusSessionEarly()">Hoàn tất phiên học</button>
     <button onclick="cancelFocusSession()">Hủy phiên</button>
@@ -760,10 +759,6 @@ const DEFAULT_CHALLENGES = [
   "Học liên tục 3 ngày đúng giờ và nộp đủ ảnh minh chứng trước 24h.",
   "Tích lũy 120 phút học tập trong tuần này.",
   "Hoàn thành 5 buổi điểm danh môn học và viết 3 trang nhật ký."
-];
-
-const DEFAULT_BLOCKABLE_APPS = [
-  "TikTok", "Facebook", "Instagram", "YouTube Shorts", "Game", "Messenger"
 ];
 
 function todayKey(offsetDays = 0) {
@@ -858,7 +853,6 @@ function createDefaultDb() {
         checkinMethod: null,
         subjectPoolMode: "all",
         focusMinutes: 25,
-        blockedApps: ["TikTok", "Game"],
         customSubjects: [],
         friends: [],
         friendRequests: [],
@@ -1133,6 +1127,68 @@ function showToast(msg) {
   showToast._t = setTimeout(() => el.classList.remove("show"), 2800);
 }
 
+/* ==================== THÔNG BÁO RA BÊN NGOÀI TRÌNH DUYỆT ==================== */
+function getCurrentBrandIconUrl() {
+  const b = db.brand || DEFAULT_BRAND;
+  const u = currentUser();
+  const accent = u ? u.accent || DEFAULT_ACCENT : DEFAULT_ACCENT;
+  if (b.iconType === "image" && b.iconImage) return b.iconImage;
+  return buildDynamicIconDataUrl({
+    bgColor: accent,
+    fgColor: "#ffffff",
+    label: b.iconEmoji || "📚"
+  });
+}
+
+function requestExternalNotificationPermission(showFeedback = false) {
+  if (typeof window === "undefined" || !("Notification" in window)) {
+    if (showFeedback) showToast("Trình duyệt này không hỗ trợ thông báo hệ thống ngoài trang.");
+    return Promise.resolve("unsupported");
+  }
+  if (Notification.permission === "granted") {
+    if (showFeedback) showToast("Thông báo ngoài trình duyệt đã được bật sẵn!");
+    return Promise.resolve("granted");
+  }
+  if (Notification.permission === "denied") {
+    if (showFeedback) showToast("Bạn đã chặn quyền thông báo trên trình duyệt. Hãy bật lại trong Cài đặt trang web.");
+    return Promise.resolve("denied");
+  }
+  return Notification.requestPermission().then((perm) => {
+    if (showFeedback) {
+      if (perm === "granted") {
+        showToast("Đã cấp quyền hiển thị thông báo ra bên ngoài!");
+      } else {
+        showToast("Quyền thông báo bên ngoài chưa được cấp.");
+      }
+    }
+    return perm;
+  }).catch(() => "default");
+}
+
+function sendExternalNotification(title, body, tag = "psh-study-alert") {
+  if (typeof window === "undefined" || !("Notification" in window)) return false;
+  if (Notification.permission !== "granted") return false;
+
+  try {
+    const iconUrl = getCurrentBrandIconUrl();
+    const notif = new Notification(title || (db.brand && db.brand.name) || "Personal Study Hub", {
+      body: body || "Đã đến giờ học tập và điểm danh!",
+      icon: iconUrl,
+      tag,
+      renotify: true
+    });
+    notif.onclick = () => {
+      try {
+        window.focus();
+      } catch (e) {}
+      notif.close();
+    };
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 function currentUser() {
   if (!db.sessionUserId) return null;
   return db.users.find((u) => u.id === db.sessionUserId) || null;
@@ -1321,7 +1377,6 @@ function enforceRulesForUser(u) {
     changed = true;
   }
 
-  // Phạt bổ sung nếu qua ngày mới (từ ngày hôm sau trở đi) vẫn chưa hoàn thành hình phạt
   const currentHistory = Array.isArray(u.privateData.penaltyHistory) ? u.privateData.penaltyHistory : [];
   const activeRootPenalties = currentHistory.filter((item) => !item.completed && !item.overdueForPenaltyId);
   for (const rootPen of activeRootPenalties) {
@@ -1371,7 +1426,9 @@ function checkRepeatNotificationCycle() {
     b.lastRepeatAlertAt = nowIso();
     saveDb();
     const label = intervalMin >= 60 ? `${intervalMin / 60} giờ` : `${intervalMin} phút`;
-    showToast(`🥁 Nhắc học định kỳ mỗi ${label}: Vào điểm danh & giữ nhịp học tập nhé!`);
+    const msg = `Nhắc học định kỳ mỗi ${label}: Vào điểm danh & giữ nhịp học tập nhé!`;
+    showToast(`🥁 ${msg}`);
+    sendExternalNotification(b.name || "Personal Study Hub", msg, "psh-repeat-alert");
   }
 }
 
@@ -2171,6 +2228,7 @@ function handleLogin() {
   db.sessionUserId = found.id;
   db.activeTab = "home";
   pendingOnboardingLearnerType = normalizeLearnerType(found.learnerType);
+  requestExternalNotificationPermission(false);
   saveDb();
   showToast(`Chào mừng ${found.nickname}!`);
   render();
@@ -2237,6 +2295,19 @@ function getPoolModeLabel(mode) {
   if (mode === "shared") return "Dùng chung (Chủ tạo)";
   if (mode === "personal") return "Riêng của tôi";
   return "Tất cả (Chung + Riêng)";
+}
+
+function getExternalNotifStatusBadge() {
+  if (typeof window === "undefined" || !("Notification" in window)) {
+    return `<span class="badge">🔕 Không hỗ trợ thông báo ngoài</span>`;
+  }
+  if (Notification.permission === "granted") {
+    return `<span class="badge">🔔 Thông báo ngoài: Đã bật</span>`;
+  }
+  if (Notification.permission === "denied") {
+    return `<span class="badge">🔕 Thông báo ngoài: Đã chặn</span>`;
+  }
+  return `<button type="button" class="primary small" onclick="requestExternalNotificationPermission(true).then(() => render())">🔔 Bật thông báo ngoài</button>`;
 }
 
 function renderHomeTab(u) {
@@ -2370,12 +2441,15 @@ function renderHomeTab(u) {
 
     <div class="drum-banner">
       <span class="drum-icon">🥁</span>
-      <div style="min-width:0;">
-        <div class="row" style="gap:6px;flex-wrap:wrap;">
-          <span style="font-weight:700;font-size:14px;">${escapeHtml(latestBroadcast.title)}</span>
-          <span class="badge">⏰ Lặp: ${repLabel}</span>
+      <div style="min-width:0;flex:1;">
+        <div class="between" style="gap:6px;flex-wrap:wrap;">
+          <div class="row" style="gap:6px;flex-wrap:wrap;">
+            <span style="font-weight:700;font-size:14px;">${escapeHtml(latestBroadcast.title)}</span>
+            <span class="badge">⏰ Lặp: ${repLabel}</span>
+          </div>
+          ${getExternalNotifStatusBadge()}
         </div>
-        <div class="muted">${escapeHtml(latestBroadcast.message)}</div>
+        <div class="muted" style="margin-top:2px;">${escapeHtml(latestBroadcast.message)}</div>
       </div>
     </div>
 
@@ -2385,7 +2459,7 @@ function renderHomeTab(u) {
     <div class="card">
       <div class="card-title">
         <span>Điểm danh & Tập trung</span>
-        <span class="badge">🛡️ Chặn ${(u.blockedApps || []).length} app</span>
+        <span class="badge">⏱️ ${u.focusMinutes || 25} phút</span>
       </div>
       ${checkinBlock}
     </div>
@@ -2491,10 +2565,6 @@ function beginFocusLock(subjectName, minutes) {
   focusRemainingSec = minutes * 60;
 
   document.getElementById("lock-subject").textContent = subjectName;
-  document.getElementById("lock-blocked-apps").innerHTML = (u.blockedApps || [])
-    .map((app) => `<span class="badge">🚫 ${escapeHtml(app)}</span>`)
-    .join("") || `<span class="muted">Không có app bổ sung</span>`;
-
   updateLockTimerLabel();
   document.getElementById("focus-lock-screen").classList.add("open");
 
@@ -2581,13 +2651,13 @@ function openProofModal() {
 
   modalCard.innerHTML = `
     <div class="card-title"><span>Chụp / Tải ảnh minh chứng (Hạn 24h)</span><button class="ghost small" onclick="closeModal()">✕</button></div>
-    <p class="muted" style="margin:0 0 12px;">Viết tự nhận xét và chọn ảnh (có thể cắt xén/chỉnh sáng) để lưu minh chứng. Quá 24h chưa nộp sẽ bị phạt học tập ngẫu nhiên.</p>
+    <p class="muted" style="margin:0 0 12px;">Viết tự nhận xét (tùy chọn) và chọn ảnh (có thể cắt xén/chỉnh sáng) để lưu minh chứng. Quá 24h chưa nộp sẽ bị phạt học tập ngẫu nhiên.</p>
     ${proofs.map((p) => `
       <div class="card" style="margin-bottom:10px;box-shadow:none;">
         <div style="font-weight:700;margin-bottom:6px;">${escapeHtml(p.subject)} · ${p.minutes} phút</div>
         <div class="muted" style="margin-bottom:8px;">Bắt đầu tính 24h: ${formatDateTimeVi(p.deadlineOrCreatedAt)}</div>
         <div class="field-group">
-          <label class="field-label">✍️ Tự nhận xét sau buổi học</label>
+          <label class="field-label">✍️ Tự nhận xét sau buổi học (tùy chọn)</label>
           <textarea id="proof-review-${escapeAttr(p.id)}" placeholder="Bạn nắm vững phần nào, cần ôn thêm gì hoặc mức độ tập trung hôm nay..."></textarea>
         </div>
         <label class="field-label" style="margin-bottom:6px;">Chọn hoặc chụp ảnh minh chứng</label>
@@ -2633,12 +2703,12 @@ function requestChallengeProof(challengeText) {
   const modalCard = document.getElementById("modal-card");
   modalCard.innerHTML = `
     <div class="card-title"><span>Ảnh minh chứng & Tự nhận xét thử thách</span><button class="ghost small" onclick="closeModal()">✕</button></div>
-    <p class="muted" style="margin:0 0 10px;">Viết tự nhận xét và chụp/tải ảnh minh chứng (có thể cắt xén) để tính là đã hoàn thành thử thách & học tập:</p>
+    <p class="muted" style="margin:0 0 10px;">Viết tự nhận xét (tùy chọn) và chụp/tải ảnh minh chứng (có thể cắt xén) để tính là đã hoàn thành thử thách & học tập:</p>
     <div class="card" style="margin-bottom:12px;box-shadow:none;">
       <div style="font-weight:700;font-size:14px;">${escapeHtml(challengeText)}</div>
     </div>
     <div class="field-group">
-      <label class="field-label">✍️ Tự nhận xét khi hoàn thành thử thách</label>
+      <label class="field-label">✍️ Tự nhận xét khi hoàn thành thử thách (tùy chọn)</label>
       <textarea id="challenge-review-input" placeholder="Cảm nhận, kết quả đạt được hoặc điều rút ra sau thử thách..."></textarea>
     </div>
     <div class="field-group">
@@ -2715,12 +2785,12 @@ function requestPenaltyProof(penaltyId) {
   const modalCard = document.getElementById("modal-card");
   modalCard.innerHTML = `
     <div class="card-title"><span>Ảnh minh chứng & Tự nhận xét phạt</span><button class="ghost small" onclick="closeModal()">✕</button></div>
-    <p class="muted" style="margin:0 0 10px;">Viết tự nhận xét và chụp/tải ảnh minh chứng để hoàn tất hình phạt và ghi nhận là đã học:</p>
+    <p class="muted" style="margin:0 0 10px;">Viết tự nhận xét (tùy chọn) và chụp/tải ảnh minh chứng để hoàn tất hình phạt và ghi nhận là đã học:</p>
     <div class="card" style="margin-bottom:12px;box-shadow:none;">
       <div style="font-weight:700;font-size:13px;">${escapeHtml(item.penalty)}</div>
     </div>
     <div class="field-group">
-      <label class="field-label">✍️ Tự nhận xét khi hoàn tất hình phạt</label>
+      <label class="field-label">✍️ Tự nhận xét khi hoàn tất hình phạt (tùy chọn)</label>
       <textarea id="penalty-review-input" placeholder="Ghi lại bài học rút ra hoặc lý do bị phạt và cách khắc phục..."></textarea>
     </div>
     <input type="file" accept="image/*" capture="environment" onchange="onPenaltyProofFileSelected('${penaltyId}', event)" />
@@ -2743,7 +2813,6 @@ function onPenaltyProofFileSelected(penaltyId, ev) {
     item.proofPhoto = croppedUrl;
     if (selfReview) item.selfReview = selfReview;
 
-    // Nếu hoàn tất một hình phạt gốc, đánh dấu hoàn tất luôn các phạt trễ hạn phát sinh từ chính phạt đó
     const rootId = item.overdueForPenaltyId || item.id;
     (u.privateData.penaltyHistory || []).forEach((other) => {
       if (!other.completed && (other.id === rootId || other.overdueForPenaltyId === rootId)) {
@@ -3985,7 +4054,7 @@ function renderProfileTab(u) {
 
       <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
 
-      <div style="font-weight:700;margin-bottom:8px;">🥁 Phát thông báo kèm trống đánh</div>
+      <div style="font-weight:700;margin-bottom:8px;">🥁 Phát thông báo kèm trống đánh (Hiện cả bên ngoài)</div>
       <div class="field-group">
         <input id="broadcast-title" placeholder="Tiêu đề thông báo" />
       </div>
@@ -4086,7 +4155,14 @@ function renderProfileTab(u) {
     </div>
 
     <div class="card">
-      <div class="card-title">Cài đặt điểm danh & Thời gian học</div>
+      <div class="card-title">Cài đặt điểm danh, Thông báo & Thời gian học</div>
+      <div class="field-group">
+        <label class="field-label">Thông báo ra bên ngoài màn hình</label>
+        <div class="between">
+          <span class="muted">Hiện thông báo hệ thống khi nhắc học hoặc phát trống.</span>
+          <button type="button" class="primary small" onclick="requestExternalNotificationPermission(true).then(() => render())">🔔 Cấp quyền</button>
+        </div>
+      </div>
       <div class="field-group">
         <label class="field-label">Kiểu điểm danh</label>
         <select id="set-checkin-method" onchange="changeCheckinMethod(this.value)">
@@ -4123,17 +4199,6 @@ function renderProfileTab(u) {
       ${personalSubjects.length
         ? personalSubjects.map((s) => renderSubjectCardHtml(s, true, "deleteSubjectQr")).join("")
         : `<div class="muted">Bạn chưa tạo mã môn riêng nào.</div>`}
-    </div>
-
-    <div class="card">
-      <div class="card-title">Chặn ứng dụng khi học bài</div>
-      <p class="muted" style="margin:0 0 10px;">Chọn ứng dụng gây xao nhãng để khóa cùng khiên khi bắt đầu phiên học.</p>
-      <div class="pill-list">
-        ${DEFAULT_BLOCKABLE_APPS.map((app) => {
-          const active = (u.blockedApps || []).includes(app);
-          return `<button type="button" class="chip ${active ? "selected" : ""}" onclick="toggleBlockedApp('${escapeJs(app)}')">🚫 ${escapeHtml(app)}</button>`;
-        }).join("")}
-      </div>
     </div>
 
     ${ownerSection}
@@ -4319,17 +4384,6 @@ function deleteSubjectQr(codeToDelete) {
   render();
 }
 
-function toggleBlockedApp(appName) {
-  const u = currentUser();
-  if (!u) return;
-  u.blockedApps = u.blockedApps || [];
-  const idx = u.blockedApps.indexOf(appName);
-  if (idx >= 0) u.blockedApps.splice(idx, 1);
-  else u.blockedApps.push(appName);
-  saveDb();
-  render();
-}
-
 function setBrandEmoji(em) {
   const u = currentUser();
   if (!u || u.role !== "owner") return;
@@ -4359,6 +4413,7 @@ function saveRepeatInterval(val) {
   const mins = parseInt(val, 10) || 0;
   db.brand.repeatIntervalMin = mins;
   db.brand.lastRepeatAlertAt = nowIso();
+  if (mins > 0) requestExternalNotificationPermission(false);
   saveDb();
   showToast(mins > 0 ? `Đã cài lặp lại thông báo mỗi ${mins} phút.` : "Đã tắt lặp lại thông báo.");
   render();
@@ -4413,7 +4468,6 @@ function createMemberAccount() {
     checkinMethod: null,
     subjectPoolMode: "all",
     focusMinutes: 25,
-    blockedApps: ["TikTok", "Game"],
     customSubjects: [],
     friends: [u.id],
     friendRequests: [],
@@ -4541,7 +4595,10 @@ function sendBroadcast() {
   });
   db.brand.lastRepeatAlertAt = nowIso();
   saveDb();
-  showToast("Đã phát thông báo kèm biểu tượng chiếc trống!");
+  requestExternalNotificationPermission(false).then(() => {
+    sendExternalNotification(title, msg, "psh-broadcast");
+  });
+  showToast("Đã phát thông báo kèm trống đánh!");
   render();
 }
 
