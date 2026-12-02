@@ -173,6 +173,24 @@
   .reply-list { margin-top: 6px; padding-left: 12px; border-left: 2px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
   .reply-item { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; font-size: 12.5px; }
 
+  .dm-thread {
+    max-height: 270px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+    padding: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px;
+  }
+  .dm-bubble {
+    max-width: 84%; padding: 8px 11px; border-radius: 14px; font-size: 13.5px;
+    border: 1px solid var(--border); background: var(--surface); align-self: flex-start;
+  }
+  .dm-bubble.mine {
+    align-self: flex-end; background: var(--accent); color: var(--accent-contrast); border-color: var(--accent);
+  }
+  .dm-meta { font-size: 10.5px; opacity: 0.72; margin-top: 4px; }
+  .dm-doc-link {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 6px 9px;
+    border-radius: 9px; background: rgba(128, 128, 128, 0.14); font-size: 12px; font-weight: 600;
+    text-decoration: none; color: inherit; word-break: break-all;
+  }
+
   .qr-box { background: #ffffff; color: #111111; border: 1px solid #d4d4d8; border-radius: 14px; padding: 14px; text-align: center; }
   .qr-canvas-holder { display: flex; justify-content: center; align-items: center; margin: 8px auto; padding: 8px; background: #ffffff; border-radius: 10px; width: fit-content; }
   .qr-canvas-holder img, .qr-canvas-holder canvas { display: block; border-radius: 6px; }
@@ -330,6 +348,12 @@ function diffDaysBetweenKeys(laterKey, earlierKey) {
 function nowIso() { return new Date().toISOString(); }
 function formatDateTimeVi(iso) { return iso ? new Date(iso).toLocaleString("vi-VN", { hour12: false }) : ""; }
 function normalizeLearnerType(val) { return val === "Sinh viên" ? "Sinh viên" : "Học sinh"; }
+function formatFileSize(bytes) {
+  const b = Number(bytes) || 0;
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+}
 
 function createDefaultDb() {
   return {
@@ -371,7 +395,7 @@ function createDefaultDb() {
         privateData: {
           streak: 0, streakRestores: 0, restoredDays: [], awardedWeekMilestones: [],
           studyLogs: [], pendingProofs: [], penaltyHistory: [], completedChallenges: [],
-          journals: [], posts: [], exams: []
+          journals: [], posts: [], exams: [], directMessages: []
         }
       }
     ]
@@ -435,7 +459,8 @@ function mergeParsedDb(parsed) {
             replies: Array.isArray(c && c.replies) ? c.replies : []
           }))
         })),
-        exams: Array.isArray(pd.exams) ? pd.exams : []
+        exams: Array.isArray(pd.exams) ? pd.exams : [],
+        directMessages: Array.isArray(pd.directMessages) ? pd.directMessages : []
       }
     };
   });
@@ -478,15 +503,22 @@ let lastQrImageDataUrl = "";
 let activeReplyTargetKey = "";
 let pendingOnboardingLearnerType = "Học sinh";
 
+let selectedFriendChatId = "";
+let pendingDmPhoto = "";
+let pendingDmVideo = "";
+let pendingDmDoc = null;
+let dmVideoTarget = false;
+
 let videoTrimState = { file: null, objectUrl: "", duration: 0, startSec: 0, lengthSec: 5, trimmedDataUrl: "", trimmedDuration: 0 };
 let cropState = { img: null, onDone: null, aspect: 0, rotation: 0, flipH: 1, brightness: 100, contrast: 100, cropRect: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }, dragMode: null, startPointer: { x: 0, y: 0 }, startRect: null };
 
 function collectMessageSignaturesForUser(dataObj, userId) {
   const map = new Map();
   if (!dataObj || !Array.isArray(dataObj.users) || !userId) return map;
+
   for (const author of dataObj.users) {
-    const posts = (author.privateData && author.privateData.posts) || [];
-    for (const post of posts) {
+    const pd = author.privateData || {};
+    for (const post of (pd.posts || [])) {
       for (const cmt of (post.comments || [])) {
         map.set(`cmt:${author.id}:${post.id}:${cmt.id}`, {
           fromId: cmt.userId,
@@ -502,6 +534,21 @@ function collectMessageSignaturesForUser(dataObj, userId) {
             involved: author.id === userId || cmt.userId === userId || rep.userId === userId
           });
         }
+      }
+    }
+
+    for (const dm of (pd.directMessages || [])) {
+      if (dm.toUserId === userId) {
+        const preview = dm.text
+          || (dm.photo ? "[Hình ảnh]" : "")
+          || (dm.video ? "[Video]" : "")
+          || (dm.doc ? `[Tài liệu: ${dm.doc.name || "tệp"}]` : "Tin nhắn mới");
+        map.set(`dm:${author.id}:${dm.id}`, {
+          fromId: author.id,
+          fromName: author.nickname || "Bạn bè",
+          text: preview,
+          involved: true
+        });
       }
     }
   }
@@ -1181,18 +1228,37 @@ function applyCroppedPhoto() {
 }
 
 /* ==================== CẮT VIDEO 3–10 GIÂY ==================== */
-function onPostVideoSelected(ev) {
+function onPostVideoSelected(ev, isForDm = false) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
+  dmVideoTarget = !!isForDm;
   if (videoTrimState.objectUrl) URL.revokeObjectURL(videoTrimState.objectUrl);
   const url = URL.createObjectURL(file);
   const probe = document.createElement("video");
   probe.preload = "metadata"; probe.src = url;
   probe.onloadedmetadata = () => {
     const dur = Number(probe.duration) || 0;
-    if (!Number.isFinite(dur) || dur < 3) { URL.revokeObjectURL(url); showToast("Video cần dài ít nhất 3 giây."); ev.target.value = ""; return; }
+    if (!Number.isFinite(dur) || dur < 3) {
+      if (file.size <= 3.5 * 1024 * 1024) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (dmVideoTarget) pendingDmVideo = reader.result;
+          else window._pendingPostVideo = reader.result;
+          URL.revokeObjectURL(url);
+          showToast("Đã đính kèm video ngắn!");
+          render();
+        };
+        reader.readAsDataURL(file);
+        return;
+      }
+      URL.revokeObjectURL(url);
+      showToast("Video cần dài ít nhất 3 giây hoặc dưới 3.5MB.");
+      ev.target.value = "";
+      return;
+    }
     videoTrimState = { file, objectUrl: url, duration: dur, startSec: 0, lengthSec: Math.min(10, Math.max(3, Math.min(5, dur))), trimmedDataUrl: "", trimmedDuration: 0 };
-    window._pendingPostVideo = "";
+    if (dmVideoTarget) pendingDmVideo = "";
+    else window._pendingPostVideo = "";
     renderVideoTrimmerModal();
   };
   probe.onerror = () => { URL.revokeObjectURL(url); showToast("Không đọc được video này."); };
@@ -1249,9 +1315,11 @@ function exportTrimmedVideo() {
     reader.onload = () => {
       videoTrimState.trimmedDataUrl = reader.result;
       videoTrimState.trimmedDuration = actualLen;
-      window._pendingPostVideo = reader.result;
+      if (dmVideoTarget) pendingDmVideo = reader.result;
+      else window._pendingPostVideo = reader.result;
+      dmVideoTarget = false;
       closeModal();
-      showToast(`Đã cắt video ${actualLen.toFixed(1)}s sẵn sàng đăng!`);
+      showToast(`Đã cắt video ${actualLen.toFixed(1)}s sẵn sàng gửi!`);
       render();
     };
     reader.readAsDataURL(new Blob(chunks, { type: recorder.mimeType || "video/webm" }));
@@ -1847,7 +1915,171 @@ function deleteExamSubjectScore(examId, subId) {
   saveDb(); render();
 }
 
-/* ==================== TAB BẢNG TIN & KẾT BẠN ==================== */
+/* ==================== TAB BẢNG TIN, NHẮN TIN BẠN BÈ & KẾT BẠN ==================== */
+function getConversationMessages(meId, peerId) {
+  const list = [];
+  for (const person of db.users) {
+    for (const msg of ((person.privateData && person.privateData.directMessages) || [])) {
+      if ((msg.fromUserId === meId && msg.toUserId === peerId) || (msg.fromUserId === peerId && msg.toUserId === meId)) {
+        list.push(msg);
+      }
+    }
+  }
+  const unique = new Map();
+  for (const m of list) unique.set(m.id, m);
+  return Array.from(unique.values()).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+}
+
+function renderFriendChatBoxHtml(u, friends) {
+  if (!friends.length) {
+    return `<div class="muted">Kết bạn trước để nhắn tin, gửi ảnh, video và tài liệu cho bạn bè nhé.</div>`;
+  }
+  const activePeerId = friends.includes(selectedFriendChatId) ? selectedFriendChatId : friends[0];
+  selectedFriendChatId = activePeerId;
+  const peer = db.users.find((x) => x.id === activePeerId);
+  const messages = getConversationMessages(u.id, activePeerId);
+
+  return `
+    <div class="pill-list" style="margin-bottom:10px;">
+      ${friends.map((fid) => {
+        const fu = db.users.find((x) => x.id === fid);
+        const unreadCount = (((fu && fu.privateData && fu.privateData.directMessages) || [])
+          .filter((m) => m.toUserId === u.id)).length;
+        return `
+          <button type="button" class="chip ${fid === activePeerId ? "selected" : ""}" onclick="selectedFriendChatId='${escapeJs(fid)}';render()">
+            <span>💬 ${fu ? escapeHtml(fu.nickname) : fid}</span>
+            ${unreadCount ? `<span class="badge">${unreadCount}</span>` : ""}
+          </button>
+        `;
+      }).join("")}
+    </div>
+
+    <div class="dm-thread" id="dm-thread-box">
+      ${messages.length ? messages.map((m) => {
+        const isMine = m.fromUserId === u.id;
+        return `
+          <div class="dm-bubble ${isMine ? "mine" : ""}">
+            ${m.text ? `<div style="white-space:pre-line;">${escapeHtml(m.text)}</div>` : ""}
+            ${m.photo ? `<img src="${m.photo}" alt="Ảnh gửi" style="width:100%;max-width:240px;border-radius:10px;margin-top:6px;display:block;" />` : ""}
+            ${m.video ? `<video src="${m.video}" controls playsinline style="width:100%;max-width:250px;border-radius:10px;margin-top:6px;background:#000;display:block;"></video>` : ""}
+            ${m.doc && m.doc.dataUrl ? `
+              <a class="dm-doc-link" href="${m.doc.dataUrl}" download="${escapeAttr(m.doc.name || "tai-lieu")}">
+                <span>📎 ${escapeHtml(m.doc.name || "Tài liệu")}</span>
+                <span style="opacity:0.75;">(${escapeHtml(formatFileSize(m.doc.size))})</span>
+              </a>
+            ` : ""}
+            <div class="dm-meta">${isMine ? "Bạn" : escapeHtml(peer ? peer.nickname : m.fromUserId)} · ${formatDateTimeVi(m.createdAt)}</div>
+          </div>
+        `;
+      }).join("") : `<div class="muted" style="text-align:center;padding:18px 8px;">Chưa có tin nhắn nào với ${peer ? escapeHtml(peer.nickname) : "bạn bè"}. Hãy gửi tin nhắn đầu tiên!</div>`}
+    </div>
+
+    <div class="field-group" style="margin-bottom:8px;">
+      <input id="dm-text-input" placeholder="Nhắn tin cho ${peer ? escapeAttr(peer.nickname) : "bạn"}..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendDirectMessageToFriend();}" />
+    </div>
+
+    <div class="grid-2" style="gap:6px;margin-bottom:8px;">
+      <label class="small" style="display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--border);border-radius:10px;padding:7px 8px;background:var(--bg);cursor:pointer;font-weight:600;">
+        🖼️ Ảnh bộ sưu tập
+        <input type="file" accept="image/*" style="display:none;" onchange="onDmPhotoSelected(event)" />
+      </label>
+      <label class="small" style="display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--border);border-radius:10px;padding:7px 8px;background:var(--bg);cursor:pointer;font-weight:600;">
+        📷 Chụp ảnh
+        <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="onDmPhotoSelected(event)" />
+      </label>
+      <label class="small" style="display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--border);border-radius:10px;padding:7px 8px;background:var(--bg);cursor:pointer;font-weight:600;">
+        🎬 Video
+        <input type="file" accept="video/*" style="display:none;" onchange="onPostVideoSelected(event, true)" />
+      </label>
+      <label class="small" style="display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--border);border-radius:10px;padding:7px 8px;background:var(--bg);cursor:pointer;font-weight:600;">
+        📎 Tài liệu
+        <input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,.json,.md" style="display:none;" onchange="onDmDocSelected(event)" />
+      </label>
+    </div>
+
+    ${(pendingDmPhoto || pendingDmVideo || pendingDmDoc) ? `
+      <div class="card" style="padding:8px 10px;margin-bottom:8px;box-shadow:none;">
+        <div class="between" style="font-size:12.5px;">
+          <div>
+            ${pendingDmPhoto ? `<span>🖼️ Đã chọn ảnh</span> ` : ""}
+            ${pendingDmVideo ? `<span>🎬 Đã chọn video</span> ` : ""}
+            ${pendingDmDoc ? `<span>📎 ${escapeHtml(pendingDmDoc.name)} (${escapeHtml(formatFileSize(pendingDmDoc.size))})</span>` : ""}
+          </div>
+          <button type="button" class="ghost small" onclick="clearPendingDmAttachments()">✕ Bỏ</button>
+        </div>
+      </div>
+    ` : ""}
+
+    <button type="button" class="primary" style="width:100%;" onclick="sendDirectMessageToFriend()">📤 Gửi tin nhắn</button>
+  `;
+}
+
+function onDmPhotoSelected(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  openPhotoEditor(file, 4/3, (croppedUrl) => {
+    pendingDmPhoto = croppedUrl;
+    showToast("Đã chọn ảnh đính kèm tin nhắn!");
+    render();
+  });
+}
+
+function onDmDocSelected(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  if (file.size > 4 * 1024 * 1024) {
+    showToast("Tài liệu đính kèm nên dưới 4MB để đồng bộ mượt mà.");
+    ev.target.value = "";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingDmDoc = { name: file.name, size: file.size, type: file.type || "application/octet-stream", dataUrl: reader.result };
+    showToast(`Đã đính kèm tài liệu: ${file.name}`);
+    render();
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearPendingDmAttachments() {
+  pendingDmPhoto = "";
+  pendingDmVideo = "";
+  pendingDmDoc = null;
+  render();
+}
+
+function sendDirectMessageToFriend() {
+  const u = currentUser();
+  const friends = (u && u.friends) || [];
+  if (!u || !friends.length) return;
+  const peerId = friends.includes(selectedFriendChatId) ? selectedFriendChatId : friends[0];
+  const text = (document.getElementById("dm-text-input")?.value || "").trim();
+
+  if (!text && !pendingDmPhoto && !pendingDmVideo && !pendingDmDoc) {
+    showToast("Nhập tin nhắn hoặc chọn ảnh, video, tài liệu để gửi.");
+    return;
+  }
+
+  u.privateData.directMessages = u.privateData.directMessages || [];
+  u.privateData.directMessages.push({
+    id: "dm-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
+    fromUserId: u.id,
+    toUserId: peerId,
+    text,
+    photo: pendingDmPhoto || "",
+    video: pendingDmVideo || "",
+    doc: pendingDmDoc ? { ...pendingDmDoc } : null,
+    createdAt: nowIso()
+  });
+
+  pendingDmPhoto = "";
+  pendingDmVideo = "";
+  pendingDmDoc = null;
+  saveDb();
+  showToast("Đã gửi tin nhắn!");
+  render();
+}
+
 function renderSocialTab(u) {
   const friends = u.friends || [];
   const incomingRequests = u.friendRequests || [];
@@ -1859,6 +2091,11 @@ function renderSocialTab(u) {
   feedPosts.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   document.getElementById("main-content").innerHTML = `
+    <div class="card">
+      <div class="card-title"><span>💬 Nhắn tin bạn bè (Ảnh / Video / Tài liệu)</span><span class="badge">${friends.length} bạn</span></div>
+      ${renderFriendChatBoxHtml(u, friends)}
+    </div>
+
     <div class="card">
       <div class="card-title">Đăng trạng thái (Ảnh bộ sưu tập / Chụp ảnh / Video 3-10s)</div>
       <div class="field-group"><textarea id="post-caption" placeholder="Chia sẻ dòng trạng thái học tập hôm nay..."></textarea></div>
@@ -1963,6 +2200,9 @@ function renderSocialTab(u) {
       }).join("") : `<div class="muted">Chưa có bài đăng nào trong bảng tin.</div>`}
     </div>
   `;
+
+  const threadBox = document.getElementById("dm-thread-box");
+  if (threadBox) threadBox.scrollTop = threadBox.scrollHeight;
 }
 
 function submitCommentReply(authorId, postId, commentId, replyToNickname) {
@@ -2452,7 +2692,7 @@ function createMemberAccount() {
     id: newId, email, passwordHash: btoa(pass), role: "member", learnerType, active: true, nickname: nick,
     gender: "Khác", birthDate: "", avatar: "", theme: "light", accent: DEFAULT_ACCENT, checkinMethod: null,
     subjectPoolMode: "all", focusMinutes: 25, customSubjects: [], friends: [u.id], friendRequests: [], sentFriendRequests: [],
-    privateData: { streak: 0, streakRestores: 0, restoredDays: [], awardedWeekMilestones: [], studyLogs: [], pendingProofs: [], penaltyHistory: [], completedChallenges: [], journals: [], posts: [], exams: [] }
+    privateData: { streak: 0, streakRestores: 0, restoredDays: [], awardedWeekMilestones: [], studyLogs: [], pendingProofs: [], penaltyHistory: [], completedChallenges: [], journals: [], posts: [], exams: [], directMessages: [] }
   });
   saveDb(); showToast(`Đã tạo tài khoản ${nick} (${newId})`); render();
 }
