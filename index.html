@@ -182,7 +182,7 @@
 
   .toast {
     position: fixed; top: 66px; left: 50%; transform: translateX(-50%); background: var(--accent); color: var(--accent-contrast);
-    padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 70; display: none; box-shadow: var(--shadow); max-width: 90%; text-align: center;
+    padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 70; display: none; box-shadow: var(--shadow); max-width: 92%; text-align: center;
   }
   .toast.show { display: block; }
 
@@ -481,6 +481,33 @@ let pendingOnboardingLearnerType = "Học sinh";
 let videoTrimState = { file: null, objectUrl: "", duration: 0, startSec: 0, lengthSec: 5, trimmedDataUrl: "", trimmedDuration: 0 };
 let cropState = { img: null, onDone: null, aspect: 0, rotation: 0, flipH: 1, brightness: 100, contrast: 100, cropRect: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }, dragMode: null, startPointer: { x: 0, y: 0 }, startRect: null };
 
+function collectMessageSignaturesForUser(dataObj, userId) {
+  const map = new Map();
+  if (!dataObj || !Array.isArray(dataObj.users) || !userId) return map;
+  for (const author of dataObj.users) {
+    const posts = (author.privateData && author.privateData.posts) || [];
+    for (const post of posts) {
+      for (const cmt of (post.comments || [])) {
+        map.set(`cmt:${author.id}:${post.id}:${cmt.id}`, {
+          fromId: cmt.userId,
+          fromName: cmt.nickname || author.nickname || "Thành viên",
+          text: cmt.text || "",
+          involved: author.id === userId || cmt.userId === userId
+        });
+        for (const rep of (cmt.replies || [])) {
+          map.set(`rep:${author.id}:${post.id}:${cmt.id}:${rep.id}`, {
+            fromId: rep.userId,
+            fromName: rep.nickname || "Thành viên",
+            text: rep.text || "",
+            involved: author.id === userId || cmt.userId === userId || rep.userId === userId
+          });
+        }
+      }
+    }
+  }
+  return map;
+}
+
 function syncToFirebase() {
   if (isApplyingRemoteDb || typeof rtdb === "undefined" || !hasLoadedInitialRemote) return;
   try {
@@ -508,7 +535,15 @@ function initFirebaseRealtimeSync() {
       return;
     }
 
+    const prevMsgMap = hasLoadedInitialRemote && db.sessionUserId
+      ? collectMessageSignaturesForUser(db, db.sessionUserId)
+      : null;
+    const prevBroadcastId = hasLoadedInitialRemote && db.broadcasts && db.broadcasts[0]
+      ? db.broadcasts[0].id
+      : null;
+
     const merged = mergeParsedDb({ ...remoteVal, sessionUserId: db.sessionUserId, activeTab: db.activeTab });
+    const wasInitial = !hasLoadedInitialRemote;
     hasLoadedInitialRemote = true;
     if (JSON.stringify(merged) === JSON.stringify(db)) return;
 
@@ -517,6 +552,21 @@ function initFirebaseRealtimeSync() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
     render();
     isApplyingRemoteDb = false;
+
+    if (!wasInitial && db.sessionUserId) {
+      const topBc = db.broadcasts && db.broadcasts[0];
+      if (topBc && topBc.id !== prevBroadcastId) {
+        triggerSmartAlert(`psh-bc-${topBc.id}`, topBc.title, topBc.message, `🥁 ${topBc.title}: ${topBc.message}`, 5000);
+      }
+      if (prevMsgMap) {
+        const nextMsgMap = collectMessageSignaturesForUser(db, db.sessionUserId);
+        for (const [key, item] of nextMsgMap.entries()) {
+          if (!prevMsgMap.has(key) && item.involved && item.fromId !== db.sessionUserId) {
+            notifyIncomingMessage(item.fromName, item.text);
+          }
+        }
+      }
+    }
   });
 }
 
@@ -527,10 +577,17 @@ function saveDb(pushCloud = true) {
 
 function showToast(msg) {
   const el = document.getElementById("toast");
-  el.textContent = msg;
-  el.classList.add("show");
-  clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => el.classList.remove("show"), 2800);
+  if (el) {
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 3400);
+  }
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate(80);
+    }
+  } catch (e) {}
 }
 
 function currentUser() {
@@ -552,51 +609,97 @@ function getAvailableSubjectsForUser(u, poolOverride) {
   return combined;
 }
 
-/* ==================== THÔNG BÁO HỆ THỐNG & NHẮC CHUỖI / PHẠT ==================== */
+function renderDualPhotoInputs(changeHandlerExpr) {
+  return `
+    <div class="grid-2" style="gap:8px;margin-top:6px;">
+      <label class="small" style="display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);border-radius:10px;padding:9px 10px;background:var(--bg);cursor:pointer;font-weight:600;">
+        🖼️ Bộ sưu tập
+        <input type="file" accept="image/*" style="display:none;" onchange="${changeHandlerExpr}" />
+      </label>
+      <label class="small" style="display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);border-radius:10px;padding:9px 10px;background:var(--bg);cursor:pointer;font-weight:600;">
+        📷 Chụp ảnh
+        <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="${changeHandlerExpr}" />
+      </label>
+    </div>
+  `;
+}
+
+/* ==================== THÔNG BÁO HIỂN THỊ MỌI THIẾT BỊ & ĐIỆN THOẠI ==================== */
 function getCurrentBrandIconUrl() {
   const b = db.brand || DEFAULT_BRAND;
   const u = currentUser();
   const accent = u ? u.accent || DEFAULT_ACCENT : DEFAULT_ACCENT;
-  return (b.iconType === "image" && b.iconImage) ? b.iconImage : buildDynamicIconDataUrl({ bgColor: accent, fgColor: "#ffffff", label: b.iconEmoji || "📚" });
+  return (b.iconType === "image" && b.iconImage)
+    ? b.iconImage
+    : buildDynamicIconDataUrl({ bgColor: accent, fgColor: "#ffffff", label: b.iconEmoji || "📚" });
 }
 
 function requestExternalNotificationPermission(showFeedback = false) {
   if (typeof window === "undefined" || !("Notification" in window)) {
-    if (showFeedback) showToast("Trình duyệt không hỗ trợ thông báo ngoài trang.");
+    if (showFeedback) showToast("Đang dùng thông báo trong app trên thiết bị này.");
     return Promise.resolve("unsupported");
   }
   if (Notification.permission === "granted") {
-    if (showFeedback) showToast("Thông báo ngoài trình duyệt đã bật!");
+    if (showFeedback) showToast("Thông báo đã bật trên mọi thiết bị hỗ trợ!");
     return Promise.resolve("granted");
   }
   if (Notification.permission === "denied") {
-    if (showFeedback) showToast("Quyền thông báo đang bị chặn trong cài đặt trình duyệt.");
+    if (showFeedback) showToast("Quyền thông báo ngoài đang tắt — app vẫn hiện thông báo trực tiếp trên màn hình.");
     return Promise.resolve("denied");
   }
   return Notification.requestPermission().then((perm) => {
-    if (showFeedback) showToast(perm === "granted" ? "Đã bật thông báo ngoài trình duyệt!" : "Chưa cấp quyền thông báo.");
+    if (showFeedback) {
+      showToast(perm === "granted"
+        ? "Đã bật thông báo ngoài & trong app!"
+        : "Đã bật thông báo trong app trên thiết bị này.");
+    }
     return perm;
   }).catch(() => "default");
 }
 
 function sendExternalNotification(title, body, tag = "psh-alert") {
-  if (typeof window === "undefined" || !("Notification" in window) || Notification.permission !== "granted") return false;
+  const cleanTitle = title || ((db.brand && db.brand.name) || "Personal Study Hub");
+  const cleanBody = body || "";
+  if (typeof window === "undefined" || !("Notification" in window)) return false;
+
+  if (Notification.permission === "default") {
+    Notification.requestPermission().catch(() => {});
+  }
+  if (Notification.permission !== "granted") return false;
+
   try {
-    const notif = new Notification(title || "Personal Study Hub", { body, icon: getCurrentBrandIconUrl(), tag, renotify: true });
+    const notif = new Notification(cleanTitle, {
+      body: cleanBody,
+      icon: getCurrentBrandIconUrl(),
+      tag,
+      renotify: true
+    });
     notif.onclick = () => { try { window.focus(); } catch (e) {} notif.close(); };
     return true;
   } catch (e) { return false; }
 }
 
-function triggerSmartAlert(dedupeKey, title, message, toastMsg, cooldownMs = 3600000) {
+function triggerSmartAlert(dedupeKey, title, message, toastMsg, cooldownMs = 600000) {
   window._pshAlertSentMap = window._pshAlertSentMap || {};
   const now = Date.now();
   const last = window._pshAlertSentMap[dedupeKey] || 0;
-  if (toastMsg && now - last >= 15000) showToast(toastMsg);
   if (now - last >= cooldownMs) {
     window._pshAlertSentMap[dedupeKey] = now;
+    if (toastMsg || message) showToast(toastMsg || `${title}: ${message}`);
     sendExternalNotification(title, message, dedupeKey);
   }
+}
+
+function notifyIncomingMessage(senderName, previewText = "") {
+  const brandTitle = (db.brand && db.brand.name) || "Personal Study Hub";
+  const cleanName = (senderName || "Ai đó").trim();
+  const cleanPreview = (previewText || "").trim();
+  const title = `Có tin nhắn từ ${cleanName}`;
+  const body = cleanPreview
+    ? `${cleanName}: ${cleanPreview.slice(0, 90)}`
+    : `Bạn có tin nhắn mới từ ${cleanName} trên ${brandTitle}.`;
+  showToast(`💬 ${title}${cleanPreview ? ` — ${cleanPreview.slice(0, 45)}` : ""}`);
+  sendExternalNotification(title, body, `psh-msg-${Date.now()}`);
 }
 
 function runAllSmartNotificationsForUser(u, expiredProofs = [], newlyEscalatedPenalties = []) {
@@ -1185,7 +1288,7 @@ function renderLoginView() {
       <div class="card-title">Quy luật học tập tiến bộ</div>
       <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px;">
         <li>Điểm danh môn học bằng quét mã QR thật hoặc bấm trực tiếp, sau đó học theo thời gian cài đặt.</li>
-        <li>Hết giờ học cần nộp ảnh minh chứng trong vòng <strong>24 giờ</strong>; quá 24h chưa nộp sẽ kích hoạt hình phạt học tập ngẫu nhiên.</li>
+        <li>Hết giờ học cần nộp ảnh minh chứng (chọn từ bộ sưu tập hoặc chụp ảnh) trong vòng <strong>24 giờ</strong>; quá 24h chưa nộp sẽ kích hoạt hình phạt học tập ngẫu nhiên.</li>
         <li>Chuỗi học liên tiếp sẽ reset nếu bỏ ngày; học tròn 7 ngày nhận thêm <strong>+2 lần khôi phục chuỗi</strong> cho tuần kế tiếp.</li>
       </ul>
     </div>
@@ -1275,10 +1378,10 @@ function renderHomeTab(u) {
   const unfinishedPenalties = (u.privateData.penaltyHistory || []).filter((p) => !p.completed);
 
   const notifBadge = (typeof window === "undefined" || !("Notification" in window))
-    ? `<span class="badge">🔕 Không hỗ trợ thông báo ngoài</span>`
+    ? `<span class="badge">🔔 Thông báo mọi thiết bị: Bật</span>`
     : Notification.permission === "granted"
-      ? `<span class="badge">🔔 Thông báo ngoài: Bật</span>`
-      : `<button type="button" class="primary small" onclick="requestExternalNotificationPermission(true).then(() => render())">🔔 Bật thông báo ngoài</button>`;
+      ? `<span class="badge">🔔 Thông báo đầy đủ: Bật</span>`
+      : `<button type="button" class="primary small" onclick="requestExternalNotificationPermission(true).then(() => render())">🔔 Bật thông báo</button>`;
 
   const poolSelectorHtml = `
     <div class="field-group">
@@ -1296,12 +1399,12 @@ function renderHomeTab(u) {
     <div class="grid-2" style="margin-bottom:8px;">
       <button type="button" class="small" onclick="openCameraQrScannerModal()">📷 Quét QR camera</button>
       <label class="small" style="display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:600;">
-        🖼️ Tải ảnh mã QR
+        🖼️ Chọn từ bộ sưu tập
         <input type="file" accept="image/*" style="display:none;" onchange="handleQrImageUpload(event)" />
       </label>
     </div>
     <div id="qr-scan-status" class="muted" style="margin-bottom:8px;">
-      ${lastQrImageDataUrl ? `<button type="button" class="ghost small" style="padding:0;text-decoration:underline;" onclick="openLastQrPhotoEditor()">✂️ Chỉnh sửa ảnh QR vừa tải</button>` : "Quét QR trực tiếp hoặc tải ảnh QR để tự điền mã."}
+      ${lastQrImageDataUrl ? `<button type="button" class="ghost small" style="padding:0;text-decoration:underline;" onclick="openLastQrPhotoEditor()">✂️ Chỉnh sửa ảnh QR vừa tải</button>` : "Quét QR trực tiếp hoặc chọn ảnh QR từ bộ sưu tập để tự điền mã."}
     </div>
     <div class="field-group"><label class="field-label">Mã QR môn học</label><input id="qr-code-input" placeholder="Ví dụ: TOAN-01" /></div>
     <div class="field-group"><label class="field-label">Thời gian học (phút)</label><input id="study-minutes-input" type="number" min="1" max="300" value="${u.focusMinutes || 25}" /></div>
@@ -1488,14 +1591,14 @@ function openProofModal() {
     return;
   }
   modalCard.innerHTML = `
-    <div class="card-title"><span>Chụp / Tải ảnh minh chứng (Hạn 24h)</span><button class="ghost small" onclick="closeModal()">✕</button></div>
-    <p class="muted" style="margin:0 0 12px;">Tự nhận xét (tùy chọn) và chọn/chụp ảnh minh chứng.</p>
+    <div class="card-title"><span>Nộp ảnh minh chứng (Hạn 24h)</span><button class="ghost small" onclick="closeModal()">✕</button></div>
+    <p class="muted" style="margin:0 0 12px;">Tự nhận xét (tùy chọn), sau đó chọn ảnh từ bộ sưu tập hoặc chụp ảnh mới.</p>
     ${proofs.map((p) => `
       <div class="card" style="margin-bottom:10px;box-shadow:none;">
         <div style="font-weight:700;margin-bottom:6px;">${escapeHtml(p.subject)} · ${p.minutes} phút</div>
         <div class="muted" style="margin-bottom:8px;">Bắt đầu tính 24h: ${formatDateTimeVi(p.deadlineOrCreatedAt)}</div>
         <div class="field-group"><label class="field-label">✍️ Tự nhận xét (tùy chọn)</label><textarea id="proof-review-${escapeAttr(p.id)}" placeholder="Ghi chú sau buổi học..."></textarea></div>
-        <input type="file" accept="image/*" capture="environment" onchange="submitProofPhoto('${escapeJs(p.id)}', event)" />
+        ${renderDualPhotoInputs(`submitProofPhoto('${escapeJs(p.id)}', event)`)}
       </div>
     `).join("")}
   `;
@@ -1532,7 +1635,7 @@ function requestChallengeProof(challengeText) {
     <div class="card-title"><span>Minh chứng thử thách</span><button class="ghost small" onclick="closeModal()">✕</button></div>
     <div class="card" style="margin-bottom:12px;box-shadow:none;"><div style="font-weight:700;font-size:14px;">${escapeHtml(challengeText)}</div></div>
     <div class="field-group"><label class="field-label">✍️ Tự nhận xét (tùy chọn)</label><textarea id="challenge-review-input" placeholder="Cảm nhận sau thử thách..."></textarea></div>
-    <input type="file" accept="image/*" capture="environment" onchange="onChallengeProofFileSelected('${escapeJs(challengeText)}', event)" />
+    ${renderDualPhotoInputs(`onChallengeProofFileSelected('${escapeJs(challengeText)}', event)`)}
   `;
   document.getElementById("modal-backdrop").classList.add("open");
 }
@@ -1594,7 +1697,7 @@ function requestPenaltyProof(penaltyId) {
     <div class="card-title"><span>Minh chứng hoàn thành phạt</span><button class="ghost small" onclick="closeModal()">✕</button></div>
     <div class="card" style="margin-bottom:12px;box-shadow:none;"><div style="font-weight:700;font-size:13px;">${escapeHtml(item.penalty)}</div></div>
     <div class="field-group"><label class="field-label">✍️ Tự nhận xét (tùy chọn)</label><textarea id="penalty-review-input" placeholder="Bài học rút ra..."></textarea></div>
-    <input type="file" accept="image/*" capture="environment" onchange="onPenaltyProofFileSelected('${penaltyId}', event)" />
+    ${renderDualPhotoInputs(`onPenaltyProofFileSelected('${penaltyId}', event)`)}
   `;
   document.getElementById("modal-backdrop").classList.add("open");
 }
@@ -1757,12 +1860,21 @@ function renderSocialTab(u) {
 
   document.getElementById("main-content").innerHTML = `
     <div class="card">
-      <div class="card-title">Đăng trạng thái (Ảnh cắt chỉnh / Video 3-10s)</div>
+      <div class="card-title">Đăng trạng thái (Ảnh bộ sưu tập / Chụp ảnh / Video 3-10s)</div>
       <div class="field-group"><textarea id="post-caption" placeholder="Chia sẻ dòng trạng thái học tập hôm nay..."></textarea></div>
       <div class="grid-2" style="margin-bottom:10px;">
         <div>
           <label class="field-label">Ảnh trạng thái</label>
-          <input id="post-photo-file" type="file" accept="image/*" onchange="onPostPhotoSelected(event)" />
+          <div class="row" style="gap:6px;">
+            <label class="small" style="flex:1;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:10px;padding:7px 8px;background:var(--bg);cursor:pointer;font-weight:600;">
+              🖼️ Bộ sưu tập
+              <input type="file" accept="image/*" style="display:none;" onchange="onPostPhotoSelected(event)" />
+            </label>
+            <label class="small" style="flex:1;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:10px;padding:7px 8px;background:var(--bg);cursor:pointer;font-weight:600;">
+              📷 Chụp
+              <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="onPostPhotoSelected(event)" />
+            </label>
+          </div>
           <div id="post-cropped-preview" style="margin-top:6px;"></div>
         </div>
         <div>
@@ -2160,9 +2272,14 @@ function renderProfileTab(u) {
             ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">${escapeHtml(currentLearnerType)}</span>`)}
           </div>
           <div class="muted">ID: ${u.id} · ${escapeHtml(u.email)}</div>
-          <label class="small" style="display:inline-block;margin-top:6px;border:1px solid var(--border);padding:5px 10px;border-radius:10px;cursor:pointer;">
-            Đổi avatar & cắt ảnh <input type="file" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
-          </label>
+          <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap;">
+            <label class="small" style="display:inline-block;border:1px solid var(--border);padding:5px 10px;border-radius:10px;cursor:pointer;">
+              🖼️ Bộ sưu tập <input type="file" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
+            </label>
+            <label class="small" style="display:inline-block;border:1px solid var(--border);padding:5px 10px;border-radius:10px;cursor:pointer;">
+              📷 Chụp ảnh <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleAvatarUpload(event)" />
+            </label>
+          </div>
         </div>
       </div>
       <div class="field-group"><label class="field-label">Biệt danh</label><input id="prof-nick" value="${escapeAttr(u.nickname)}" /></div>
@@ -2179,7 +2296,13 @@ function renderProfileTab(u) {
       </div>
       <div class="grid-2" style="margin-bottom:10px;">
         <div><label class="field-label">Email đăng nhập</label><input id="prof-email" type="email" value="${escapeAttr(u.email)}" /></div>
-        <div><label class="field-label">Mật khẩu mới</label><input id="prof-pass" type="password" placeholder="Để trống nếu giữ cũ" /></div>
+        <div>
+          <label class="field-label">Mật khẩu mới</label>
+          <div class="row" style="gap:6px;">
+            <input id="prof-pass" type="password" placeholder="Để trống nếu giữ cũ" autocomplete="new-password" />
+            <button type="button" id="toggle-prof-pass-btn" class="small" onclick="togglePasswordVisibility('prof-pass', 'toggle-prof-pass-btn')">👁️</button>
+          </div>
+        </div>
       </div>
       <button class="primary" style="width:100%;" onclick="saveProfileInfo()">Lưu thông tin cá nhân</button>
     </div>
@@ -2208,14 +2331,14 @@ function renderProfileTab(u) {
     <div class="card">
       <div class="card-title">Cài đặt điểm danh & Thời gian học</div>
       <div class="field-group">
-        <label class="field-label">Thông báo ra bên ngoài</label>
-        <button type="button" class="primary small" onclick="requestExternalNotificationPermission(true).then(() => render())">🔔 Cấp quyền thông báo</button>
+        <label class="field-label">Thông báo trên thiết bị</label>
+        <button type="button" class="primary small" onclick="requestExternalNotificationPermission(true).then(() => render())">🔔 Bật / Kiểm tra thông báo</button>
       </div>
       <div class="field-group">
         <label class="field-label">Kiểu điểm danh</label>
         <select onchange="u.checkinMethod=this.value;saveDb();render()">
           <option value="direct" ${u.checkinMethod === "direct" ? "selected" : ""}>Bấm trực tiếp trong app</option>
-          <option value="qr" ${u.checkinMethod === "qr" ? "selected" : ""}>Mã QR (Camera / Tải ảnh / Nhập mã)</option>
+          <option value="qr" ${u.checkinMethod === "qr" ? "selected" : ""}>Mã QR (Camera / Bộ sưu tập / Nhập mã)</option>
         </select>
       </div>
       <div class="field-group">
@@ -2368,6 +2491,7 @@ function sendBroadcast() {
   db.broadcasts.unshift({ id: "bc-" + Date.now(), title, message: msg, createdAt: nowIso() });
   db.brand.lastRepeatAlertAt = nowIso();
   saveDb();
+  showToast(`🥁 ${title}: ${msg}`);
   sendExternalNotification(title, msg, "psh-broadcast");
   render();
 }
