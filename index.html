@@ -190,6 +190,13 @@
     border-radius: 9px; background: rgba(128, 128, 128, 0.14); font-size: 12px; font-weight: 600;
     text-decoration: none; color: inherit; word-break: break-all;
   }
+  .mention-tag {
+    display: inline; font-weight: 700; padding: 1px 5px; border-radius: 6px;
+    background: rgba(59, 130, 246, 0.16); color: var(--text);
+  }
+  .dm-bubble.mine .mention-tag {
+    background: rgba(255, 255, 255, 0.22); color: var(--accent-contrast);
+  }
 
   .qr-box { background: #ffffff; color: #111111; border: 1px solid #d4d4d8; border-radius: 14px; padding: 14px; text-align: center; }
   .qr-canvas-holder { display: flex; justify-content: center; align-items: center; margin: 8px auto; padding: 8px; background: #ffffff; border-radius: 10px; width: fit-content; }
@@ -363,6 +370,7 @@ function createDefaultDb() {
     sharedSubjects: DEFAULT_SHARED_SUBJECTS.map((s) => ({ ...s })),
     penalties: [...DEFAULT_PENALTIES],
     challenges: [...DEFAULT_CHALLENGES],
+    chatGroups: [],
     broadcasts: [
       {
         id: "bc-init",
@@ -414,6 +422,18 @@ function normalizeSubjectItem(item, defaultScope = "personal") {
   return { name: name || code, code: code || name.toUpperCase(), scope: item.scope === "shared" ? "shared" : defaultScope };
 }
 
+function normalizeChatGroup(grp) {
+  if (!grp || !grp.id) return null;
+  return {
+    id: String(grp.id),
+    name: String(grp.name || "Nhóm học tập").trim() || "Nhóm học tập",
+    creatorId: grp.creatorId || PRIMARY_OWNER_ID,
+    memberIds: Array.isArray(grp.memberIds) ? Array.from(new Set(grp.memberIds)) : [],
+    messages: Array.isArray(grp.messages) ? grp.messages : [],
+    createdAt: grp.createdAt || nowIso()
+  };
+}
+
 function mergeParsedDb(parsed) {
   const base = createDefaultDb();
   const primaryTemplate = base.users[0];
@@ -452,6 +472,7 @@ function mergeParsedDb(parsed) {
         journals: Array.isArray(pd.journals) ? pd.journals : [],
         posts: (Array.isArray(pd.posts) ? pd.posts : []).map((pt) => ({
           ...pt,
+          mentions: Array.isArray(pt && pt.mentions) ? pt.mentions : [],
           likes: Array.isArray(pt && pt.likes) ? pt.likes : [],
           dislikes: Array.isArray(pt && pt.dislikes) ? pt.dislikes : [],
           comments: (Array.isArray(pt && pt.comments) ? pt.comments : []).map((c) => ({
@@ -467,6 +488,9 @@ function mergeParsedDb(parsed) {
 
   if (!normalizedUsers.some((u) => u.id === PRIMARY_OWNER_ID)) normalizedUsers.unshift(primaryTemplate);
 
+  const rawGroups = (parsed && Array.isArray(parsed.chatGroups)) ? parsed.chatGroups : [];
+  const normalizedGroups = rawGroups.map(normalizeChatGroup).filter(Boolean);
+
   return {
     ...base,
     ...(parsed || {}),
@@ -474,6 +498,7 @@ function mergeParsedDb(parsed) {
     sharedSubjects: normalizedSharedSubjects,
     penalties: (parsed && Array.isArray(parsed.penalties) && parsed.penalties.length) ? parsed.penalties : [...DEFAULT_PENALTIES],
     challenges: (parsed && Array.isArray(parsed.challenges) && parsed.challenges.length) ? parsed.challenges : [...DEFAULT_CHALLENGES],
+    chatGroups: normalizedGroups,
     broadcasts: (parsed && Array.isArray(parsed.broadcasts)) ? parsed.broadcasts : base.broadcasts,
     users: normalizedUsers
   };
@@ -503,7 +528,11 @@ let lastQrImageDataUrl = "";
 let activeReplyTargetKey = "";
 let pendingOnboardingLearnerType = "Học sinh";
 
+let chatMode = "dm"; // "dm" | "group"
 let selectedFriendChatId = "";
+let selectedGroupChatId = "";
+let showCreateGroupForm = false;
+let pendingGroupMemberIds = [];
 let pendingDmPhoto = "";
 let pendingDmVideo = "";
 let pendingDmDoc = null;
@@ -512,6 +541,31 @@ let dmVideoTarget = false;
 let videoTrimState = { file: null, objectUrl: "", duration: 0, startSec: 0, lengthSec: 5, trimmedDataUrl: "", trimmedDuration: 0 };
 let cropState = { img: null, onDone: null, aspect: 0, rotation: 0, flipH: 1, brightness: 100, contrast: 100, cropRect: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }, dragMode: null, startPointer: { x: 0, y: 0 }, startRect: null };
 
+function formatTextWithMentions(rawText) {
+  const text = String(rawText || "");
+  if (!text) return "";
+  const parts = text.split(/(@[^\s@.,!?;:()[\]]+)/g);
+  return parts.map((part) => {
+    if (/^@[^\s@.,!?;:()[\]]+$/.test(part)) {
+      return `<span class="mention-tag">${escapeHtml(part)}</span>`;
+    }
+    return escapeHtml(part);
+  }).join("");
+}
+
+function extractMentionedUserIds(text) {
+  const clean = String(text || "").toLowerCase();
+  if (!clean.includes("@")) return [];
+  const matched = new Set();
+  for (const person of db.users) {
+    const nick = String(person.nickname || "").trim().toLowerCase();
+    const idStr = String(person.id || "").trim().toLowerCase();
+    if (nick && clean.includes(`@${nick}`)) matched.add(person.id);
+    if (idStr && clean.includes(`@${idStr}`)) matched.add(person.id);
+  }
+  return Array.from(matched);
+}
+
 function collectMessageSignaturesForUser(dataObj, userId) {
   const map = new Map();
   if (!dataObj || !Array.isArray(dataObj.users) || !userId) return map;
@@ -519,6 +573,15 @@ function collectMessageSignaturesForUser(dataObj, userId) {
   for (const author of dataObj.users) {
     const pd = author.privateData || {};
     for (const post of (pd.posts || [])) {
+      const postMentioned = Array.isArray(post.mentions) && post.mentions.includes(userId);
+      if (postMentioned && author.id !== userId) {
+        map.set(`post-tag:${author.id}:${post.id}`, {
+          fromId: author.id,
+          fromName: author.nickname || "Thành viên",
+          text: `Đã tag bạn trong bài đăng: "${post.caption || "[Ảnh/Video]"}"`,
+          involved: true
+        });
+      }
       for (const cmt of (post.comments || [])) {
         map.set(`cmt:${author.id}:${post.id}:${cmt.id}`, {
           fromId: cmt.userId,
@@ -552,6 +615,28 @@ function collectMessageSignaturesForUser(dataObj, userId) {
       }
     }
   }
+
+  for (const grp of (dataObj.chatGroups || [])) {
+    if (!Array.isArray(grp.memberIds) || !grp.memberIds.includes(userId)) continue;
+    for (const gm of (grp.messages || [])) {
+      if (gm.fromUserId && gm.fromUserId !== userId) {
+        const sender = dataObj.users.find((x) => x.id === gm.fromUserId);
+        const senderName = sender ? sender.nickname : gm.fromUserId;
+        const isTagged = Array.isArray(gm.mentions) && gm.mentions.includes(userId);
+        const bodyPreview = gm.text
+          || (gm.photo ? "[Hình ảnh]" : "")
+          || (gm.video ? "[Video]" : "")
+          || (gm.doc ? `[Tài liệu: ${gm.doc.name || "tệp"}]` : "Tin nhắn nhóm");
+        map.set(`grp:${grp.id}:${gm.id}`, {
+          fromId: gm.fromUserId,
+          fromName: `${senderName} (${grp.name})`,
+          text: isTagged ? `📌 Tag bạn: ${bodyPreview}` : bodyPreview,
+          involved: true
+        });
+      }
+    }
+  }
+
   return map;
 }
 
@@ -1915,7 +2000,7 @@ function deleteExamSubjectScore(examId, subId) {
   saveDb(); render();
 }
 
-/* ==================== TAB BẢNG TIN, NHẮN TIN BẠN BÈ & KẾT BẠN ==================== */
+/* ==================== TAB BẢNG TIN, NHẮN TIN NHÓM & TAG TÊN ==================== */
 function getConversationMessages(meId, peerId) {
   const list = [];
   for (const person of db.users) {
@@ -1930,52 +2015,188 @@ function getConversationMessages(meId, peerId) {
   return Array.from(unique.values()).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 }
 
+function getUserChatGroups(userId) {
+  return (db.chatGroups || []).filter((g) => Array.isArray(g.memberIds) && g.memberIds.includes(userId));
+}
+
+function appendMentionToInput(inputId, nickname) {
+  const el = document.getElementById(inputId);
+  if (!el || !nickname) return;
+  const tag = `@${nickname.trim()} `;
+  const cur = el.value || "";
+  if (cur.length > 0 && !/\s$/.test(cur)) el.value = `${cur} ${tag}`;
+  else el.value = `${cur}${tag}`;
+  el.focus();
+}
+
+function togglePendingGroupMember(memberId) {
+  if (!memberId) return;
+  const idx = pendingGroupMemberIds.indexOf(memberId);
+  if (idx >= 0) pendingGroupMemberIds.splice(idx, 1);
+  else pendingGroupMemberIds.push(memberId);
+  render();
+}
+
+function createChatGroup() {
+  const u = currentUser();
+  if (!u) return;
+  const name = (document.getElementById("new-group-name-input")?.value || "").trim();
+  if (!name) { showToast("Vui lòng nhập tên nhóm trò chuyện."); return; }
+  const members = Array.from(new Set([u.id, ...pendingGroupMemberIds.filter((id) => (u.friends || []).includes(id))]));
+  if (members.length < 2) { showToast("Hãy chọn ít nhất 1 người bạn để tạo nhóm."); return; }
+
+  const grp = {
+    id: "grp-" + Date.now(),
+    name,
+    creatorId: u.id,
+    memberIds: members,
+    messages: [],
+    createdAt: nowIso()
+  };
+  db.chatGroups = db.chatGroups || [];
+  db.chatGroups.unshift(grp);
+  selectedGroupChatId = grp.id;
+  chatMode = "group";
+  showCreateGroupForm = false;
+  pendingGroupMemberIds = [];
+  saveDb();
+  showToast(`Đã tạo nhóm "${name}"!`);
+  render();
+}
+
+function renderMessageBodyHtml(m) {
+  return `
+    ${m.text ? `<div style="white-space:pre-line;">${formatTextWithMentions(m.text)}</div>` : ""}
+    ${m.photo ? `<img src="${m.photo}" alt="Ảnh gửi" style="width:100%;max-width:240px;border-radius:10px;margin-top:6px;display:block;" />` : ""}
+    ${m.video ? `<video src="${m.video}" controls playsinline style="width:100%;max-width:250px;border-radius:10px;margin-top:6px;background:#000;display:block;"></video>` : ""}
+    ${m.doc && m.doc.dataUrl ? `
+      <a class="dm-doc-link" href="${m.doc.dataUrl}" download="${escapeAttr(m.doc.name || "tai-lieu")}">
+        <span>📎 ${escapeHtml(m.doc.name || "Tài liệu")}</span>
+        <span style="opacity:0.75;">(${escapeHtml(formatFileSize(m.doc.size))})</span>
+      </a>
+    ` : ""}
+  `;
+}
+
 function renderFriendChatBoxHtml(u, friends) {
-  if (!friends.length) {
-    return `<div class="muted">Kết bạn trước để nhắn tin, gửi ảnh, video và tài liệu cho bạn bè nhé.</div>`;
+  const myGroups = getUserChatGroups(u.id);
+  const activeMode = (chatMode === "group" && myGroups.length) ? "group" : "dm";
+  chatMode = activeMode;
+
+  const createGroupPanelHtml = showCreateGroupForm ? `
+    <div class="card" style="margin-bottom:10px;box-shadow:none;background:var(--bg);">
+      <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">Tạo nhóm trò chuyện mới</div>
+      <div class="field-group">
+        <input id="new-group-name-input" placeholder="Tên nhóm (VD: Nhóm Toán 12, Đội dự án...)" />
+      </div>
+      <div class="field-label" style="margin-bottom:6px;">Chọn bạn bè vào nhóm:</div>
+      <div class="pill-list" style="margin-bottom:10px;">
+        ${friends.length ? friends.map((fid) => {
+          const fu = db.users.find((x) => x.id === fid);
+          const picked = pendingGroupMemberIds.includes(fid);
+          return `<button type="button" class="chip ${picked ? "selected" : ""}" onclick="togglePendingGroupMember('${escapeJs(fid)}')">${picked ? "✓ " : "+ "}${fu ? escapeHtml(fu.nickname) : fid}</button>`;
+        }).join("") : `<span class="muted">Chưa có bạn bè để thêm vào nhóm.</span>`}
+      </div>
+      <div class="row" style="gap:6px;">
+        <button type="button" class="primary small" style="flex:1;" onclick="createChatGroup()">Tạo nhóm</button>
+        <button type="button" class="small" onclick="showCreateGroupForm=false;render()">Hủy</button>
+      </div>
+    </div>
+  ` : "";
+
+  if (!friends.length && !myGroups.length) {
+    return `
+      <div class="row" style="gap:6px;margin-bottom:8px;">
+        <button type="button" class="primary small" onclick="showCreateGroupForm=!showCreateGroupForm;render()">+ Tạo nhóm</button>
+      </div>
+      ${createGroupPanelHtml}
+      <div class="muted">Kết bạn trước để nhắn tin, tạo nhóm và tag tên bạn bè nhé.</div>
+    `;
   }
-  const activePeerId = friends.includes(selectedFriendChatId) ? selectedFriendChatId : friends[0];
-  selectedFriendChatId = activePeerId;
-  const peer = db.users.find((x) => x.id === activePeerId);
-  const messages = getConversationMessages(u.id, activePeerId);
+
+  let threadHtml = "";
+  let tagCandidates = [];
+  let placeholderText = "Nhắn tin...";
+
+  if (activeMode === "group") {
+    const activeGrp = myGroups.find((g) => g.id === selectedGroupChatId) || myGroups[0];
+    selectedGroupChatId = activeGrp.id;
+    const msgs = activeGrp.messages || [];
+    tagCandidates = (activeGrp.memberIds || [])
+      .filter((mid) => mid !== u.id)
+      .map((mid) => db.users.find((x) => x.id === mid))
+      .filter(Boolean);
+    placeholderText = `Nhắn vào ${activeGrp.name} (gõ @ để tag)...`;
+
+    threadHtml = msgs.length ? msgs.map((m) => {
+      const isMine = m.fromUserId === u.id;
+      const sender = db.users.find((x) => x.id === m.fromUserId);
+      return `
+        <div class="dm-bubble ${isMine ? "mine" : ""}">
+          ${!isMine ? `<div style="font-size:11px;font-weight:700;margin-bottom:2px;">${escapeHtml(sender ? sender.nickname : m.fromUserId)}</div>` : ""}
+          ${renderMessageBodyHtml(m)}
+          <div class="dm-meta">${isMine ? "Bạn" : escapeHtml(sender ? sender.nickname : m.fromUserId)} · ${formatDateTimeVi(m.createdAt)}</div>
+        </div>
+      `;
+    }).join("") : `<div class="muted" style="text-align:center;padding:18px 8px;">Chưa có tin nhắn trong nhóm "${escapeHtml(activeGrp.name)}".</div>`;
+  } else {
+    const activePeerId = friends.includes(selectedFriendChatId) ? selectedFriendChatId : friends[0];
+    selectedFriendChatId = activePeerId;
+    const peer = db.users.find((x) => x.id === activePeerId);
+    const messages = getConversationMessages(u.id, activePeerId);
+    tagCandidates = peer ? [peer] : [];
+    placeholderText = `Nhắn tin cho ${peer ? escapeAttr(peer.nickname) : "bạn"}...`;
+
+    threadHtml = messages.length ? messages.map((m) => {
+      const isMine = m.fromUserId === u.id;
+      return `
+        <div class="dm-bubble ${isMine ? "mine" : ""}">
+          ${renderMessageBodyHtml(m)}
+          <div class="dm-meta">${isMine ? "Bạn" : escapeHtml(peer ? peer.nickname : m.fromUserId)} · ${formatDateTimeVi(m.createdAt)}</div>
+        </div>
+      `;
+    }).join("") : `<div class="muted" style="text-align:center;padding:18px 8px;">Chưa có tin nhắn nào với ${peer ? escapeHtml(peer.nickname) : "bạn bè"}. Hãy gửi tin nhắn đầu tiên!</div>`;
+  }
 
   return `
-    <div class="pill-list" style="margin-bottom:10px;">
-      ${friends.map((fid) => {
-        const fu = db.users.find((x) => x.id === fid);
-        const unreadCount = (((fu && fu.privateData && fu.privateData.directMessages) || [])
-          .filter((m) => m.toUserId === u.id)).length;
-        return `
-          <button type="button" class="chip ${fid === activePeerId ? "selected" : ""}" onclick="selectedFriendChatId='${escapeJs(fid)}';render()">
-            <span>💬 ${fu ? escapeHtml(fu.nickname) : fid}</span>
-            ${unreadCount ? `<span class="badge">${unreadCount}</span>` : ""}
-          </button>
-        `;
-      }).join("")}
+    <div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+      <button type="button" class="small ${activeMode === "dm" ? "primary" : ""}" onclick="chatMode='dm';render()">💬 Chat riêng (${friends.length})</button>
+      <button type="button" class="small ${activeMode === "group" ? "primary" : ""}" onclick="chatMode='group';render()">👥 Nhóm chat (${myGroups.length})</button>
+      <button type="button" class="small" onclick="showCreateGroupForm=!showCreateGroupForm;render()">+ Tạo nhóm</button>
     </div>
 
-    <div class="dm-thread" id="dm-thread-box">
-      ${messages.length ? messages.map((m) => {
-        const isMine = m.fromUserId === u.id;
-        return `
-          <div class="dm-bubble ${isMine ? "mine" : ""}">
-            ${m.text ? `<div style="white-space:pre-line;">${escapeHtml(m.text)}</div>` : ""}
-            ${m.photo ? `<img src="${m.photo}" alt="Ảnh gửi" style="width:100%;max-width:240px;border-radius:10px;margin-top:6px;display:block;" />` : ""}
-            ${m.video ? `<video src="${m.video}" controls playsinline style="width:100%;max-width:250px;border-radius:10px;margin-top:6px;background:#000;display:block;"></video>` : ""}
-            ${m.doc && m.doc.dataUrl ? `
-              <a class="dm-doc-link" href="${m.doc.dataUrl}" download="${escapeAttr(m.doc.name || "tai-lieu")}">
-                <span>📎 ${escapeHtml(m.doc.name || "Tài liệu")}</span>
-                <span style="opacity:0.75;">(${escapeHtml(formatFileSize(m.doc.size))})</span>
-              </a>
-            ` : ""}
-            <div class="dm-meta">${isMine ? "Bạn" : escapeHtml(peer ? peer.nickname : m.fromUserId)} · ${formatDateTimeVi(m.createdAt)}</div>
-          </div>
-        `;
-      }).join("") : `<div class="muted" style="text-align:center;padding:18px 8px;">Chưa có tin nhắn nào với ${peer ? escapeHtml(peer.nickname) : "bạn bè"}. Hãy gửi tin nhắn đầu tiên!</div>`}
-    </div>
+    ${createGroupPanelHtml}
+
+    ${activeMode === "group" ? `
+      <div class="pill-list" style="margin-bottom:10px;">
+        ${myGroups.map((g) => `<button type="button" class="chip ${g.id === selectedGroupChatId ? "selected" : ""}" onclick="selectedGroupChatId='${escapeJs(g.id)}';render()">👥 ${escapeHtml(g.name)} (${(g.memberIds || []).length})</button>`).join("")}
+      </div>
+    ` : `
+      <div class="pill-list" style="margin-bottom:10px;">
+        ${friends.map((fid) => {
+          const fu = db.users.find((x) => x.id === fid);
+          const unreadCount = (((fu && fu.privateData && fu.privateData.directMessages) || [])
+            .filter((m) => m.toUserId === u.id)).length;
+          return `
+            <button type="button" class="chip ${fid === selectedFriendChatId ? "selected" : ""}" onclick="selectedFriendChatId='${escapeJs(fid)}';render()">
+              <span>💬 ${fu ? escapeHtml(fu.nickname) : fid}</span>
+              ${unreadCount ? `<span class="badge">${unreadCount}</span>` : ""}
+            </button>
+          `;
+        }).join("")}
+      </div>
+    `}
+
+    <div class="dm-thread" id="dm-thread-box">${threadHtml}</div>
+
+    ${tagCandidates.length ? `
+      <div class="pill-list" style="margin-bottom:8px;">
+        ${tagCandidates.map((tc) => `<button type="button" class="chip" onclick="appendMentionToInput('dm-text-input', '${escapeJs(tc.nickname)}')">@${escapeHtml(tc.nickname)}</button>`).join("")}
+      </div>
+    ` : ""}
 
     <div class="field-group" style="margin-bottom:8px;">
-      <input id="dm-text-input" placeholder="Nhắn tin cho ${peer ? escapeAttr(peer.nickname) : "bạn"}..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendDirectMessageToFriend();}" />
+      <input id="dm-text-input" placeholder="${placeholderText}" onkeydown="if(event.key==='Enter'){event.preventDefault();sendDirectMessageToFriend();}" />
     </div>
 
     <div class="grid-2" style="gap:6px;margin-bottom:8px;">
@@ -2050,9 +2271,7 @@ function clearPendingDmAttachments() {
 
 function sendDirectMessageToFriend() {
   const u = currentUser();
-  const friends = (u && u.friends) || [];
-  if (!u || !friends.length) return;
-  const peerId = friends.includes(selectedFriendChatId) ? selectedFriendChatId : friends[0];
+  if (!u) return;
   const text = (document.getElementById("dm-text-input")?.value || "").trim();
 
   if (!text && !pendingDmPhoto && !pendingDmVideo && !pendingDmDoc) {
@@ -2060,17 +2279,31 @@ function sendDirectMessageToFriend() {
     return;
   }
 
-  u.privateData.directMessages = u.privateData.directMessages || [];
-  u.privateData.directMessages.push({
-    id: "dm-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
+  const mentions = extractMentionedUserIds(text);
+  const payload = {
+    id: "msg-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
     fromUserId: u.id,
-    toUserId: peerId,
     text,
+    mentions,
     photo: pendingDmPhoto || "",
     video: pendingDmVideo || "",
     doc: pendingDmDoc ? { ...pendingDmDoc } : null,
     createdAt: nowIso()
-  });
+  };
+
+  if (chatMode === "group") {
+    const myGroups = getUserChatGroups(u.id);
+    const activeGrp = myGroups.find((g) => g.id === selectedGroupChatId) || myGroups[0];
+    if (!activeGrp) { showToast("Chưa chọn nhóm trò chuyện."); return; }
+    activeGrp.messages = activeGrp.messages || [];
+    activeGrp.messages.push(payload);
+  } else {
+    const friends = u.friends || [];
+    if (!friends.length) return;
+    const peerId = friends.includes(selectedFriendChatId) ? selectedFriendChatId : friends[0];
+    u.privateData.directMessages = u.privateData.directMessages || [];
+    u.privateData.directMessages.push({ ...payload, toUserId: peerId });
+  }
 
   pendingDmPhoto = "";
   pendingDmVideo = "";
@@ -2090,15 +2323,22 @@ function renderSocialTab(u) {
   });
   feedPosts.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
+  const taggableUsers = db.users.filter((other) => other.id !== u.id && (friends.includes(other.id) || other.role === "owner"));
+
   document.getElementById("main-content").innerHTML = `
     <div class="card">
-      <div class="card-title"><span>💬 Nhắn tin bạn bè (Ảnh / Video / Tài liệu)</span><span class="badge">${friends.length} bạn</span></div>
+      <div class="card-title"><span>💬 Nhắn tin & Nhóm chat</span><span class="badge">${friends.length} bạn</span></div>
       ${renderFriendChatBoxHtml(u, friends)}
     </div>
 
     <div class="card">
-      <div class="card-title">Đăng trạng thái (Ảnh bộ sưu tập / Chụp ảnh / Video 3-10s)</div>
-      <div class="field-group"><textarea id="post-caption" placeholder="Chia sẻ dòng trạng thái học tập hôm nay..."></textarea></div>
+      <div class="card-title">Đăng trạng thái & Tag tên (@)</div>
+      ${taggableUsers.length ? `
+        <div class="pill-list" style="margin-bottom:8px;">
+          ${taggableUsers.map((tu) => `<button type="button" class="chip" onclick="appendMentionToInput('post-caption', '${escapeJs(tu.nickname)}')">@${escapeHtml(tu.nickname)}</button>`).join("")}
+        </div>
+      ` : ""}
+      <div class="field-group"><textarea id="post-caption" placeholder="Chia sẻ dòng trạng thái hoặc gõ @BiệtDanh để tag bạn bè..."></textarea></div>
       <div class="grid-2" style="margin-bottom:10px;">
         <div>
           <label class="field-label">Ảnh trạng thái</label>
@@ -2162,7 +2402,7 @@ function renderSocialTab(u) {
               </div>
               ${canDelete ? `<button type="button" class="danger small" onclick="deletePost('${escapeJs(p.author.id)}', '${escapeJs(p.id)}')">Xóa</button>` : ""}
             </div>
-            ${p.caption ? `<div style="margin-bottom:8px;white-space:pre-line;">${escapeHtml(p.caption)}</div>` : ""}
+            ${p.caption ? `<div style="margin-bottom:8px;white-space:pre-line;">${formatTextWithMentions(p.caption)}</div>` : ""}
             ${p.photo ? `<img src="${p.photo}" alt="Ảnh" style="width:100%;border-radius:12px;margin-bottom:8px;max-height:300px;object-fit:cover;" />` : ""}
             ${p.video ? `<video src="${p.video}" controls playsinline style="width:100%;border-radius:12px;max-height:280px;background:#000;margin-bottom:8px;"></video>` : ""}
             <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap;">
@@ -2181,7 +2421,7 @@ function renderSocialTab(u) {
                   <div style="padding:6px 0;border-bottom:1px solid rgba(128,128,128,0.12);">
                     <div class="between" style="font-size:13px;align-items:flex-start;">
                       <div>
-                        <strong>${escapeHtml(c.nickname)}</strong>: <span>${escapeHtml(c.text)}</span>
+                        <strong>${escapeHtml(c.nickname)}</strong>: <span>${formatTextWithMentions(c.text)}</span>
                         <div class="row" style="gap:8px;margin-top:2px;">
                           <span class="muted" style="font-size:11px;">${formatDateTimeVi(c.createdAt)}</span>
                           <button type="button" class="ghost small" style="padding:0;font-size:11px;text-decoration:underline;" onclick="activeReplyTargetKey='${escapeJs(targetKey)}';render()">↩ Trả lời (${(c.replies || []).length})</button>
@@ -2189,7 +2429,7 @@ function renderSocialTab(u) {
                       </div>
                       ${(c.userId === u.id || p.author.id === u.id || u.role === "owner") ? `<button type="button" class="ghost small" onclick="deletePostComment('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', '${escapeJs(c.id)}')">✕</button>` : ""}
                     </div>
-                    ${(c.replies || []).length ? `<div class="reply-list">${c.replies.map((r) => `<div class="reply-item between"><div><strong>${escapeHtml(r.nickname)}</strong>: ${escapeHtml(r.text)}</div>${(r.userId === u.id || p.author.id === u.id || u.role === "owner") ? `<button type="button" class="ghost small" style="padding:0 4px;" onclick="deleteCommentReply('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', '${escapeJs(c.id)}', '${escapeJs(r.id)}')">✕</button>` : ""}</div>`).join("")}</div>` : ""}
+                    ${(c.replies || []).length ? `<div class="reply-list">${c.replies.map((r) => `<div class="reply-item between"><div><strong>${escapeHtml(r.nickname)}</strong>: ${formatTextWithMentions(r.text)}</div>${(r.userId === u.id || p.author.id === u.id || u.role === "owner") ? `<button type="button" class="ghost small" style="padding:0 4px;" onclick="deleteCommentReply('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', '${escapeJs(c.id)}', '${escapeJs(r.id)}')">✕</button>` : ""}</div>`).join("")}</div>` : ""}
                     ${activeReplyTargetKey === targetKey ? `<div class="row" style="gap:6px;margin-top:8px;padding-left:12px;"><input id="reply-input-${escapeAttr(p.author.id)}-${escapeAttr(p.id)}-${escapeAttr(c.id)}" placeholder="Trả lời ${escapeAttr(c.nickname)}..." /><button type="button" class="primary small" onclick="submitCommentReply('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', '${escapeJs(c.id)}', '${escapeJs(c.nickname)}')">Gửi</button><button type="button" class="ghost small" onclick="activeReplyTargetKey='';render()">Hủy</button></div>` : ""}
                   </div>
                 `;
@@ -2336,7 +2576,8 @@ function publishPost() {
   const photo = window._pendingPostPhoto || "";
   const video = window._pendingPostVideo || "";
   if (!caption && !photo && !video) { showToast("Hãy nhập nội dung hoặc chọn ảnh/video."); return; }
-  u.privateData.posts.unshift({ id: "post-" + Date.now(), caption, photo, video, likes: [], dislikes: [], comments: [], createdAt: nowIso() });
+  const mentions = extractMentionedUserIds(caption);
+  u.privateData.posts.unshift({ id: "post-" + Date.now(), caption, mentions, photo, video, likes: [], dislikes: [], comments: [], createdAt: nowIso() });
   window._pendingPostPhoto = ""; window._pendingPostVideo = ""; videoTrimState.trimmedDataUrl = "";
   saveDb(); showToast("Đã đăng trạng thái!"); render();
 }
@@ -2419,6 +2660,15 @@ function selectPresetAccent(hex) {
   u.accent = clean.startsWith("#") ? clean : "#" + clean;
   saveDb();
   showToast(`Đã đổi màu chủ đạo: ${u.accent}`);
+  render();
+}
+
+function changeCheckinMethod(method) {
+  const u = currentUser();
+  if (!u) return;
+  u.checkinMethod = method === "qr" ? "qr" : "direct";
+  saveDb();
+  showToast(u.checkinMethod === "qr" ? "Đã đổi sang điểm danh bằng mã QR." : "Đã đổi sang điểm danh bấm trực tiếp.");
   render();
 }
 
@@ -2576,7 +2826,7 @@ function renderProfileTab(u) {
       </div>
       <div class="field-group">
         <label class="field-label">Kiểu điểm danh</label>
-        <select onchange="u.checkinMethod=this.value;saveDb();render()">
+        <select onchange="changeCheckinMethod(this.value)">
           <option value="direct" ${u.checkinMethod === "direct" ? "selected" : ""}>Bấm trực tiếp trong app</option>
           <option value="qr" ${u.checkinMethod === "qr" ? "selected" : ""}>Mã QR (Camera / Bộ sưu tập / Nhập mã)</option>
         </select>
