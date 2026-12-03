@@ -408,6 +408,20 @@
   .bar-fill { width: 100%; max-width: 28px; border-radius: 8px 8px 4px 4px; background: var(--accent); min-height: 4px; transition: height 0.25s ease; }
   .bar-lbl { font-size: 11px; color: var(--muted); }
 
+  .subj-bar-track {
+    width: 100%;
+    height: 7px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .subj-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+  }
+
   .pill-list { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); font-size: 13px; }
   .chip.selected { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
@@ -486,15 +500,15 @@
 <div class="toast" id="toast"></div>
 
 <div class="lock-screen" id="focus-lock-screen">
-  <div style="font-size:44px;margin-bottom:8px;">⏱️</div>
-  <div style="font-size:13px;opacity:0.75;margin-bottom:4px;">PHIÊN HỌC TẬP ĐANG HOẠT ĐỘNG LIÊN TỤC</div>
+  <div style="font-size:44px;margin-bottom:8px;" id="lock-mode-icon">⏱️</div>
+  <div style="font-size:13px;opacity:0.75;margin-bottom:4px;" id="lock-mode-label">PHIÊN HỌC TẬP ĐANG HOẠT ĐỘNG LIÊN TỤC</div>
   <div id="lock-subject" style="font-size:22px;font-weight:800;margin-bottom:6px;">Môn học</div>
   <div id="lock-timer" style="font-size:46px;font-weight:900;letter-spacing:2px;margin:10px 0;">25:00</div>
   <div id="lock-status-sub" style="font-size:12px;opacity:0.75;margin-bottom:10px;">Vẫn đếm liên tục kể cả khi thoát tab hoặc chuyển ứng dụng</div>
-  <p style="max-width:340px;font-size:13px;opacity:0.8;margin:0 0 20px;">
+  <p id="lock-mode-desc" style="max-width:340px;font-size:13px;opacity:0.8;margin:0 0 20px;">
     Bạn có thể chuyển sang ứng dụng khác hoặc mở lại web bất cứ lúc nào. Chỉ khi bấm <strong>Hoàn tất phiên học</strong> (hoặc hết giờ) phiên mới chốt và yêu cầu ảnh minh chứng trong 24 giờ.
   </p>
-  <div class="row" style="gap:10px;flex-wrap:wrap;justify-content:center;">
+  <div class="row" style="gap:10px;flex-wrap:wrap;justify-content:center;" id="lock-action-buttons">
     <button class="primary" onclick="completeFocusSessionEarly()">Hoàn tất phiên học</button>
     <button onclick="minimizeFocusOverlay()">Thu nhỏ xem app</button>
     <button onclick="cancelFocusSession()">Hủy phiên</button>
@@ -551,7 +565,7 @@ const FUNNY_NICKNAMES = [
   "Dưa Leo Phiên Bản Giới Hạn",
   "Ông Trùm Nháp Bài",
   "Bão Deadline Lúc 23h59",
-  "Cà Phê Đá Không Đường đời",
+  "Cà Phê Đá Không Đường",
   "Chuyên Gia Ngủ Gật",
   "Sóc Bay Né Việc",
   "Vua Suy Nghĩ Quá Mức",
@@ -1078,6 +1092,8 @@ function createDefaultDb() {
         checkinMethod: null,
         subjectPoolMode: "all",
         focusMinutes: 25,
+        pomodoroEnabled: true,
+        pomodoroBreakMinutes: 5,
         customSubjects: [],
         privateData: {
           streak: 0,
@@ -1116,11 +1132,15 @@ function normalizeActiveFocusSession(raw) {
   const startMs = Number(raw.startedAtMs) || 0;
   const minutes = Math.max(1, parseInt(raw.minutes, 10) || 25);
   const subject = String(raw.subject || "").trim();
+  const mode = raw.mode === "break" ? "break" : "focus";
   if (!subject || !endMs) return null;
   return {
     id: String(raw.id || `fs-${startMs || endMs}`),
     subject,
     minutes,
+    mode,
+    breakMinutes: Math.max(1, parseInt(raw.breakMinutes, 10) || 5),
+    autoBreak: raw.autoBreak !== false,
     startedAtMs: startMs || Math.max(0, endMs - minutes * 60000),
     endTimeMs: endMs,
     minimized: Boolean(raw.minimized)
@@ -1187,6 +1207,8 @@ function mergeParsedDb(parsed) {
       accent: (usr && usr.accent) || DEFAULT_ACCENT,
       leaderboardAnonymous: Boolean(usr && usr.leaderboardAnonymous),
       subjectPoolMode: (usr && usr.subjectPoolMode) || "all",
+      pomodoroEnabled: usr && typeof usr.pomodoroEnabled === "boolean" ? usr.pomodoroEnabled : true,
+      pomodoroBreakMinutes: Math.max(1, parseInt(usr && usr.pomodoroBreakMinutes, 10) || 5),
       customSubjects: (Array.isArray(usr && usr.customSubjects) ? usr.customSubjects : []).map((s) => normalizeSubjectItem(s, "personal")).filter(Boolean),
       privateData: {
         streak: typeof pd.streak === "number" ? pd.streak : 0,
@@ -1209,6 +1231,7 @@ function mergeParsedDb(parsed) {
         })),
         exams: (Array.isArray(pd.exams) ? pd.exams : []).map((ex) => ({
           ...ex,
+          mistakes: Array.isArray(ex && ex.mistakes) ? ex.mistakes : [],
           subjects: (Array.isArray(ex && ex.subjects) ? ex.subjects : []).map((s) => ({
             ...s,
             score: typeof s.score === "number" ? s.score : parseFloat(String(s.score || "").replace(",", "."))
@@ -1526,7 +1549,7 @@ setInterval(() => {
       saveDb();
       if (sessionAutoCompleted && !isAnyOverlayOpen()) {
         render();
-        openProofModal();
+        if ((activeUsr.privateData.pendingProofs || []).length > 0) openProofModal();
       }
     }
   }
@@ -1572,9 +1595,10 @@ function render() {
 
   const activeSess = getActiveFocusSession(u);
   const pendingCount = (u.privateData.pendingProofs || []).length;
+  const miniIcon = activeSess && activeSess.mode === "break" ? "☕" : "⏱️";
   headerActions.innerHTML = `
     <span class="badge">${escapeHtml(u.id)}</span>
-    ${activeSess ? `<button class="primary small" onclick="restoreFocusOverlay()">⏱️ ${formatRemainingSec(getFocusRemainingSeconds(activeSess))}</button>` : ""}
+    ${activeSess ? `<button class="primary small" onclick="restoreFocusOverlay()">${miniIcon} ${formatRemainingSec(getFocusRemainingSeconds(activeSess))}</button>` : ""}
     ${pendingCount > 0 ? `<button class="danger small" onclick="openProofModal()">📸 ${pendingCount}</button>` : ""}
     <button class="ghost small" onclick="logoutUser()">Thoát</button>
   `;
@@ -1693,6 +1717,13 @@ function stopQrCameraScanner() {
 }
 
 /* ==================== CẮT XÉN & CHỈNH ẢNH RÕ NÉT ==================== */
+function clearCanvasDragListeners() {
+  window.removeEventListener("mousemove", handleCropWindowMove);
+  window.removeEventListener("mouseup", handleCropWindowUp);
+  window.removeEventListener("mousemove", handleVideoCropWindowMove);
+  window.removeEventListener("mouseup", handleVideoCropWindowUp);
+}
+
 function openPhotoEditor(fileOrDataUrl, aspectRatio, onDone, onCancel) {
   const loadImg = (src) => {
     const img = new Image();
@@ -1810,44 +1841,55 @@ function drawCropCanvas() {
   ctx.fillStyle = "#ffffff"; ctx.fillRect(rx + rw - 14, ry + rh - 14, 14, 14);
 }
 
+function getCropCanvasPointer(canvas, e) {
+  const rect = canvas.getBoundingClientRect();
+  const cx = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+  const cy = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+  return { x: ((cx - rect.left) / rect.width) * canvas.width, y: ((cy - rect.top) / rect.height) * canvas.height };
+}
+
+function handleCropWindowMove(e) {
+  const canvas = document.getElementById("crop-canvas");
+  if (!canvas || !cropState.dragMode || !cropState.startRect) return;
+  e.preventDefault();
+  const pt = getCropCanvasPointer(canvas, e);
+  const dx = (pt.x - cropState.startPointer.x) / canvas.width;
+  const dy = (pt.y - cropState.startPointer.y) / canvas.height;
+  const s = cropState.startRect;
+  if (cropState.dragMode === "move") {
+    cropState.cropRect = { ...s, x: Math.max(0, Math.min(1 - s.w, s.x + dx)), y: Math.max(0, Math.min(1 - s.h, s.y + dy)) };
+  } else {
+    let nw = Math.max(0.18, Math.min(1 - s.x, s.w + dx));
+    let nh = cropState.aspect ? (nw * canvas.width) / cropState.aspect / canvas.height : Math.max(0.18, Math.min(1 - s.y, s.h + dy));
+    if (s.y + nh > 1) { nh = 1 - s.y; if (cropState.aspect) nw = (nh * canvas.height * cropState.aspect) / canvas.width; }
+    cropState.cropRect = { ...s, w: nw, h: nh };
+  }
+  drawCropCanvas();
+}
+
+function handleCropWindowUp() {
+  cropState.dragMode = null;
+  cropState.startRect = null;
+}
+
 function setupCropCanvasEvents() {
+  clearCanvasDragListeners();
   const canvas = document.getElementById("crop-canvas");
   if (!canvas) return;
-  const getPos = (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const cx = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
-    const cy = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
-    return { x: ((cx - rect.left) / rect.width) * canvas.width, y: ((cy - rect.top) / rect.height) * canvas.height };
-  };
   const onDown = (e) => {
     e.preventDefault();
-    const pt = getPos(e), r = cropState.cropRect;
+    const pt = getCropCanvasPointer(canvas, e), r = cropState.cropRect;
     const rx = r.x * canvas.width, ry = r.y * canvas.height, rw = r.w * canvas.width, rh = r.h * canvas.height;
     cropState.dragMode = (Math.abs(pt.x - (rx + rw)) <= 24 && Math.abs(pt.y - (ry + rh)) <= 24) ? "resize" : "move";
     cropState.startPointer = pt;
     cropState.startRect = { ...r };
   };
-  const onMove = (e) => {
-    if (!cropState.dragMode || !cropState.startRect) return;
-    e.preventDefault();
-    const pt = getPos(e), dx = (pt.x - cropState.startPointer.x) / canvas.width, dy = (pt.y - cropState.startPointer.y) / canvas.height, s = cropState.startRect;
-    if (cropState.dragMode === "move") {
-      cropState.cropRect = { ...s, x: Math.max(0, Math.min(1 - s.w, s.x + dx)), y: Math.max(0, Math.min(1 - s.h, s.y + dy)) };
-    } else {
-      let nw = Math.max(0.18, Math.min(1 - s.x, s.w + dx));
-      let nh = cropState.aspect ? (nw * canvas.width) / cropState.aspect / canvas.height : Math.max(0.18, Math.min(1 - s.y, s.h + dy));
-      if (s.y + nh > 1) { nh = 1 - s.y; if (cropState.aspect) nw = (nh * canvas.height * cropState.aspect) / canvas.width; }
-      cropState.cropRect = { ...s, w: nw, h: nh };
-    }
-    drawCropCanvas();
-  };
-  const onUp = () => { cropState.dragMode = null; cropState.startRect = null; };
   canvas.onmousedown = onDown;
-  window.onmousemove = onMove;
-  window.onmouseup = onUp;
+  window.addEventListener("mousemove", handleCropWindowMove);
+  window.addEventListener("mouseup", handleCropWindowUp);
   canvas.ontouchstart = onDown;
-  canvas.ontouchmove = onMove;
-  canvas.ontouchend = onUp;
+  canvas.ontouchmove = handleCropWindowMove;
+  canvas.ontouchend = handleCropWindowUp;
 }
 
 function applyCroppedPhoto() {
@@ -2030,21 +2072,56 @@ function drawVideoCropOverlay() {
   ctx.fillRect(rx + rw - 14, ry + rh - 14, 14, 14);
 }
 
+function getVideoOverlayPointer(overlay, e) {
+  const rect = overlay.getBoundingClientRect();
+  const cx = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+  const cy = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+  return {
+    x: ((cx - rect.left) / Math.max(1, rect.width)) * overlay.width,
+    y: ((cy - rect.top) / Math.max(1, rect.height)) * overlay.height
+  };
+}
+
+function handleVideoCropWindowMove(e) {
+  const overlay = document.getElementById("vtrim-crop-canvas");
+  if (!overlay || !videoTrimState.dragMode || !videoTrimState.startRect) return;
+  e.preventDefault();
+  const pt = getVideoOverlayPointer(overlay, e);
+  const dx = (pt.x - videoTrimState.startPointer.x) / overlay.width;
+  const dy = (pt.y - videoTrimState.startPointer.y) / overlay.height;
+  const s = videoTrimState.startRect;
+  if (videoTrimState.dragMode === "move") {
+    videoTrimState.cropRect = {
+      ...s,
+      x: Math.max(0, Math.min(1 - s.w, s.x + dx)),
+      y: Math.max(0, Math.min(1 - s.h, s.y + dy))
+    };
+  } else {
+    let nw = Math.max(0.2, Math.min(1 - s.x, s.w + dx));
+    let nh = videoTrimState.aspect
+      ? (nw * overlay.width) / videoTrimState.aspect / overlay.height
+      : Math.max(0.2, Math.min(1 - s.y, s.h + dy));
+    if (s.y + nh > 1) {
+      nh = 1 - s.y;
+      if (videoTrimState.aspect) nw = (nh * overlay.height * videoTrimState.aspect) / overlay.width;
+    }
+    videoTrimState.cropRect = { ...s, w: nw, h: nh };
+  }
+  drawVideoCropOverlay();
+}
+
+function handleVideoCropWindowUp() {
+  videoTrimState.dragMode = null;
+  videoTrimState.startRect = null;
+}
+
 function setupVideoCropOverlayEvents() {
+  clearCanvasDragListeners();
   const overlay = document.getElementById("vtrim-crop-canvas");
   if (!overlay) return;
-  const getPos = (e) => {
-    const rect = overlay.getBoundingClientRect();
-    const cx = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
-    const cy = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
-    return {
-      x: ((cx - rect.left) / Math.max(1, rect.width)) * overlay.width,
-      y: ((cy - rect.top) / Math.max(1, rect.height)) * overlay.height
-    };
-  };
   const onDown = (e) => {
     e.preventDefault();
-    const pt = getPos(e);
+    const pt = getVideoOverlayPointer(overlay, e);
     const r = videoTrimState.cropRect;
     const rx = r.x * overlay.width;
     const ry = r.y * overlay.height;
@@ -2054,42 +2131,12 @@ function setupVideoCropOverlayEvents() {
     videoTrimState.startPointer = pt;
     videoTrimState.startRect = { ...r };
   };
-  const onMove = (e) => {
-    if (!videoTrimState.dragMode || !videoTrimState.startRect) return;
-    e.preventDefault();
-    const pt = getPos(e);
-    const dx = (pt.x - videoTrimState.startPointer.x) / overlay.width;
-    const dy = (pt.y - videoTrimState.startPointer.y) / overlay.height;
-    const s = videoTrimState.startRect;
-    if (videoTrimState.dragMode === "move") {
-      videoTrimState.cropRect = {
-        ...s,
-        x: Math.max(0, Math.min(1 - s.w, s.x + dx)),
-        y: Math.max(0, Math.min(1 - s.h, s.y + dy))
-      };
-    } else {
-      let nw = Math.max(0.2, Math.min(1 - s.x, s.w + dx));
-      let nh = videoTrimState.aspect
-        ? (nw * overlay.width) / videoTrimState.aspect / overlay.height
-        : Math.max(0.2, Math.min(1 - s.y, s.h + dy));
-      if (s.y + nh > 1) {
-        nh = 1 - s.y;
-        if (videoTrimState.aspect) nw = (nh * overlay.height * videoTrimState.aspect) / overlay.width;
-      }
-      videoTrimState.cropRect = { ...s, w: nw, h: nh };
-    }
-    drawVideoCropOverlay();
-  };
-  const onUp = () => {
-    videoTrimState.dragMode = null;
-    videoTrimState.startRect = null;
-  };
   overlay.onmousedown = onDown;
-  window.onmousemove = onMove;
-  window.onmouseup = onUp;
+  window.addEventListener("mousemove", handleVideoCropWindowMove);
+  window.addEventListener("mouseup", handleVideoCropWindowUp);
   overlay.ontouchstart = onDown;
-  overlay.ontouchmove = onMove;
-  overlay.ontouchend = onUp;
+  overlay.ontouchmove = handleVideoCropWindowMove;
+  overlay.ontouchend = handleVideoCropWindowUp;
 }
 
 function renderVideoTrimmerModal() {
@@ -2329,7 +2376,7 @@ function chooseFirstCheckin(method) {
   render();
 }
 
-/* ==================== TAB HỌC TẬP & PHIÊN HỌC BỀN BỈ ==================== */
+/* ==================== TAB HỌC TẬP & PHIÊN HỌC BỀN BỈ + POMODORO ==================== */
 function getActiveFocusSession(u) {
   if (!u || !u.privateData) return null;
   const sess = normalizeActiveFocusSession(u.privateData.activeFocusSession);
@@ -2360,8 +2407,28 @@ function syncFocusLockUi(u) {
   if (!lockEl) return;
   const sess = u ? getActiveFocusSession(u) : null;
   if (!sess) { lockEl.classList.remove("open"); return; }
+
+  const isBreak = sess.mode === "break";
+  const iconEl = document.getElementById("lock-mode-icon");
+  const labelEl = document.getElementById("lock-mode-label");
   const subjEl = document.getElementById("lock-subject");
-  if (subjEl) subjEl.textContent = sess.subject;
+  const descEl = document.getElementById("lock-mode-desc");
+  const btnWrap = document.getElementById("lock-action-buttons");
+
+  if (iconEl) iconEl.textContent = isBreak ? "☕" : "⏱️";
+  if (labelEl) labelEl.textContent = isBreak ? "GIỜ NGHỈ POMODORO ĐANG ĐẾM NGƯỢC" : "PHIÊN HỌC TẬP ĐANG HOẠT ĐỘNG LIÊN TỤC";
+  if (subjEl) subjEl.textContent = isBreak ? `Nghỉ ngắn (${sess.subject})` : sess.subject;
+  if (descEl) {
+    descEl.innerHTML = isBreak
+      ? "Thư giãn mắt và nghỉ ngơi ngắn trước khi quay lại tập trung. Bạn có thể bỏ qua giờ nghỉ bất cứ lúc nào."
+      : "Bạn có thể chuyển sang ứng dụng khác hoặc mở lại web bất cứ lúc nào. Chỉ khi bấm <strong>Hoàn tất phiên học</strong> (hoặc hết giờ) phiên mới chốt và yêu cầu ảnh minh chứng trong 24 giờ.";
+  }
+  if (btnWrap) {
+    btnWrap.innerHTML = isBreak
+      ? `<button class="primary" onclick="skipBreakSession()">Bỏ qua nghỉ & Bắt đầu học tiếp</button><button onclick="minimizeFocusOverlay()">Thu nhỏ xem app</button>`
+      : `<button class="primary" onclick="completeFocusSessionEarly()">Hoàn tất phiên học</button><button onclick="minimizeFocusOverlay()">Thu nhỏ xem app</button><button onclick="cancelFocusSession()">Hủy phiên</button>`;
+  }
+
   updateLockTimerLabel(getFocusRemainingSeconds(sess));
   lockEl.classList.toggle("open", !sess.minimized);
 }
@@ -2373,7 +2440,7 @@ function minimizeFocusOverlay() {
   sess.minimized = true;
   saveDb();
   render();
-  showToast("Phiên học vẫn đang chạy liên tục. Bấm nút ⏱️ trên thanh trên để mở lại.");
+  showToast("Đồng hồ vẫn đang chạy liên tục. Bấm nút trên thanh trên để mở lại.");
 }
 
 function restoreFocusOverlay() {
@@ -2382,6 +2449,28 @@ function restoreFocusOverlay() {
   if (!sess) return;
   sess.minimized = false;
   saveDb();
+  render();
+}
+
+function skipBreakSession() {
+  const u = currentUser();
+  const sess = u ? getActiveFocusSession(u) : null;
+  if (!sess || sess.mode !== "break") return;
+  const nextMin = u.focusMinutes || 25;
+  const nowMs = Date.now();
+  u.privateData.activeFocusSession = {
+    id: "fs-" + nowMs,
+    subject: sess.subject,
+    minutes: nextMin,
+    mode: "focus",
+    breakMinutes: sess.breakMinutes || (u.pomodoroBreakMinutes || 5),
+    autoBreak: Boolean(u.pomodoroEnabled),
+    startedAtMs: nowMs,
+    endTimeMs: nowMs + nextMin * 60000,
+    minimized: false
+  };
+  saveDb();
+  showToast(`Bắt đầu phiên học tiếp theo: ${sess.subject} (${nextMin}p)`);
   render();
 }
 
@@ -2397,13 +2486,25 @@ function checkAndSettleFocusSessionForUser(u, updateLiveUi = true) {
       const lockEl = document.getElementById("focus-lock-screen");
       if (lockEl && lockEl.classList.contains("open")) updateLockTimerLabel(remSec);
       const miniBtn = document.querySelector('#header-actions button[onclick="restoreFocusOverlay()"]');
-      if (miniBtn) miniBtn.textContent = `⏱️ ${formatRemainingSec(remSec)}`;
+      if (miniBtn) {
+        const ico = sess.mode === "break" ? "☕" : "⏱️";
+        miniBtn.textContent = `${ico} ${formatRemainingSec(remSec)}`;
+      }
     }
     return false;
   }
 
-  u.privateData.activeFocusSession = null;
-  recordStudyMinutes(u, sess.subject, sess.minutes, isoToDayKey(new Date(sess.endTimeMs).toISOString()));
+  if (sess.mode === "break") {
+    u.privateData.activeFocusSession = null;
+    if (updateLiveUi) {
+      document.getElementById("focus-lock-screen").classList.remove("open");
+      showToast("☕ Hết giờ nghỉ Pomodoro! Sẵn sàng cho phiên học mới nhé.");
+    }
+    return true;
+  }
+
+  const endDayKey = isoToDayKey(new Date(sess.endTimeMs).toISOString());
+  recordStudyMinutes(u, sess.subject, sess.minutes, endDayKey);
   u.privateData.pendingProofs.unshift({
     id: "proof-" + Date.now(),
     subject: sess.subject,
@@ -2411,9 +2512,30 @@ function checkAndSettleFocusSessionForUser(u, updateLiveUi = true) {
     deadlineOrCreatedAt: nowIso(),
     photoData: ""
   });
-  if (updateLiveUi) {
-    document.getElementById("focus-lock-screen").classList.remove("open");
-    showToast(`Hoàn tất ${sess.minutes} phút học ${sess.subject}! Nộp ảnh minh chứng trong 24h.`);
+
+  if (sess.autoBreak && (sess.breakMinutes || 0) > 0) {
+    const bMin = Math.max(1, parseInt(sess.breakMinutes, 10) || 5);
+    const nowMs = Date.now();
+    u.privateData.activeFocusSession = {
+      id: "brk-" + nowMs,
+      subject: sess.subject,
+      minutes: bMin,
+      mode: "break",
+      breakMinutes: bMin,
+      autoBreak: true,
+      startedAtMs: nowMs,
+      endTimeMs: nowMs + bMin * 60000,
+      minimized: false
+    };
+    if (updateLiveUi) {
+      showToast(`Hoàn tất ${sess.minutes} phút học ${sess.subject}! Vào giờ nghỉ ${bMin}p & nộp ảnh minh chứng trong 24h.`);
+    }
+  } else {
+    u.privateData.activeFocusSession = null;
+    if (updateLiveUi) {
+      document.getElementById("focus-lock-screen").classList.remove("open");
+      showToast(`Hoàn tất ${sess.minutes} phút học ${sess.subject}! Nộp ảnh minh chứng trong 24h.`);
+    }
   }
   return true;
 }
@@ -2429,6 +2551,8 @@ function renderHomeTab(u) {
   const unfinishedPenalties = (u.privateData.penaltyHistory || []).filter((p) => !p.completed);
   const activeSess = getActiveFocusSession(u);
   const challengesList = db.challenges || [];
+  const pomoOn = u.pomodoroEnabled !== false;
+  const breakMin = u.pomodoroBreakMinutes || 5;
 
   const poolSelectorHtml = `
     <div class="field-group">
@@ -2437,6 +2561,15 @@ function renderHomeTab(u) {
         <button type="button" class="chip ${poolMode === "all" ? "selected" : ""}" onclick="setUserSubjectPoolMode('all')">Chung + Riêng</button>
         <button type="button" class="chip ${poolMode === "shared" ? "selected" : ""}" onclick="setUserSubjectPoolMode('shared')">Dùng chung (chủ)</button>
         <button type="button" class="chip ${poolMode === "personal" ? "selected" : ""}" onclick="setUserSubjectPoolMode('personal')">Riêng của tôi</button>
+      </div>
+    </div>
+  `;
+
+  const pomodoroToggleHtml = `
+    <div class="field-group">
+      <div class="between">
+        <label class="field-label" style="margin:0;">🍅 Pomodoro tự động nghỉ ${breakMin} phút</label>
+        <button type="button" class="chip ${pomoOn ? "selected" : ""}" onclick="togglePomodoroMode()">${pomoOn ? "Đang bật" : "Đang tắt"}</button>
       </div>
     </div>
   `;
@@ -2455,6 +2588,7 @@ function renderHomeTab(u) {
     </div>
     <div class="field-group"><label class="field-label">Mã QR môn học</label><input id="qr-code-input" placeholder="Ví dụ: TOAN-01" /></div>
     <div class="field-group"><label class="field-label">Thời gian học (phút)</label><input id="study-minutes-input" type="number" min="1" max="300" value="${u.focusMinutes || 25}" /></div>
+    ${pomodoroToggleHtml}
     <button class="primary" style="width:100%;" onclick="startStudyFromQr()">Xác nhận mã QR & Bắt đầu học</button>
   ` : `
     ${poolSelectorHtml}
@@ -2465,6 +2599,7 @@ function renderHomeTab(u) {
       </select>
     </div>
     <div class="field-group"><label class="field-label">Thời gian học (phút)</label><input id="study-minutes-input" type="number" min="1" max="300" value="${u.focusMinutes || 25}" /></div>
+    ${pomodoroToggleHtml}
     <button class="primary" style="width:100%;" onclick="startStudyDirect()">Điểm danh & Bắt đầu học</button>
   `;
 
@@ -2491,12 +2626,14 @@ function renderHomeTab(u) {
     ${activeSess ? `
       <div class="alert-box ok"><div class="between" style="gap:8px;flex-wrap:wrap;">
         <div>
-          <strong>⏱️ Đang học: ${escapeHtml(activeSess.subject)} · Còn ${formatRemainingSec(getFocusRemainingSeconds(activeSess))}</strong>
+          <strong>${activeSess.mode === "break" ? "☕ Đang nghỉ Pomodoro" : "⏱️ Đang học"}: ${escapeHtml(activeSess.subject)} · Còn ${formatRemainingSec(getFocusRemainingSeconds(activeSess))}</strong>
           <div style="font-size:12px;margin-top:2px;">Phiên vẫn tiếp tục chạy ngay cả khi bạn thoát web hoặc chuyển ứng dụng.</div>
         </div>
         <div class="row" style="gap:6px;">
           <button class="primary small" onclick="restoreFocusOverlay()">Mở đồng hồ</button>
-          <button class="small" onclick="completeFocusSessionEarly()">Hoàn tất</button>
+          ${activeSess.mode === "break"
+            ? `<button class="small" onclick="skipBreakSession()">Bỏ qua nghỉ</button>`
+            : `<button class="small" onclick="completeFocusSessionEarly()">Hoàn tất</button>`}
         </div>
       </div></div>` : ""}
 
@@ -2533,6 +2670,15 @@ function renderHomeTab(u) {
       }).join("") : `<div class="muted">Chưa có thử thách nào. Chủ có thể thêm trong tab Cá nhân.</div>`}
     </div>
   `;
+}
+
+function togglePomodoroMode() {
+  const u = currentUser();
+  if (!u) return;
+  u.pomodoroEnabled = !(u.pomodoroEnabled !== false);
+  saveDb();
+  showToast(u.pomodoroEnabled ? `Đã bật tự động nghỉ ${u.pomodoroBreakMinutes || 5} phút sau mỗi phiên học.` : "Đã tắt tự động nghỉ Pomodoro.");
+  render();
 }
 
 function setUserSubjectPoolMode(mode) { const u = currentUser(); if (!u) return; u.subjectPoolMode = mode; saveDb(); render(); }
@@ -2592,6 +2738,9 @@ function beginFocusLock(subjectName, minutes) {
     id: "fs-" + nowMs,
     subject: subjectName,
     minutes: safeMin,
+    mode: "focus",
+    breakMinutes: Math.max(1, parseInt(u.pomodoroBreakMinutes, 10) || 5),
+    autoBreak: u.pomodoroEnabled !== false,
     startedAtMs: nowMs,
     endTimeMs: nowMs + safeMin * 60000,
     minimized: false
@@ -2854,16 +3003,20 @@ function spinManualPenalty() {
   render();
 }
 
-/* ==================== TAB THI CỬ ==================== */
+/* ==================== TAB THI CỬ + SỔ TAY LỖI SAI ==================== */
 function renderExamsTab(u) {
   const exams = u.privateData.exams || [];
   const selectedPeriod = window._examFilterPeriod || "all";
   const filteredExams = selectedPeriod === "all" ? exams : exams.filter((ex) => (ex.examDate || todayKey(0)).startsWith(selectedPeriod));
 
   const allScores = [];
-  filteredExams.forEach((ex) => (ex.subjects || []).forEach((s) => {
-    if (typeof s.score === "number" && !Number.isNaN(s.score)) allScores.push(s.score);
-  }));
+  let totalMistakes = 0;
+  filteredExams.forEach((ex) => {
+    totalMistakes += (ex.mistakes || []).length;
+    (ex.subjects || []).forEach((s) => {
+      if (typeof s.score === "number" && !Number.isNaN(s.score)) allScores.push(s.score);
+    });
+  });
   const avgScore = allScores.length ? (allScores.reduce((a, b) => a + b, 0) / allScores.length).toFixed(2) : "—";
 
   const timelineMap = {};
@@ -2881,7 +3034,7 @@ function renderExamsTab(u) {
     <div class="grid-3">
       <div class="stat-box"><div class="stat-val">${exams.length}</div><div class="stat-lbl">Kỳ thi</div></div>
       <div class="stat-box"><div class="stat-val">${avgScore}</div><div class="stat-lbl">Điểm TB</div></div>
-      <div class="stat-box"><div class="stat-val">${timelineList.length}</div><div class="stat-lbl">Chặng tháng</div></div>
+      <div class="stat-box"><div class="stat-val">${totalMistakes}</div><div class="stat-lbl">Lỗi sai cần ôn</div></div>
     </div>
 
     <div class="card">
@@ -2904,8 +3057,10 @@ function renderExamsTab(u) {
     </div>
 
     <div class="card" style="grid-column:1 / -1;">
-      <div class="card-title">Danh sách kỳ thi & Điểm môn (${filteredExams.length})</div>
-      ${filteredExams.length ? filteredExams.map((ex) => `
+      <div class="card-title">Danh sách kỳ thi, Điểm môn & Sổ tay lỗi sai (${filteredExams.length})</div>
+      ${filteredExams.length ? filteredExams.map((ex) => {
+        const mistakes = Array.isArray(ex.mistakes) ? ex.mistakes : [];
+        return `
         <div class="card" style="margin-bottom:12px;box-shadow:none;">
           <div class="between" style="margin-bottom:6px;">
             <div><div style="font-weight:800;font-size:15px;">${escapeHtml(ex.name)}</div><div class="muted">${escapeHtml(ex.examDate || "")} ${ex.note ? `· ${escapeHtml(ex.note)}` : ""}</div></div>
@@ -2917,8 +3072,28 @@ function renderExamsTab(u) {
           </div>
           <button type="button" class="primary small" style="width:100%;margin-bottom:8px;" onclick="addExamSubjectScore('${escapeJs(ex.id)}')">+ Thêm môn & Lưu điểm</button>
           ${(ex.subjects || []).map((s) => `<div class="list-item between"><strong>${escapeHtml(s.subjectName)}</strong><div class="row" style="gap:6px;"><span class="badge">Điểm: ${s.score}</span><button type="button" class="ghost small" onclick="deleteExamSubjectScore('${escapeJs(ex.id)}', '${escapeJs(s.id)}')">✕</button></div></div>`).join("")}
+
+          <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">
+            <div class="between" style="margin-bottom:6px;">
+              <strong style="font-size:13px;">📒 Sổ tay lỗi sai (${mistakes.length})</strong>
+            </div>
+            <div class="row" style="margin-bottom:8px;">
+              <input id="err-note-${escapeAttr(ex.id)}" placeholder="Ghi nhanh câu sai / kiến thức cần ôn..." onkeydown="if(event.key==='Enter'){event.preventDefault();addExamMistake('${escapeJs(ex.id)}');}" />
+              <button type="button" class="small" onclick="addExamMistake('${escapeJs(ex.id)}')">+ Ghi lỗi</button>
+            </div>
+            ${mistakes.map((m) => `
+              <div class="list-item between" style="font-size:13px;">
+                <span style="${m.fixed ? "text-decoration:line-through;color:var(--muted);" : ""}">${escapeHtml(m.text)}</span>
+                <div class="row" style="gap:4px;">
+                  <button type="button" class="small ${m.fixed ? "" : "primary"}" onclick="toggleExamMistakeFixed('${escapeJs(ex.id)}', '${escapeJs(m.id)}')">${m.fixed ? "Đã ôn" : "Ôn xong"}</button>
+                  <button type="button" class="ghost small" onclick="deleteExamMistake('${escapeJs(ex.id)}', '${escapeJs(m.id)}')">✕</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
         </div>
-      `).join("") : `<div class="muted">Chưa có kỳ thi nào.</div>`}
+      `;
+      }).join("") : `<div class="muted">Chưa có kỳ thi nào.</div>`}
     </div>
   `;
 }
@@ -2934,6 +3109,7 @@ function createExamSession() {
     examDate: document.getElementById("exam-date-input").value || todayKey(0),
     note: (document.getElementById("exam-note-input").value || "").trim(),
     subjects: [],
+    mistakes: [],
     createdAt: nowIso()
   });
   saveDb(true);
@@ -2942,7 +3118,7 @@ function createExamSession() {
 
 function deleteExamSession(examId) {
   const u = currentUser();
-  if (!u) return;
+  if (!u || !confirm("Xóa kỳ thi này cùng điểm và sổ tay lỗi sai bên trong?")) return;
   u.privateData.exams = (u.privateData.exams || []).filter((x) => x.id !== examId);
   saveDb(true);
   render();
@@ -2980,7 +3156,40 @@ function deleteExamSubjectScore(examId, subId) {
   render();
 }
 
-/* ==================== TAB TIẾN ĐỘ ==================== */
+function addExamMistake(examId) {
+  const u = currentUser();
+  const inputEl = document.getElementById(`err-note-${examId}`);
+  const text = (inputEl ? inputEl.value : "").trim();
+  if (!u || !text) { showToast("Nhập nội dung lỗi sai hoặc kiến thức cần ôn."); return; }
+  const ex = (u.privateData.exams || []).find((x) => x.id === examId);
+  if (!ex) return;
+  ex.mistakes = Array.isArray(ex.mistakes) ? ex.mistakes : [];
+  ex.mistakes.unshift({ id: "err-" + Date.now(), text, fixed: false });
+  saveDb(true);
+  showToast("Đã ghi vào sổ tay lỗi sai!");
+  render();
+}
+
+function toggleExamMistakeFixed(examId, mistakeId) {
+  const u = currentUser();
+  const ex = u && (u.privateData.exams || []).find((x) => x.id === examId);
+  const item = ex && (ex.mistakes || []).find((m) => m.id === mistakeId);
+  if (!item) return;
+  item.fixed = !item.fixed;
+  saveDb(true);
+  render();
+}
+
+function deleteExamMistake(examId, mistakeId) {
+  const u = currentUser();
+  const ex = u && (u.privateData.exams || []).find((x) => x.id === examId);
+  if (!ex) return;
+  ex.mistakes = (ex.mistakes || []).filter((m) => m.id !== mistakeId);
+  saveDb(true);
+  render();
+}
+
+/* ==================== TAB TIẾN ĐỘ + THỐNG KÊ THEO MÔN + BÁO CÁO TUẦN ==================== */
 function toggleLeaderboardAnonymous() {
   const u = currentUser();
   if (!u) return;
@@ -2990,6 +3199,20 @@ function toggleLeaderboardAnonymous() {
     ? "🕶️ Đã bật ẩn danh: tên và ảnh của bạn sẽ được ẩn trên bảng xếp hạng."
     : "👁️ Đã tắt ẩn danh: tên của bạn hiển thị bình thường trên bảng xếp hạng.");
   render();
+}
+
+function copyWeeklyStudySummary(u) {
+  const logs = u.privateData.studyLogs || [];
+  const last7Keys = new Set(Array.from({ length: 7 }, (_, idx) => todayKey(idx - 6)));
+  const weekLogs = logs.filter((l) => last7Keys.has(l.dayKey));
+  const weekMin = weekLogs.reduce((a, b) => a + (b.minutes || 0), 0);
+  const weekDays = new Set(weekLogs.map((l) => l.dayKey)).size;
+  const summary = `Báo cáo học tập 7 ngày (${u.nickname}): ${weekMin} phút trên ${weekDays}/7 ngày · Chuỗi hiện tại: ${u.privateData.streak || 0} ngày · 🛡️ Khôi phục: ${u.privateData.streakRestores || 0}.`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(summary).then(() => showToast("Đã sao chép tóm tắt 7 ngày!")).catch(() => showToast(summary));
+  } else {
+    showToast(summary);
+  }
 }
 
 function renderProgressTab(u) {
@@ -3003,7 +3226,17 @@ function renderProgressTab(u) {
     const k = todayKey(idx - 6);
     return { label: k.slice(5), minutes: logs.filter((l) => l.dayKey === k).reduce((a, b) => a + (b.minutes || 0), 0) };
   });
+  const weekMin = days7.reduce((a, b) => a + b.minutes, 0);
+  const activeDays7 = days7.filter((d) => d.minutes > 0).length;
   const maxMin = Math.max(30, ...days7.map((d) => d.minutes));
+
+  const subjectMap = {};
+  logs.forEach((l) => {
+    const sub = String(l.subject || "Khác").trim() || "Khác";
+    subjectMap[sub] = (subjectMap[sub] || 0) + (l.minutes || 0);
+  });
+  const subjectBreakdown = Object.entries(subjectMap).sort((a, b) => b[1] - a[1]);
+  const topSubjectMin = subjectBreakdown.length ? subjectBreakdown[0][1] : 1;
 
   const traitFilter = window._lbTraitFilter || "all";
   const peers = normalizeSimulatedPeers(db.simulatedPeers);
@@ -3055,10 +3288,26 @@ function renderProgressTab(u) {
     </div>
 
     <div class="card">
-      <div class="card-title">Biểu đồ 7 ngày gần nhất (phút)</div>
+      <div class="card-title">
+        <span>Biểu đồ 7 ngày (${weekMin}p · ${activeDays7}/7 ngày)</span>
+        <button type="button" class="small" onclick="copyWeeklyStudySummary(currentUser())">📋 Tóm tắt</button>
+      </div>
       <div class="chart-bars">
         ${days7.map((d) => `<div class="bar-col"><div class="muted" style="font-size:10px;">${d.minutes}</div><div class="bar-fill" style="height:${Math.max(4, Math.round((d.minutes / maxMin) * 100))}%;"></div><div class="bar-lbl">${escapeHtml(d.label)}</div></div>`).join("")}
       </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Phân bổ theo môn / hoạt động</div>
+      ${subjectBreakdown.length ? subjectBreakdown.slice(0, 6).map(([subName, subMins]) => `
+        <div class="list-item">
+          <div class="between" style="font-size:13px;">
+            <strong>${escapeHtml(subName)}</strong>
+            <span>${subMins} phút (${totalMin ? Math.round((subMins / totalMin) * 100) : 0}%)</span>
+          </div>
+          <div class="subj-bar-track"><div class="subj-bar-fill" style="width:${Math.max(6, Math.round((subMins / topSubjectMin) * 100))}%;"></div></div>
+        </div>
+      `).join("") : `<div class="muted">Chưa có dữ liệu phiên học nào. Bắt đầu một phiên ở tab Học tập nhé!</div>`}
     </div>
 
     <div class="card" style="grid-column:1 / -1;">
@@ -3321,7 +3570,7 @@ function addJournalEntry() {
 
 function deleteJournalEntry(id) {
   const u = currentUser();
-  if (!u) return;
+  if (!u || !confirm("Xóa trang nhật ký này?")) return;
   u.privateData.journals = u.privateData.journals.filter((j) => j.id !== id);
   saveDb(true);
   render();
@@ -3546,6 +3795,13 @@ function renderProfileTab(u) {
           <button class="primary small" onclick="const uNow=currentUser();if(uNow){uNow.focusMinutes=Math.max(1,+document.getElementById('set-focus-min').value||25);saveDb();showToast('Đã lưu!');}">Lưu</button>
         </div>
       </div>
+      <div class="field-group">
+        <label class="field-label">Thời gian nghỉ Pomodoro (phút)</label>
+        <div class="row">
+          <input id="set-break-min" type="number" min="1" max="60" value="${u.pomodoroBreakMinutes || 5}" />
+          <button class="primary small" onclick="const uNow=currentUser();if(uNow){uNow.pomodoroBreakMinutes=Math.max(1,Math.min(60,+document.getElementById('set-break-min').value||5));saveDb();showToast('Đã lưu thời gian nghỉ Pomodoro!');render();}">Lưu</button>
+        </div>
+      </div>
     </div>
 
     <div class="card">
@@ -3618,7 +3874,12 @@ function createSharedSubjectQr() {
   render();
 }
 
-function deleteSharedSubjectQr(code) { db.sharedSubjects = db.sharedSubjects.filter((s) => s.code !== code); saveDb(); render(); }
+function deleteSharedSubjectQr(code) {
+  if (!confirm(`Xóa môn dùng chung có mã "${code}"?`)) return;
+  db.sharedSubjects = db.sharedSubjects.filter((s) => s.code !== code);
+  saveDb();
+  render();
+}
 
 function createSubjectQr() {
   const u = currentUser();
@@ -3676,6 +3937,8 @@ function createMemberAccount() {
     checkinMethod: null,
     subjectPoolMode: "all",
     focusMinutes: 25,
+    pomodoroEnabled: true,
+    pomodoroBreakMinutes: 5,
     customSubjects: [],
     privateData: {
       streak: 0,
@@ -3736,7 +3999,7 @@ function addPenaltyRule() {
 
 function deletePenaltyRule(idx) {
   const u = currentUser();
-  if (!u || u.role !== "owner") return;
+  if (!u || u.role !== "owner" || !confirm("Xóa nội dung hình phạt này?")) return;
   db.penalties = (db.penalties || []).filter((_, i) => i !== idx);
   saveDb(true);
   showToast("Đã xóa nội dung hình phạt.");
@@ -3757,7 +4020,7 @@ function addChallengeRule() {
 
 function deleteChallengeRule(idx) {
   const u = currentUser();
-  if (!u || u.role !== "owner") return;
+  if (!u || u.role !== "owner" || !confirm("Xóa nội dung thử thách này?")) return;
   db.challenges = (db.challenges || []).filter((_, i) => i !== idx);
   saveDb(true);
   showToast("Đã xóa nội dung thử thách.");
@@ -3769,6 +4032,7 @@ function switchTab(tab) { if (tab === "social") return; db.activeTab = tab; save
 function hideModalOnly() {
   stopAllClipPlayers();
   stopQrCameraScanner();
+  clearCanvasDragListeners();
   cropState.dragMode = null;
   cropState.startRect = null;
   videoTrimState.dragMode = null;
@@ -3795,7 +4059,7 @@ function handleResumeCheck() {
     saveDb();
     if (!isAnyOverlayOpen()) {
       render();
-      openProofModal();
+      if ((u.privateData.pendingProofs || []).length > 0) openProofModal();
     }
   } else {
     syncFocusLockUi(u);
