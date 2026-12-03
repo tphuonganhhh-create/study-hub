@@ -972,6 +972,16 @@ function mergeParsedDb(parsed) {
   const rawShared = hasExplicitShared ? parsed.sharedSubjects : DEFAULT_SHARED_SUBJECTS;
   const normalizedSharedSubjects = rawShared.map((s) => normalizeSubjectItem(s, "shared")).filter(Boolean);
 
+  const hasExplicitPenalties = parsed && Array.isArray(parsed.penalties);
+  const normalizedPenalties = hasExplicitPenalties
+    ? parsed.penalties.map((x) => String(x || "").trim()).filter(Boolean)
+    : [...DEFAULT_PENALTIES];
+
+  const hasExplicitChallenges = parsed && Array.isArray(parsed.challenges);
+  const normalizedChallenges = hasExplicitChallenges
+    ? parsed.challenges.map((x) => String(x || "").trim()).filter(Boolean)
+    : [...DEFAULT_CHALLENGES];
+
   const normalizedUsers = rawUsers.map((usr) => {
     const isPrimary = usr && usr.id === PRIMARY_OWNER_ID;
     const pd = (usr && usr.privateData) || {};
@@ -1035,8 +1045,8 @@ function mergeParsedDb(parsed) {
     activeTab: safeTab,
     brand: mergedBrand,
     sharedSubjects: normalizedSharedSubjects,
-    penalties: (parsed && Array.isArray(parsed.penalties) && parsed.penalties.length) ? parsed.penalties : [...DEFAULT_PENALTIES],
-    challenges: (parsed && Array.isArray(parsed.challenges) && parsed.challenges.length) ? parsed.challenges : [...DEFAULT_CHALLENGES],
+    penalties: normalizedPenalties,
+    challenges: normalizedChallenges,
     users: normalizedUsers
   };
 }
@@ -1240,7 +1250,8 @@ function recalculateStreakAndRestores(u, notifyMilestone = false) {
 }
 
 function pickRandomPenalty() {
-  const list = db.penalties && db.penalties.length ? db.penalties : DEFAULT_PENALTIES;
+  const list = Array.isArray(db.penalties) ? db.penalties.filter(Boolean) : [];
+  if (!list.length) return "Tự ôn tập thêm 15 phút cho môn vừa học.";
   return list[Math.floor(Math.random() * list.length)];
 }
 
@@ -2224,6 +2235,7 @@ function renderHomeTab(u) {
   const proofs = u.privateData.pendingProofs || [];
   const unfinishedPenalties = (u.privateData.penaltyHistory || []).filter((p) => !p.completed);
   const activeSess = getActiveFocusSession(u);
+  const challengesList = db.challenges || [];
 
   const poolSelectorHtml = `
     <div class="field-group">
@@ -2271,7 +2283,7 @@ function renderHomeTab(u) {
           <div style="min-width:0;">
             <div class="row" style="gap:6px;flex-wrap:wrap;">
               <strong style="font-size:16px;">${escapeHtml(u.nickname)}</strong>
-              ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">${escapeHtml(normalizeLearnerType(u.learnerType))}</span>`)}
+              ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 CHỦ</span>` : `<span class="badge">${escapeHtml(normalizeLearnerType(u.learnerType))}</span>`)}
             </div>
             <div class="muted">${escapeHtml(normalizeLearnerType(u.learnerType))} · ID: ${escapeHtml(u.id)} · 🛡️ Khôi phục: ${restoresLeft}</div>
           </div>
@@ -2322,10 +2334,10 @@ function renderHomeTab(u) {
 
     <div class="card">
       <div class="card-title"><span>Thử thách học tập</span><button class="ghost small" onclick="openPenaltyModal()">Vòng phạt</button></div>
-      ${(db.challenges || []).map((ch, idx) => {
+      ${challengesList.length ? challengesList.map((ch, idx) => {
         const done = (u.privateData.completedChallenges || []).includes(ch);
         return `<div class="list-item between"><div style="font-size:13px;padding-right:8px;"><strong>#${idx + 1}</strong> ${escapeHtml(ch)}</div><button class="small ${done ? "" : "primary"}" onclick="requestChallengeProof('${escapeJs(ch)}')">${done ? "📸 Đã xong" : "📸 Nộp ảnh"}</button></div>`;
-      }).join("")}
+      }).join("") : `<div class="muted">Chưa có thử thách nào. Chủ có thể thêm trong tab Cá nhân.</div>`}
     </div>
   `;
 }
@@ -3118,6 +3130,8 @@ function renderProfileTab(u) {
   const brand = db.brand || DEFAULT_BRAND;
   const sharedSubjects = db.sharedSubjects || [];
   const personalSubjects = u.customSubjects || [];
+  const penaltiesList = db.penalties || [];
+  const challengesList = db.challenges || [];
   const emojis = ["📚", "🎓", "⚡", "🖤", "🏛️", "🎯", "✨", "🦉"];
   const currentAccent = (u.accent || DEFAULT_ACCENT).toLowerCase();
   const currentLearnerType = normalizeLearnerType(u.learnerType);
@@ -3157,7 +3171,7 @@ function renderProfileTab(u) {
               <div>
                 <div class="row" style="gap:6px;flex-wrap:wrap;">
                   <strong>${escapeHtml(mem.nickname)}</strong> <span class="badge">${escapeHtml(mem.id)}</span>
-                  ${isPrimaryTarget ? `<span class="badge owner">👑 CHỦ GỐC</span>` : mem.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">${escapeHtml(normalizeLearnerType(mem.learnerType))}</span>`}
+                  ${isPrimaryTarget ? `<span class="badge owner">👑 CHỦ GỐC</span>` : mem.role === "owner" ? `<span class="badge owner">👑 CHỦ</span>` : `<span class="badge">${escapeHtml(normalizeLearnerType(mem.learnerType))}</span>`}
                 </div>
                 <div class="muted">${escapeHtml(mem.email)} · ${memPenalties.length} phạt</div>
               </div>
@@ -3172,8 +3186,30 @@ function renderProfileTab(u) {
       }).join("")}
 
       <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
-      <div class="row" style="margin-bottom:8px;"><input id="new-penalty-text" placeholder="Thêm hình phạt..." /><button class="small" onclick="addPenaltyRule()">+ Phạt</button></div>
-      <div class="row"><input id="new-challenge-text" placeholder="Thêm thử thách..." /><button class="small" onclick="addChallengeRule()">+ Thử thách</button></div>
+      <div style="font-weight:700;margin-bottom:8px;">Nội dung hình phạt (${penaltiesList.length})</div>
+      <div class="row" style="margin-bottom:8px;">
+        <input id="new-penalty-text" placeholder="Nhập nội dung hình phạt mới..." onkeydown="if(event.key==='Enter'){event.preventDefault();addPenaltyRule();}" />
+        <button type="button" class="primary small" onclick="addPenaltyRule()">+ Phạt</button>
+      </div>
+      ${penaltiesList.length ? penaltiesList.map((pText, idx) => `
+        <div class="list-item between">
+          <div style="font-size:13px;padding-right:8px;">${escapeHtml(pText)}</div>
+          <button type="button" class="danger small" onclick="deletePenaltyRule(${idx})">Xóa</button>
+        </div>
+      `).join("") : `<div class="muted" style="margin-bottom:8px;">Chưa có nội dung phạt nào.</div>`}
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+      <div style="font-weight:700;margin-bottom:8px;">Nội dung thử thách (${challengesList.length})</div>
+      <div class="row" style="margin-bottom:8px;">
+        <input id="new-challenge-text" placeholder="Nhập nội dung thử thách mới..." onkeydown="if(event.key==='Enter'){event.preventDefault();addChallengeRule();}" />
+        <button type="button" class="primary small" onclick="addChallengeRule()">+ Thử thách</button>
+      </div>
+      ${challengesList.length ? challengesList.map((cText, idx) => `
+        <div class="list-item between">
+          <div style="font-size:13px;padding-right:8px;">${escapeHtml(cText)}</div>
+          <button type="button" class="danger small" onclick="deleteChallengeRule(${idx})">Xóa</button>
+        </div>
+      `).join("") : `<div class="muted">Chưa có nội dung thử thách nào.</div>`}
     </div>
   ` : "";
 
@@ -3184,7 +3220,7 @@ function renderProfileTab(u) {
         <div>
           <div class="row" style="gap:6px;flex-wrap:wrap;">
             <strong style="font-size:17px;">${escapeHtml(u.nickname)}</strong>
-            ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">${escapeHtml(currentLearnerType)}</span>`)}
+            ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 CHỦ</span>` : `<span class="badge">${escapeHtml(currentLearnerType)}</span>`)}
           </div>
           <div class="muted">ID: ${escapeHtml(u.id)} · ${escapeHtml(u.email)}</div>
           <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap;">
@@ -3434,8 +3470,48 @@ function deleteMemberAccount(id) {
   render();
 }
 
-function addPenaltyRule() { const txt = (document.getElementById("new-penalty-text").value || "").trim(); if (txt) { db.penalties.unshift(txt); saveDb(); render(); } }
-function addChallengeRule() { const txt = (document.getElementById("new-challenge-text").value || "").trim(); if (txt) { db.challenges.unshift(txt); saveDb(); render(); } }
+function addPenaltyRule() {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const txt = (document.getElementById("new-penalty-text")?.value || "").trim();
+  if (!txt) return;
+  db.penalties = Array.isArray(db.penalties) ? db.penalties : [];
+  db.penalties.unshift(txt);
+  saveDb(true);
+  showToast("Đã thêm nội dung hình phạt.");
+  render();
+}
+
+function deletePenaltyRule(idx) {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  db.penalties = (db.penalties || []).filter((_, i) => i !== idx);
+  saveDb(true);
+  showToast("Đã xóa nội dung hình phạt.");
+  render();
+}
+
+function addChallengeRule() {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  const txt = (document.getElementById("new-challenge-text")?.value || "").trim();
+  if (!txt) return;
+  db.challenges = Array.isArray(db.challenges) ? db.challenges : [];
+  db.challenges.unshift(txt);
+  saveDb(true);
+  showToast("Đã thêm nội dung thử thách.");
+  render();
+}
+
+function deleteChallengeRule(idx) {
+  const u = currentUser();
+  if (!u || u.role !== "owner") return;
+  db.challenges = (db.challenges || []).filter((_, i) => i !== idx);
+  saveDb(true);
+  showToast("Đã xóa nội dung thử thách.");
+  render();
+}
+
 function switchTab(tab) { if (tab === "social") return; db.activeTab = tab; saveDb(false); render(); }
 
 function hideModalOnly() {
