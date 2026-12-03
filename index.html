@@ -222,34 +222,33 @@
 
   .media-frame {
     width: 100%;
-    border-radius: 10px;
-    max-height: 280px;
-    object-fit: contain;
-    background: #000000;
+    border-radius: 12px;
+    max-height: 360px;
+    object-fit: cover;
     display: block;
+    border: 1px solid var(--border);
   }
 
   .clip-player {
-    background: #0b0b0d;
-    color: #ffffff;
-    border-radius: 12px;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 14px;
     overflow: hidden;
     border: 1px solid var(--border);
+    background: var(--surface-2);
   }
 
   .clip-stage {
     width: 100%;
-    max-height: 260px;
-    background: #000000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+    line-height: 0;
   }
 
   .clip-stage img {
     width: 100%;
-    max-height: 260px;
-    object-fit: contain;
+    height: 100%;
+    object-fit: cover;
     display: block;
   }
 
@@ -258,13 +257,14 @@
     align-items: center;
     gap: 8px;
     padding: 8px 10px;
-    background: rgba(20, 20, 24, 0.95);
+    background: var(--bg);
+    border-top: 1px solid var(--border);
   }
 
   .clip-progress {
     flex: 1;
     height: 5px;
-    background: rgba(255, 255, 255, 0.22);
+    background: var(--surface-2);
     border-radius: 999px;
     overflow: hidden;
   }
@@ -272,7 +272,7 @@
   .clip-progress > div {
     height: 100%;
     width: 0%;
-    background: #ffffff;
+    background: var(--accent);
     transition: width 0.1s linear;
   }
 
@@ -297,7 +297,6 @@
     max-width: 100%;
     max-height: 78dvh;
     border-radius: 12px;
-    background: #000000;
     box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
   }
 
@@ -317,24 +316,6 @@
 
   .avatar.lg { width: 68px; height: 68px; font-size: 24px; }
   .avatar img { width: 100%; height: 100%; object-fit: cover; }
-
-  .drum-banner {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px;
-    border-radius: 14px;
-    border: 1px solid var(--border);
-    background: var(--bg);
-  }
-
-  .drum-icon { font-size: 26px; display: inline-block; animation: drumBeat 1.1s infinite ease-in-out; }
-  @keyframes drumBeat {
-    0%, 100% { transform: scale(1) rotate(0deg); }
-    25% { transform: scale(1.14) rotate(-8deg); }
-    50% { transform: scale(0.96) rotate(6deg); }
-    75% { transform: scale(1.1) rotate(-4deg); }
-  }
 
   .alert-box { padding: 12px; border-radius: 12px; font-size: 13px; }
   .alert-box.danger { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(185, 28, 28, 0.25); }
@@ -464,13 +445,14 @@
   .crop-stage-wrap {
     position: relative;
     width: 100%;
-    background: #111111;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
     border-radius: 12px;
     overflow: hidden;
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 240px;
+    min-height: 220px;
     max-height: 360px;
   }
 
@@ -567,9 +549,7 @@ const DEFAULT_BRAND = {
   subtitle: "Học tập tiến bộ · Riêng tư tuyệt đối",
   iconType: "emoji",
   iconEmoji: "📚",
-  iconImage: "",
-  repeatIntervalMin: 0,
-  lastRepeatAlertAt: ""
+  iconImage: ""
 };
 
 const DEFAULT_SHARED_SUBJECTS = [
@@ -602,7 +582,22 @@ let pendingNewJournalPhoto = "";
 let pendingNewJournalVideo = "";
 let journalVideoTarget = "new";
 let currentLightboxMedia = { src: "", type: "image", caption: "" };
-let videoTrimState = { file: null, objectUrl: "", duration: 0, startSec: 0, lengthSec: 5, trimmedDataUrl: "", trimmedDuration: 0 };
+
+let videoTrimState = {
+  file: null,
+  objectUrl: "",
+  duration: 0,
+  videoWidth: 480,
+  videoHeight: 360,
+  startSec: 0,
+  lengthSec: 5,
+  aspect: 0,
+  cropRect: { x: 0, y: 0, w: 1, h: 1 },
+  dragMode: null,
+  startPointer: { x: 0, y: 0 },
+  startRect: null
+};
+
 let cropState = {
   img: null,
   onDone: null,
@@ -697,16 +692,11 @@ function showToast(msg) {
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove("show"), 3400);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 3200);
   }
-  try {
-    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-      navigator.vibrate(80);
-    }
-  } catch (e) {}
 }
 
-/* ==================== TRÌNH PHÁT CLIP KHUNG HÌNH & VIDEO ==================== */
+/* ==================== TRÌNH PHÁT CLIP KHUNG HÌNH THEO TỈ LỆ GỐC ==================== */
 window._clipPlayerTimers = window._clipPlayerTimers || {};
 
 function stopAllClipPlayers() {
@@ -724,6 +714,8 @@ function parseClipPayload(src) {
     if (parsed && Array.isArray(parsed.frames) && parsed.frames.length > 0) {
       return {
         duration: Number(parsed.duration) || 3,
+        width: Number(parsed.width) || 480,
+        height: Number(parsed.height) || 360,
         frames: parsed.frames
       };
     }
@@ -774,19 +766,6 @@ function toggleClipPlayback(playerId) {
   }, stepMs);
 }
 
-function handleVideoPlaybackError(videoEl, fallbackMsg = "Không phát được video trên trình duyệt này.") {
-  if (!videoEl || videoEl.dataset.errNotified) return;
-  videoEl.dataset.errNotified = "1";
-  const parent = videoEl.parentElement;
-  if (parent && !parent.querySelector(".video-err-note")) {
-    const note = document.createElement("div");
-    note.className = "muted video-err-note";
-    note.style.marginTop = "4px";
-    note.textContent = fallbackMsg;
-    parent.appendChild(note);
-  }
-}
-
 function renderVideoTag(src, extraStyle = "", idAttr = "") {
   const safe = safeMediaSrc(src);
   if (!safe) return "";
@@ -796,16 +775,17 @@ function renderVideoTag(src, extraStyle = "", idAttr = "") {
     const playerId = idAttr || ("clip-" + Math.random().toString(36).slice(2, 9));
     const firstFrame = clip.frames[0];
     const encodedFrames = escapeAttr(JSON.stringify(clip.frames));
-    const maxH = extraStyle.includes("180px") ? "180px" : "250px";
+    const ratioCss = `${Math.max(0.4, clip.width)} / ${Math.max(0.4, clip.height)}`;
+    const stylePart = extraStyle ? ` style="${escapeAttr(extraStyle)}"` : "";
     return `
-      <div id="${escapeAttr(playerId)}" class="clip-player" data-frames="${encodedFrames}" data-duration="${clip.duration}">
-        <div class="clip-stage" style="max-height:${maxH};" onclick="toggleClipPlayback('${escapeJs(playerId)}')">
-          <img src="${escapeAttr(firstFrame)}" alt="Đoạn video đã cắt" style="max-height:${maxH};" />
+      <div id="${escapeAttr(playerId)}" class="clip-player" data-frames="${encodedFrames}" data-duration="${clip.duration}"${stylePart}>
+        <div class="clip-stage" style="aspect-ratio:${escapeAttr(ratioCss)};" onclick="toggleClipPlayback('${escapeJs(playerId)}')">
+          <img src="${escapeAttr(firstFrame)}" alt="Đoạn video" />
         </div>
         <div class="clip-controls">
-          <button type="button" class="small clip-toggle-btn" style="padding:4px 9px;background:#ffffff;color:#111111;" onclick="toggleClipPlayback('${escapeJs(playerId)}')">▶</button>
+          <button type="button" class="small clip-toggle-btn" style="padding:4px 9px;" onclick="toggleClipPlayback('${escapeJs(playerId)}')">▶</button>
           <div class="clip-progress"><div></div></div>
-          <span class="clip-time-lbl" style="font-size:11px;opacity:0.85;white-space:nowrap;">0.0s / ${clip.duration.toFixed(1)}s</span>
+          <span class="clip-time-lbl" style="font-size:11px;color:var(--muted);white-space:nowrap;">0.0s / ${clip.duration.toFixed(1)}s</span>
         </div>
       </div>
     `;
@@ -813,7 +793,7 @@ function renderVideoTag(src, extraStyle = "", idAttr = "") {
 
   const idPart = idAttr ? ` id="${escapeAttr(idAttr)}"` : "";
   const stylePart = extraStyle ? ` style="${escapeAttr(extraStyle)}"` : "";
-  return `<video${idPart} src="${escapeAttr(safe)}" controls playsinline preload="metadata" class="media-frame"${stylePart} onerror="handleVideoPlaybackError(this)"></video>`;
+  return `<video${idPart} src="${escapeAttr(safe)}" controls playsinline preload="metadata" class="media-frame"${stylePart}></video>`;
 }
 
 /* ==================== LIGHTBOX XEM ẢNH / VIDEO & TẢI TỆP ==================== */
@@ -866,7 +846,7 @@ function openMediaLightbox(opts = {}) {
 
   if (capEl) capEl.textContent = caption;
   if (type === "video") {
-    stage.innerHTML = renderVideoTag(src, "max-height:74dvh;", "lightbox-clip-player");
+    stage.innerHTML = renderVideoTag(src, "max-width:480px;max-height:74dvh;", "lightbox-clip-player");
   } else {
     stage.innerHTML = `<img src="${escapeAttr(src)}" alt="${escapeAttr(caption)}" />`;
   }
@@ -916,14 +896,6 @@ function createDefaultDb() {
     sharedSubjects: DEFAULT_SHARED_SUBJECTS.map((s) => ({ ...s })),
     penalties: [...DEFAULT_PENALTIES],
     challenges: [...DEFAULT_CHALLENGES],
-    broadcasts: [
-      {
-        id: "bc-init",
-        title: "Trống điểm danh học tập tiến bộ!",
-        message: "Mỗi ngày học tập đều tạo nên bước tiến. Hết giờ học nhớ chụp ảnh minh chứng trong 24h nhé!",
-        createdAt: nowIso()
-      }
-    ],
     users: [
       {
         id: PRIMARY_OWNER_ID,
@@ -1048,8 +1020,14 @@ function mergeParsedDb(parsed) {
 
   if (!normalizedUsers.some((u) => u.id === PRIMARY_OWNER_ID)) normalizedUsers.unshift(primaryTemplate);
   const safeTab = (parsed && parsed.activeTab && parsed.activeTab !== "social") ? parsed.activeTab : "home";
-  const mergedBrand = { ...DEFAULT_BRAND, ...((parsed && parsed.brand) || {}) };
-  mergedBrand.iconImage = safeMediaSrc(mergedBrand.iconImage);
+  const rawBrand = (parsed && parsed.brand) || {};
+  const mergedBrand = {
+    name: rawBrand.name || DEFAULT_BRAND.name,
+    subtitle: rawBrand.subtitle || DEFAULT_BRAND.subtitle,
+    iconType: rawBrand.iconType === "image" ? "image" : "emoji",
+    iconEmoji: rawBrand.iconEmoji || DEFAULT_BRAND.iconEmoji,
+    iconImage: safeMediaSrc(rawBrand.iconImage)
+  };
 
   return {
     ...base,
@@ -1059,7 +1037,6 @@ function mergeParsedDb(parsed) {
     sharedSubjects: normalizedSharedSubjects,
     penalties: (parsed && Array.isArray(parsed.penalties) && parsed.penalties.length) ? parsed.penalties : [...DEFAULT_PENALTIES],
     challenges: (parsed && Array.isArray(parsed.challenges) && parsed.challenges.length) ? parsed.challenges : [...DEFAULT_CHALLENGES],
-    broadcasts: (parsed && Array.isArray(parsed.broadcasts)) ? parsed.broadcasts : base.broadcasts,
     users: normalizedUsers
   };
 }
@@ -1091,7 +1068,7 @@ function syncToFirebase() {
     const payload = getSharedPayload();
     lastRemoteSignature = buildSharedSignature(payload);
     rtdb.ref(RTDB_PATH).set(payload).catch(() => {
-      showToast("Ảnh/video lớn nên lưu cục bộ trên máy; hãy cắt đoạn ngắn hơn nếu cần đồng bộ cloud.");
+      showToast("Dữ liệu lớn nên lưu cục bộ trên máy; hãy cắt đoạn video ngắn hơn nếu cần đồng bộ cloud.");
     });
     return true;
   } catch (e) {
@@ -1111,16 +1088,11 @@ function initFirebaseRealtimeSync() {
       return;
     }
 
-    const prevBroadcastId = hasLoadedInitialRemote && db.broadcasts && db.broadcasts[0]
-      ? db.broadcasts[0].id
-      : null;
-
     const merged = mergeParsedDb({ ...remoteVal, sessionUserId: db.sessionUserId, activeTab: db.activeTab });
     const nextSig = buildSharedSignature(getSharedPayload());
     const mergedSig = buildSharedSignature(
       (() => { const { sessionUserId, activeTab, ...s } = merged; return s; })()
     );
-    const wasInitial = !hasLoadedInitialRemote;
     hasLoadedInitialRemote = true;
 
     if (mergedSig === lastRemoteSignature || mergedSig === nextSig) return;
@@ -1131,13 +1103,6 @@ function initFirebaseRealtimeSync() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
     if (!isAnyOverlayOpen()) render();
     isApplyingRemoteDb = false;
-
-    if (!wasInitial && db.sessionUserId) {
-      const topBc = db.broadcasts && db.broadcasts[0];
-      if (topBc && topBc.id !== prevBroadcastId) {
-        triggerSmartAlert(`psh-bc-${topBc.id}`, topBc.title, topBc.message, `🥁 ${topBc.title}: ${topBc.message}`, 5000);
-      }
-    }
   });
 }
 
@@ -1188,7 +1153,7 @@ function renderDualPhotoInputs(changeHandlerExpr) {
   `;
 }
 
-/* ==================== THÔNG BÁO & GIAO DIỆN ==================== */
+/* ==================== GIAO DIỆN & BIỂU TƯỢNG ==================== */
 function buildDynamicIconDataUrl(opts = {}) {
   const size = 512;
   const canvas = document.createElement("canvas");
@@ -1207,93 +1172,6 @@ function buildDynamicIconDataUrl(opts = {}) {
   ctx.font = "240px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
   ctx.fillText((opts.label || "📚").trim(), size / 2, size / 2 + 14);
   return canvas.toDataURL("image/png");
-}
-
-function getCurrentBrandIconUrl() {
-  const b = db.brand || DEFAULT_BRAND;
-  const u = currentUser();
-  const accent = u ? u.accent || DEFAULT_ACCENT : DEFAULT_ACCENT;
-  return (b.iconType === "image" && b.iconImage)
-    ? b.iconImage
-    : buildDynamicIconDataUrl({ bgColor: accent, fgColor: "#ffffff", label: b.iconEmoji || "📚" });
-}
-
-function requestExternalNotificationPermission(showFeedback = false) {
-  if (typeof window === "undefined" || !("Notification" in window)) {
-    if (showFeedback) showToast("Đang dùng thông báo trong app trên thiết bị này.");
-    return Promise.resolve("unsupported");
-  }
-  if (Notification.permission === "granted") {
-    if (showFeedback) showToast("Thông báo đã bật trên mọi thiết bị hỗ trợ!");
-    return Promise.resolve("granted");
-  }
-  if (Notification.permission === "denied") {
-    if (showFeedback) showToast("Quyền thông báo ngoài đang tắt — app vẫn hiện thông báo trực tiếp trên màn hình.");
-    return Promise.resolve("denied");
-  }
-  return Notification.requestPermission().then((perm) => {
-    if (showFeedback) {
-      showToast(perm === "granted"
-        ? "Đã bật thông báo ngoài & trong app!"
-        : "Đã bật thông báo trong app trên thiết bị này.");
-    }
-    return perm;
-  }).catch(() => "default");
-}
-
-function sendExternalNotification(title, body, tag = "psh-alert") {
-  if (typeof window === "undefined" || !("Notification" in window)) return false;
-  if (Notification.permission === "default") Notification.requestPermission().catch(() => {});
-  if (Notification.permission !== "granted") return false;
-  try {
-    const notif = new Notification(title || ((db.brand && db.brand.name) || "Personal Study Hub"), {
-      body: body || "",
-      icon: getCurrentBrandIconUrl(),
-      tag,
-      renotify: true
-    });
-    notif.onclick = () => { try { window.focus(); } catch (e) {} notif.close(); };
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-
-function triggerSmartAlert(dedupeKey, title, message, toastMsg, cooldownMs = 600000) {
-  window._pshAlertSentMap = window._pshAlertSentMap || {};
-  const now = Date.now();
-  const last = window._pshAlertSentMap[dedupeKey] || 0;
-  if (now - last >= cooldownMs) {
-    window._pshAlertSentMap[dedupeKey] = now;
-    if (toastMsg || message) showToast(toastMsg || `${title}: ${message}`);
-    sendExternalNotification(title, message, dedupeKey);
-  }
-}
-
-function runAllSmartNotificationsForUser(u, expiredProofs = [], newlyEscalatedPenalties = []) {
-  if (!u || !u.privateData) return;
-  const brandTitle = (db.brand && db.brand.name) || "Personal Study Hub";
-  const today = todayKey(0);
-  const pd = u.privateData;
-
-  for (const exp of expiredProofs) {
-    const msg = `Phiên "${exp.subject}" (${exp.minutes}p) đã quá 24h chưa nộp ảnh minh chứng và bị ghi nhận phạt.`;
-    triggerSmartAlert(`psh-ovd-proof-${u.id}-${exp.id}`, `⏰ Quá hạn 24h (${brandTitle})`, msg, `⏰ ${msg}`, 86400000);
-  }
-  for (const pen of newlyEscalatedPenalties) {
-    const msg = `Hình phạt quá hạn chưa làm: "${pen.penalty}". Đã cộng thêm phạt mới!`;
-    triggerSmartAlert(`psh-ovd-pen-${u.id}-${pen.id}`, `🚨 Phạt quá hạn (${brandTitle})`, msg, `🚨 ${msg}`, 86400000);
-  }
-  const unfinished = (pd.penaltyHistory || []).filter((p) => !p.completed);
-  if (unfinished.length) {
-    const msg = `Bạn còn ${unfinished.length} hình phạt chưa hoàn tất ("${unfinished[0].penalty}").`;
-    triggerSmartAlert(`psh-pen-${u.id}`, `⚖️ Nhắc làm hình phạt (${brandTitle})`, msg, `⚖️ ${msg}`, 3600000);
-  }
-  const studiedToday = (pd.studyLogs || []).some((l) => l.dayKey === today);
-  if (!studiedToday && (pd.streak || 0) > 0) {
-    const msg = `Hôm nay chưa học! Hãy vào học để giữ chuỗi ${pd.streak} ngày (còn ${pd.streakRestores || 0} lượt khôi phục).`;
-    triggerSmartAlert(`psh-streak-${u.id}-${today}`, `🔥 Giữ chuỗi học tập (${brandTitle})`, msg, `🔥 ${msg}`, 7200000);
-  }
 }
 
 function applyBrandAndTheme() {
@@ -1371,8 +1249,6 @@ function enforceRulesForUser(u) {
   let changed = false;
   const now = Date.now();
   const today = todayKey(0);
-  const expiredProofs = [];
-  const newlyEscalated = [];
 
   u.privateData.clearedPenaltyDays = Array.isArray(u.privateData.clearedPenaltyDays) ? u.privateData.clearedPenaltyDays : [];
   const clearedDays = new Set(u.privateData.clearedPenaltyDays);
@@ -1387,7 +1263,6 @@ function enforceRulesForUser(u) {
         createdAt: nowIso(),
         completed: false
       });
-      expiredProofs.push(p);
       changed = true;
     } else {
       stillPending.push(p);
@@ -1424,7 +1299,7 @@ function enforceRulesForUser(u) {
     if (clearedDays.has(rootDay)) continue;
     const daysOvd = diffDaysBetweenKeys(today, rootDay);
     if (daysOvd >= 1 && !hist.some((x) => x.overdueForPenaltyId === rootPen.id && x.overdueDayKey === today)) {
-      const esc = {
+      hist.unshift({
         id: "pen-ovd-" + rootPen.id + "-" + today,
         overdueForPenaltyId: rootPen.id,
         overdueDayKey: today,
@@ -1432,39 +1307,15 @@ function enforceRulesForUser(u) {
         penalty: pickRandomPenalty(),
         createdAt: nowIso(),
         completed: false
-      };
-      u.privateData.penaltyHistory.unshift(esc);
-      newlyEscalated.push(esc);
+      });
       changed = true;
     }
   }
 
-  runAllSmartNotificationsForUser(u, expiredProofs, newlyEscalated);
   return changed;
 }
 
-function checkRepeatNotificationCycle() {
-  const u = currentUser();
-  if (!u) return;
-  const b = db.brand || DEFAULT_BRAND;
-  const intervalMin = parseInt(b.repeatIntervalMin || 0, 10);
-  if (!intervalMin || intervalMin <= 0) return;
-
-  const nowMs = Date.now();
-  const lastMs = b.lastRepeatAlertAt ? new Date(b.lastRepeatAlertAt).getTime() : 0;
-  if (!lastMs) { b.lastRepeatAlertAt = nowIso(); saveDb(); return; }
-  if (nowMs - lastMs >= intervalMin * 60000) {
-    b.lastRepeatAlertAt = nowIso();
-    saveDb();
-    const label = intervalMin >= 60 ? `${intervalMin / 60} giờ` : `${intervalMin} phút`;
-    const msg = `Nhắc học định kỳ mỗi ${label}: Vào điểm danh & giữ nhịp học tập nhé!`;
-    showToast(`🥁 ${msg}`);
-    sendExternalNotification(b.name || "Personal Study Hub", msg, "psh-repeat-alert");
-  }
-}
-
 setInterval(() => {
-  checkRepeatNotificationCycle();
   const activeUsr = currentUser();
   if (activeUsr) {
     const sessionAutoCompleted = checkAndSettleFocusSessionForUser(activeUsr, true);
@@ -1510,7 +1361,6 @@ function render() {
 
   const sessionSettled = checkAndSettleFocusSessionForUser(u, false);
   const changed = enforceRulesForUser(u);
-  checkRepeatNotificationCycle();
   if (sessionSettled || changed) saveDb(true);
 
   bottomNav.style.display = "grid";
@@ -1596,7 +1446,7 @@ function openCameraQrScannerModal() {
   document.getElementById("modal-card").innerHTML = `
     <div class="card-title"><span>📷 Quét mã QR môn học</span><button type="button" class="ghost small" onclick="closeModal()">✕</button></div>
     <p class="muted" style="margin:0 0 10px;">Hướng camera vào mã QR môn học để tự động điền mã điểm danh.</p>
-    <div style="background:#000;border-radius:12px;overflow:hidden;margin-bottom:10px;">
+    <div style="border-radius:12px;overflow:hidden;margin-bottom:10px;border:1px solid var(--border);">
       <video id="qr-camera-video" playsinline autoplay muted style="width:100%;max-height:280px;display:block;object-fit:cover;"></video>
     </div>
     <div id="qr-live-status" class="muted" style="margin-bottom:12px;">Đang khởi động camera...</div>
@@ -1837,7 +1687,7 @@ function applyCroppedPhoto() {
   }
 }
 
-/* ==================== CẮT & PHÁT VIDEO NHẬT KÝ (3–10 GIÂY) ==================== */
+/* ==================== CẮT VIDEO (3–10 GIÂY) + CẮT KHUNG / NGUYÊN KHUNG GỐC ==================== */
 function onJournalVideoSelected(ev, target = "new") {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
@@ -1863,15 +1713,22 @@ function onJournalVideoSelected(ev, target = "new") {
 
   probe.onloadedmetadata = () => {
     const dur = Number(probe.duration) || 0;
+    const vw = Number(probe.videoWidth) || 480;
+    const vh = Number(probe.videoHeight) || 360;
     if (Number.isFinite(dur) && dur >= 3) {
       videoTrimState = {
         file,
         objectUrl: url,
         duration: dur,
+        videoWidth: vw,
+        videoHeight: vh,
         startSec: 0,
         lengthSec: Math.min(10, Math.max(3, Math.min(5, dur))),
-        trimmedDataUrl: "",
-        trimmedDuration: 0
+        aspect: 0,
+        cropRect: { x: 0, y: 0, w: 1, h: 1 },
+        dragMode: null,
+        startPointer: { x: 0, y: 0 },
+        startRect: null
       };
       renderVideoTrimmerModal();
       return;
@@ -1900,6 +1757,137 @@ function applyJournalVideoDataUrl(dataUrl) {
   }
 }
 
+function setVideoCropPreset(ratio) {
+  videoTrimState.aspect = ratio;
+  if (!ratio) {
+    videoTrimState.cropRect = { x: 0, y: 0, w: 1, h: 1 };
+    renderVideoTrimmerModal();
+    return;
+  }
+  const vw = Math.max(1, videoTrimState.videoWidth || 480);
+  const vh = Math.max(1, videoTrimState.videoHeight || 360);
+  const videoRatio = vw / vh;
+  let w = 0.9;
+  let h = 0.9;
+  if (ratio > videoRatio) {
+    w = 0.92;
+    h = Math.min(0.92, (w * videoRatio) / ratio);
+  } else {
+    h = 0.92;
+    w = Math.min(0.92, (h * ratio) / videoRatio);
+  }
+  videoTrimState.cropRect = {
+    x: Number(((1 - w) / 2).toFixed(3)),
+    y: Number(((1 - h) / 2).toFixed(3)),
+    w: Number(w.toFixed(3)),
+    h: Number(h.toFixed(3))
+  };
+  renderVideoTrimmerModal();
+}
+
+function drawVideoCropOverlay() {
+  const overlay = document.getElementById("vtrim-crop-canvas");
+  const vid = document.getElementById("trim-preview-video");
+  if (!overlay || !vid) return;
+
+  const rect = vid.getBoundingClientRect();
+  const displayW = Math.max(120, Math.round(rect.width || 360));
+  const displayH = Math.max(90, Math.round(rect.height || 220));
+  overlay.width = displayW;
+  overlay.height = displayH;
+
+  const ctx = overlay.getContext("2d");
+  ctx.clearRect(0, 0, displayW, displayH);
+
+  const r = videoTrimState.cropRect;
+  const isFullOriginal = r.x <= 0.002 && r.y <= 0.002 && r.w >= 0.998 && r.h >= 0.998;
+  if (isFullOriginal && videoTrimState.aspect === 0) {
+    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(1, 1, displayW - 2, displayH - 2);
+    return;
+  }
+
+  const rx = r.x * displayW;
+  const ry = r.y * displayH;
+  const rw = r.w * displayW;
+  const rh = r.h * displayH;
+
+  ctx.fillStyle = "rgba(0,0,0,0.42)";
+  ctx.fillRect(0, 0, displayW, ry);
+  ctx.fillRect(0, ry + rh, displayW, displayH - (ry + rh));
+  ctx.fillRect(0, ry, rx, rh);
+  ctx.fillRect(rx + rw, ry, displayW - (rx + rw), rh);
+
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(rx, ry, rw, rh);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(rx + rw - 14, ry + rh - 14, 14, 14);
+}
+
+function setupVideoCropOverlayEvents() {
+  const overlay = document.getElementById("vtrim-crop-canvas");
+  if (!overlay) return;
+  const getPos = (e) => {
+    const rect = overlay.getBoundingClientRect();
+    const cx = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+    const cy = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+    return {
+      x: ((cx - rect.left) / Math.max(1, rect.width)) * overlay.width,
+      y: ((cy - rect.top) / Math.max(1, rect.height)) * overlay.height
+    };
+  };
+  const onDown = (e) => {
+    e.preventDefault();
+    const pt = getPos(e);
+    const r = videoTrimState.cropRect;
+    const rx = r.x * overlay.width;
+    const ry = r.y * overlay.height;
+    const rw = r.w * overlay.width;
+    const rh = r.h * overlay.height;
+    videoTrimState.dragMode = (Math.abs(pt.x - (rx + rw)) <= 24 && Math.abs(pt.y - (ry + rh)) <= 24) ? "resize" : "move";
+    videoTrimState.startPointer = pt;
+    videoTrimState.startRect = { ...r };
+  };
+  const onMove = (e) => {
+    if (!videoTrimState.dragMode || !videoTrimState.startRect) return;
+    e.preventDefault();
+    const pt = getPos(e);
+    const dx = (pt.x - videoTrimState.startPointer.x) / overlay.width;
+    const dy = (pt.y - videoTrimState.startPointer.y) / overlay.height;
+    const s = videoTrimState.startRect;
+    if (videoTrimState.dragMode === "move") {
+      videoTrimState.cropRect = {
+        ...s,
+        x: Math.max(0, Math.min(1 - s.w, s.x + dx)),
+        y: Math.max(0, Math.min(1 - s.h, s.y + dy))
+      };
+    } else {
+      let nw = Math.max(0.2, Math.min(1 - s.x, s.w + dx));
+      let nh = videoTrimState.aspect
+        ? (nw * overlay.width) / videoTrimState.aspect / overlay.height
+        : Math.max(0.2, Math.min(1 - s.y, s.h + dy));
+      if (s.y + nh > 1) {
+        nh = 1 - s.y;
+        if (videoTrimState.aspect) nw = (nh * overlay.height * videoTrimState.aspect) / overlay.width;
+      }
+      videoTrimState.cropRect = { ...s, w: nw, h: nh };
+    }
+    drawVideoCropOverlay();
+  };
+  const onUp = () => {
+    videoTrimState.dragMode = null;
+    videoTrimState.startRect = null;
+  };
+  overlay.onmousedown = onDown;
+  window.onmousemove = onMove;
+  window.onmouseup = onUp;
+  overlay.ontouchstart = onDown;
+  overlay.ontouchmove = onMove;
+  overlay.ontouchend = onUp;
+}
+
 function renderVideoTrimmerModal() {
   const st = videoTrimState;
   const maxLen = Math.min(10, Math.max(3, Math.floor(st.duration * 10) / 10));
@@ -1907,13 +1895,29 @@ function renderVideoTrimmerModal() {
   const maxStart = Math.max(0, st.duration - st.lengthSec);
   st.startSec = Math.min(maxStart, Math.max(0, st.startSec));
   const endSec = Math.min(st.duration, st.startSec + st.lengthSec);
+  const vw = Math.max(1, st.videoWidth || 480);
+  const vh = Math.max(1, st.videoHeight || 360);
 
   document.getElementById("modal-card").innerHTML = `
-    <div class="card-title"><span>✂️ Cắt video khung 3–10 giây</span><button type="button" class="ghost small" onclick="closeModal()">✕</button></div>
-    <p class="muted" style="margin:0 0 10px;">Gốc: <strong>${st.duration.toFixed(1)}s</strong> · Đoạn cắt: <strong>${st.startSec.toFixed(1)}s → ${endSec.toFixed(1)}s (${(endSec - st.startSec).toFixed(1)}s)</strong></p>
-    <div style="background:#000;border-radius:12px;overflow:hidden;margin-bottom:12px;">
-      <video id="trim-preview-video" src="${escapeAttr(st.objectUrl)}" controls playsinline preload="metadata" style="width:100%;max-height:240px;display:block;" onerror="handleVideoPlaybackError(this)"></video>
+    <div class="card-title"><span>✂️ Cắt thời lượng & Khung video (3–10s)</span><button type="button" class="ghost small" onclick="closeModal()">✕</button></div>
+    <p class="muted" style="margin:0 0 8px;">Khung gốc: <strong>${vw}×${vh}</strong> · Đoạn: <strong>${st.startSec.toFixed(1)}s → ${endSec.toFixed(1)}s (${(endSec - st.startSec).toFixed(1)}s)</strong></p>
+
+    <div style="position:relative;width:100%;aspect-ratio:${vw} / ${vh};max-height:260px;margin:0 auto 10px;border-radius:12px;overflow:hidden;border:1px solid var(--border);">
+      <video id="trim-preview-video" src="${escapeAttr(st.objectUrl)}" playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;display:block;"></video>
+      <canvas id="vtrim-crop-canvas" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none;"></canvas>
     </div>
+
+    <div class="field-group">
+      <label class="field-label">Khung hình đăng</label>
+      <div class="pill-list">
+        <button type="button" class="chip ${st.aspect === 0 && st.cropRect.w >= 0.998 && st.cropRect.h >= 0.998 ? "selected" : ""}" onclick="setVideoCropPreset(0)">Nguyên khung gốc</button>
+        <button type="button" class="chip ${st.aspect === 0 && !(st.cropRect.w >= 0.998 && st.cropRect.h >= 0.998) ? "selected" : ""}" onclick="videoTrimState.aspect=0;videoTrimState.cropRect={x:0.06,y:0.06,w:0.88,h:0.88};renderVideoTrimmerModal()">Cắt tự do</button>
+        <button type="button" class="chip ${st.aspect === 1 ? "selected" : ""}" onclick="setVideoCropPreset(1)">1:1</button>
+        <button type="button" class="chip ${st.aspect === 4/3 ? "selected" : ""}" onclick="setVideoCropPreset(${4/3})">4:3</button>
+        <button type="button" class="chip ${st.aspect === 16/9 ? "selected" : ""}" onclick="setVideoCropPreset(${16/9})">16:9</button>
+      </div>
+    </div>
+
     <div class="field-group">
       <label class="field-label">Điểm bắt đầu: ${st.startSec.toFixed(1)}s</label>
       <input type="range" min="0" max="${maxStart.toFixed(1)}" step="0.1" value="${st.startSec.toFixed(1)}" oninput="videoTrimState.startSec=+this.value;renderVideoTrimmerModal()" />
@@ -1924,25 +1928,26 @@ function renderVideoTrimmerModal() {
     </div>
     <div class="row" style="gap:8px;margin-top:10px;">
       <button type="button" class="small" style="flex:1;" onclick="const v=document.getElementById('trim-preview-video');if(v){v.currentTime=videoTrimState.startSec;v.play().catch(()=>{});}">▶ Xem thử</button>
-      <button type="button" class="primary small" style="flex:1;" id="btn-export-trim" onclick="exportTrimmedVideo()">✂️ Lưu đoạn cắt</button>
+      <button type="button" class="primary small" style="flex:1;" id="btn-export-trim" onclick="exportTrimmedVideo()">✂️ Lưu video</button>
     </div>
   `;
   document.getElementById("modal-backdrop").classList.add("open");
+
   const vid = document.getElementById("trim-preview-video");
   if (vid) {
+    vid.onloadedmetadata = () => drawVideoCropOverlay();
     vid.ontimeupdate = () => {
       if (!vid.paused && vid.currentTime >= endSec) { vid.pause(); vid.currentTime = endSec; }
     };
   }
+  setupVideoCropOverlayEvents();
+  requestAnimationFrame(drawVideoCropOverlay);
 }
 
 function exportTrimmedVideo() {
   const vid = document.getElementById("trim-preview-video");
   const btn = document.getElementById("btn-export-trim");
-  if (!vid) {
-    showToast("Không tìm thấy khung video để cắt.");
-    return;
-  }
+  if (!vid) { showToast("Không tìm thấy khung video để cắt."); return; }
 
   const startSec = Math.max(0, Number(videoTrimState.startSec) || 0);
   const endSec = Math.min(Number(videoTrimState.duration) || startSec + 3, startSec + Math.max(3, Number(videoTrimState.lengthSec) || 3));
@@ -1952,12 +1957,23 @@ function exportTrimmedVideo() {
 
   if (btn) { btn.disabled = true; btn.textContent = "Đang cắt..."; }
 
-  const vw = vid.videoWidth || 480;
-  const vh = vid.videoHeight || 360;
-  const scale = Math.min(1, 360 / Math.max(vw, vh));
+  const vw = vid.videoWidth || videoTrimState.videoWidth || 480;
+  const vh = vid.videoHeight || videoTrimState.videoHeight || 360;
+  const r = videoTrimState.cropRect || { x: 0, y: 0, w: 1, h: 1 };
+
+  const sx = Math.max(0, Math.min(vw - 1, Math.round(r.x * vw)));
+  const sy = Math.max(0, Math.min(vh - 1, Math.round(r.y * vh)));
+  const sw = Math.max(24, Math.min(vw - sx, Math.round(r.w * vw)));
+  const sh = Math.max(24, Math.min(vh - sy, Math.round(r.h * vh)));
+
+  const maxSide = 420;
+  const scale = Math.min(1, maxSide / Math.max(sw, sh));
+  const outW = Math.max(40, Math.round(sw * scale));
+  const outH = Math.max(40, Math.round(sh * scale));
+
   const outCanvas = document.createElement("canvas");
-  outCanvas.width = Math.max(120, Math.round(vw * scale));
-  outCanvas.height = Math.max(120, Math.round(vh * scale));
+  outCanvas.width = outW;
+  outCanvas.height = outH;
   const outCtx = outCanvas.getContext("2d");
 
   const frames = [];
@@ -1966,27 +1982,27 @@ function exportTrimmedVideo() {
   const captureNext = () => {
     if (frameIndex >= totalFrames) {
       if (!frames.length) {
-        if (btn) { btn.disabled = false; btn.textContent = "✂️ Lưu đoạn cắt"; }
+        if (btn) { btn.disabled = false; btn.textContent = "✂️ Lưu video"; }
         showToast("Không trích xuất được khung hình nào, hãy thử lại.");
         return;
       }
       const payload = "pshclip://" + encodeURIComponent(JSON.stringify({
         duration: Number(actualLen.toFixed(1)),
+        width: outW,
+        height: outH,
         frames
       }));
-      videoTrimState.trimmedDataUrl = payload;
-      videoTrimState.trimmedDuration = actualLen;
       hideModalOnly();
       applyJournalVideoDataUrl(payload);
-      showToast(`Đã cắt video ${actualLen.toFixed(1)}s cho nhật ký!`);
+      showToast(`Đã lưu video ${actualLen.toFixed(1)}s (${outW}×${outH})!`);
       return;
     }
 
     const targetTime = Math.min(endSec, startSec + (frameIndex / Math.max(1, totalFrames - 1)) * actualLen);
     const grabFrame = () => {
       try {
-        outCtx.drawImage(vid, 0, 0, outCanvas.width, outCanvas.height);
-        frames.push(outCanvas.toDataURL("image/jpeg", 0.72));
+        outCtx.drawImage(vid, sx, sy, sw, sh, 0, 0, outW, outH);
+        frames.push(outCanvas.toDataURL("image/jpeg", 0.75));
       } catch (e) {}
       frameIndex += 1;
       setTimeout(captureNext, 15);
@@ -2061,7 +2077,6 @@ function handleLogin() {
   db.sessionUserId = found.id;
   db.activeTab = "home";
   pendingOnboardingLearnerType = normalizeLearnerType(found.learnerType);
-  requestExternalNotificationPermission(false);
   saveDb(false);
   showToast(`Chào mừng ${found.nickname}!`);
   render();
@@ -2077,13 +2092,8 @@ function renderFirstLoginCheckinSetup(u) {
   const choice = pendingOnboardingLearnerType || normalizeLearnerType(u.learnerType);
   document.getElementById("main-content").innerHTML = `
     <div class="card" style="grid-column:1 / -1;">
-      <div class="drum-banner" style="margin-bottom:12px;">
-        <span class="drum-icon">🥁</span>
-        <div>
-          <div style="font-weight:700;">Thiết lập lần đầu: Học sinh / Sinh viên & Kiểu điểm danh</div>
-          <div class="muted">Chọn vai trò và cách điểm danh. Bạn có thể thay đổi bất cứ lúc nào trong Cá nhân.</div>
-        </div>
-      </div>
+      <div class="card-title">Thiết lập lần đầu: Học sinh / Sinh viên & Kiểu điểm danh</div>
+      <p class="muted" style="margin:0 0 12px;">Chọn vai trò và cách điểm danh. Bạn có thể thay đổi bất cứ lúc nào trong Cá nhân.</p>
       <div class="field-group">
         <label class="field-label">Bạn là Học sinh hay Sinh viên?</label>
         <div class="grid-2">
@@ -2209,20 +2219,11 @@ function renderHomeTab(u) {
   let subjects = getAvailableSubjectsForUser(u, poolMode);
   if (!subjects.length) subjects = [{ name: "Môn học tự do", code: "FREE-01", scope: "personal" }];
 
-  const latestBroadcast = (db.broadcasts && db.broadcasts[0]) || { title: "Trống học tập tiến bộ!", message: "Bắt đầu điểm danh môn học và nộp ảnh minh chứng trong 24h." };
-  const repMin = (db.brand && db.brand.repeatIntervalMin) || 0;
-  const repLabel = repMin >= 60 ? `Mỗi ${repMin / 60} giờ` : repMin > 0 ? `Mỗi ${repMin} phút` : "Tắt";
   const restoresLeft = u.privateData.streakRestores || 0;
   const studiedToday = (u.privateData.studyLogs || []).some((l) => l.dayKey === todayKey(0));
   const proofs = u.privateData.pendingProofs || [];
   const unfinishedPenalties = (u.privateData.penaltyHistory || []).filter((p) => !p.completed);
   const activeSess = getActiveFocusSession(u);
-
-  const notifBadge = (typeof window === "undefined" || !("Notification" in window))
-    ? `<span class="badge">🔔 Thông báo mọi thiết bị: Bật</span>`
-    : Notification.permission === "granted"
-      ? `<span class="badge">🔔 Thông báo đầy đủ: Bật</span>`
-      : `<button type="button" class="primary small" onclick="requestExternalNotificationPermission(true).then(() => render())">🔔 Bật thông báo</button>`;
 
   const poolSelectorHtml = `
     <div class="field-group">
@@ -2295,20 +2296,6 @@ function renderHomeTab(u) {
       </div></div>` : ""}
 
     ${isBirthdayToday(u.birthDate) ? `<div class="card"><div style="font-weight:800;">🎂 Chúc mừng sinh nhật ${escapeHtml(u.nickname)}!</div><div class="muted">Chúc bạn thêm tuổi mới học tập bứt phá và đạt mọi mục tiêu!</div></div>` : ""}
-
-    <div class="drum-banner">
-      <span class="drum-icon">🥁</span>
-      <div style="min-width:0;flex:1;">
-        <div class="between" style="gap:6px;flex-wrap:wrap;">
-          <div class="row" style="gap:6px;flex-wrap:wrap;">
-            <span style="font-weight:700;font-size:14px;">${escapeHtml(latestBroadcast.title)}</span>
-            <span class="badge">⏰ Lặp: ${escapeHtml(repLabel)}</span>
-          </div>
-          ${notifBadge}
-        </div>
-        <div class="muted" style="margin-top:2px;">${escapeHtml(latestBroadcast.message)}</div>
-      </div>
-    </div>
 
     ${(!studiedToday && (u.privateData.streak || 0) > 0) ? `
       <div class="alert-box ok"><div class="between">
@@ -2563,7 +2550,7 @@ function openPenaltyModal() {
             </div>
           </div>
           ${safeProof ? `
-            <img src="${escapeAttr(safeProof)}" alt="Minh chứng" title="Bấm để xem ảnh lớn" class="media-zoomable" onclick="openMediaByStoreKey('image', '${escapeJs(mKey)}', 'Minh chứng hình phạt')" style="width:100%;border-radius:10px;margin-top:8px;max-height:190px;object-fit:contain;background:#000;" />
+            <img src="${escapeAttr(safeProof)}" alt="Minh chứng" title="Bấm để xem ảnh lớn" class="media-zoomable media-frame" onclick="openMediaByStoreKey('image', '${escapeJs(mKey)}', 'Minh chứng hình phạt')" style="margin-top:8px;max-height:190px;" />
             <div class="row" style="justify-content:flex-end;gap:6px;margin-top:6px;">
               <button type="button" class="small" onclick="downloadMediaByStoreKey('${escapeJs(mKey)}', 'minh-chung-hinh-phat')">⬇️ Tải ảnh</button>
             </div>
@@ -2907,7 +2894,7 @@ function renderEditJournalModalContent() {
     </div>
     <div class="field-group">
       <label class="field-label">Ảnh đính kèm nhật ký</label>
-      <div id="edit-journal-photo-preview">${safePhoto ? `<img src="${escapeAttr(safePhoto)}" alt="Ảnh nhật ký" class="media-frame" style="max-height:190px;margin-bottom:6px;" />` : `<div class="muted">Hiện chưa có ảnh.</div>`}</div>
+      <div id="edit-journal-photo-preview">${safePhoto ? `<img src="${escapeAttr(safePhoto)}" alt="Ảnh nhật ký" class="media-frame" style="max-height:220px;margin-bottom:6px;" />` : `<div class="muted">Hiện chưa có ảnh.</div>`}</div>
       ${renderDualPhotoInputs("onEditJournalPhotoSelected(event)")}
       <div class="row" style="gap:6px;margin-top:6px;">
         <button type="button" class="small" onclick="if(window._editJournalDraft&&window._editJournalDraft.photo){openPhotoEditor(window._editJournalDraft.photo, 0, (u)=>{window._editJournalDraft.photo=u;renderEditJournalModalContent();}, ()=>renderEditJournalModalContent());}">✂️ Cắt lại ảnh</button>
@@ -2918,7 +2905,7 @@ function renderEditJournalModalContent() {
       <label class="field-label">Video đính kèm nhật ký (3–10s)</label>
       ${safeVideo ? `
         <div class="muted" style="margin-bottom:6px;color:var(--ok);font-weight:600;">✅ Đã gắn video vào nhật ký</div>
-        ${renderVideoTag(safeVideo, "max-height:190px;margin-bottom:6px;", "edit-clip-player")}
+        ${renderVideoTag(safeVideo, "margin-bottom:6px;", "edit-clip-player")}
       ` : `<div class="muted">Hiện chưa có video.</div>`}
       <input type="file" accept="video/*" onchange="onJournalVideoSelected(event, 'edit')" />
       ${safeVideo ? `<div class="row" style="gap:6px;margin-top:6px;"><button type="button" class="small danger" onclick="if(window._editJournalDraft){window._editJournalDraft.video='';renderEditJournalModalContent();}">🗑️ Xóa video</button></div>` : ""}
@@ -2988,7 +2975,7 @@ function renderJournalTab(u) {
         ${renderDualPhotoInputs("onNewJournalPhotoSelected(event)")}
         ${safeNewPhoto ? `
           <div style="margin-top:8px;">
-            <img src="${escapeAttr(safeNewPhoto)}" alt="Ảnh xem trước" class="media-frame" style="max-height:180px;" />
+            <img src="${escapeAttr(safeNewPhoto)}" alt="Ảnh xem trước" class="media-frame" style="max-height:220px;" />
             <div class="row" style="gap:6px;margin-top:6px;">
               <button type="button" class="small" onclick="openPhotoEditor(pendingNewJournalPhoto, 0, (url)=>{pendingNewJournalPhoto=url;render();})">✂️ Cắt lại ảnh</button>
               <button type="button" class="small danger" onclick="pendingNewJournalPhoto='';render()">🗑️ Bỏ ảnh</button>
@@ -3001,8 +2988,8 @@ function renderJournalTab(u) {
         <input type="file" accept="video/*" onchange="onJournalVideoSelected(event, 'new')" />
         ${safeNewVideo ? `
           <div style="margin-top:8px;">
-            <div class="muted" style="margin-bottom:6px;color:var(--ok);font-weight:600;">✅ Đã gắn video vào nhật ký mới — bấm ▶ để xem hoặc bấm "Lưu vào nhật ký"</div>
-            ${renderVideoTag(safeNewVideo, "max-height:180px;", "new-clip-player")}
+            <div class="muted" style="margin-bottom:6px;color:var(--ok);font-weight:600;">✅ Đã gắn video vào nhật ký mới</div>
+            ${renderVideoTag(safeNewVideo, "", "new-clip-player")}
             <div class="row" style="gap:6px;margin-top:6px;">
               <button type="button" class="small danger" onclick="pendingNewJournalVideo='';render()">🗑️ Bỏ video</button>
             </div>
@@ -3041,7 +3028,7 @@ function renderJournalTab(u) {
             ` : ""}
             ${safeVid ? `
               <div style="margin-top:8px;">
-                ${renderVideoTag(safeVid, "max-height:280px;", "jnl-clip-" + escapeAttr(j.id))}
+                ${renderVideoTag(safeVid, "", "jnl-clip-" + escapeAttr(j.id))}
                 <div class="row" style="justify-content:flex-end;margin-top:6px;">
                   <button type="button" class="small" onclick="openMediaByStoreKey('video', '${escapeJs(jVidKey)}', '${escapeJs(j.title)}')">🔍 Xem lớn</button>
                 </div>
@@ -3073,7 +3060,6 @@ function addJournalEntry() {
 
   pendingNewJournalPhoto = "";
   pendingNewJournalVideo = "";
-  videoTrimState.trimmedDataUrl = "";
   saveDb(true);
   showToast("Đã lưu nhật ký!");
   render();
@@ -3132,8 +3118,7 @@ function renderProfileTab(u) {
   const brand = db.brand || DEFAULT_BRAND;
   const sharedSubjects = db.sharedSubjects || [];
   const personalSubjects = u.customSubjects || [];
-  const broadcastsList = db.broadcasts || [];
-  const emojis = ["📚", "🥁", "🎓", "⚡", "🖤", "🏛️", "🎯", "✨", "🦉"];
+  const emojis = ["📚", "🎓", "⚡", "🖤", "🏛️", "🎯", "✨", "🦉"];
   const currentAccent = (u.accent || DEFAULT_ACCENT).toLowerCase();
   const currentLearnerType = normalizeLearnerType(u.learnerType);
   const isPrimaryActor = u.id === PRIMARY_OWNER_ID;
@@ -3147,15 +3132,6 @@ function renderProfileTab(u) {
         <label class="field-label">Biểu tượng Web</label>
         <div class="pill-list" style="margin-bottom:8px;">${emojis.map((em) => `<button type="button" class="chip ${brand.iconType !== "image" && brand.iconEmoji === em ? "selected" : ""}" onclick="db.brand.iconType='emoji';db.brand.iconEmoji='${escapeJs(em)}';saveDb();render()">${em}</button>`).join("")}</div>
         <input type="file" accept="image/*" onchange="handleBrandImageUpload(event)" />
-      </div>
-      <div class="field-group">
-        <label class="field-label">⏰ Lặp lại thông báo</label>
-        <select onchange="saveRepeatInterval(this.value)">
-          <option value="0" ${(brand.repeatIntervalMin || 0) === 0 ? "selected" : ""}>Tắt lặp lại</option>
-          <option value="30" ${brand.repeatIntervalMin === 30 ? "selected" : ""}>Mỗi 30 phút</option>
-          <option value="60" ${brand.repeatIntervalMin === 60 ? "selected" : ""}>Mỗi 1 giờ</option>
-          <option value="120" ${brand.repeatIntervalMin === 120 ? "selected" : ""}>Mỗi 2 giờ</option>
-        </select>
       </div>
       <button class="primary small" style="margin-bottom:14px;" onclick="saveBrandSettings()">Lưu Tên & Biểu tượng</button>
 
@@ -3194,13 +3170,6 @@ function renderProfileTab(u) {
           </div>
         `;
       }).join("")}
-
-      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
-      <div style="font-weight:700;margin-bottom:8px;">🥁 Phát thông báo trống đánh</div>
-      <div class="field-group"><input id="broadcast-title" placeholder="Tiêu đề thông báo" /></div>
-      <div class="field-group"><input id="broadcast-msg" placeholder="Nội dung thông báo..." /></div>
-      <button class="primary small" style="margin-bottom:10px;" onclick="sendBroadcast()">Gửi thông báo</button>
-      ${broadcastsList.map((bc) => `<div class="list-item between"><div><strong>${escapeHtml(bc.title)}</strong><div class="muted">${escapeHtml(bc.message)}</div></div><button type="button" class="danger small" onclick="db.broadcasts=db.broadcasts.filter(x=>x.id!=='${escapeJs(bc.id)}');saveDb();render()">Xóa</button></div>`).join("")}
 
       <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
       <div class="row" style="margin-bottom:8px;"><input id="new-penalty-text" placeholder="Thêm hình phạt..." /><button class="small" onclick="addPenaltyRule()">+ Phạt</button></div>
@@ -3276,10 +3245,6 @@ function renderProfileTab(u) {
 
     <div class="card">
       <div class="card-title">Cài đặt điểm danh & Thời gian học</div>
-      <div class="field-group">
-        <label class="field-label">Thông báo trên thiết bị</label>
-        <button type="button" class="primary small" onclick="requestExternalNotificationPermission(true).then(() => render())">🔔 Bật / Kiểm tra thông báo</button>
-      </div>
       <div class="field-group">
         <label class="field-label">Kiểu điểm danh</label>
         <select onchange="changeCheckinMethod(this.value)">
@@ -3385,8 +3350,6 @@ function handleBrandImageUpload(ev) {
   openPhotoEditor(file, 1, (url) => { db.brand.iconType = "image"; db.brand.iconImage = url; saveDb(); render(); });
 }
 
-function saveRepeatInterval(val) { db.brand.repeatIntervalMin = parseInt(val, 10) || 0; db.brand.lastRepeatAlertAt = nowIso(); saveDb(); render(); }
-
 function saveBrandSettings() {
   const name = (document.getElementById("brand-name-input").value || "").trim();
   if (!name) return;
@@ -3471,18 +3434,6 @@ function deleteMemberAccount(id) {
   render();
 }
 
-function sendBroadcast() {
-  const msg = (document.getElementById("broadcast-msg").value || "").trim();
-  if (!msg) return;
-  const title = (document.getElementById("broadcast-title").value || "").trim() || "Trống báo học tập!";
-  db.broadcasts.unshift({ id: "bc-" + Date.now(), title, message: msg, createdAt: nowIso() });
-  db.brand.lastRepeatAlertAt = nowIso();
-  saveDb();
-  showToast(`🥁 ${title}: ${msg}`);
-  sendExternalNotification(title, msg, "psh-broadcast");
-  render();
-}
-
 function addPenaltyRule() { const txt = (document.getElementById("new-penalty-text").value || "").trim(); if (txt) { db.penalties.unshift(txt); saveDb(); render(); } }
 function addChallengeRule() { const txt = (document.getElementById("new-challenge-text").value || "").trim(); if (txt) { db.challenges.unshift(txt); saveDb(); render(); } }
 function switchTab(tab) { if (tab === "social") return; db.activeTab = tab; saveDb(false); render(); }
@@ -3492,6 +3443,8 @@ function hideModalOnly() {
   stopQrCameraScanner();
   cropState.dragMode = null;
   cropState.startRect = null;
+  videoTrimState.dragMode = null;
+  videoTrimState.startRect = null;
   const v = document.getElementById("trim-preview-video");
   if (v && !v.paused) v.pause();
   document.getElementById("modal-backdrop").classList.remove("open");
