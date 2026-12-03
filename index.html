@@ -163,7 +163,7 @@
 
   .bottom-nav {
     position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px;
-    background: var(--bg); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(6, 1fr); z-index: 25;
+    background: var(--bg); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 25;
   }
   @media (min-width: 640px) {
     .bottom-nav { bottom: 16px; max-width: 780px; border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); }
@@ -204,34 +204,6 @@
   .list-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
   .list-item:last-child { border-bottom: none; padding-bottom: 0; }
 
-  .reply-list { margin-top: 6px; padding-left: 12px; border-left: 2px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
-  .reply-item { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; font-size: 12.5px; }
-
-  .dm-thread {
-    max-height: 270px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
-    padding: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px;
-  }
-  .dm-bubble {
-    max-width: 84%; padding: 8px 11px; border-radius: 14px; font-size: 13.5px;
-    border: 1px solid var(--border); background: var(--surface); align-self: flex-start;
-  }
-  .dm-bubble.mine {
-    align-self: flex-end; background: var(--accent); color: var(--accent-contrast); border-color: var(--accent);
-  }
-  .dm-meta { font-size: 10.5px; opacity: 0.72; margin-top: 4px; }
-  .dm-doc-link {
-    display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 6px 9px;
-    border-radius: 9px; background: rgba(128, 128, 128, 0.14); font-size: 12px; font-weight: 600;
-    text-decoration: none; color: inherit; word-break: break-all;
-  }
-  .mention-tag {
-    display: inline; font-weight: 700; padding: 1px 5px; border-radius: 6px;
-    background: rgba(59, 130, 246, 0.16); color: var(--text);
-  }
-  .dm-bubble.mine .mention-tag {
-    background: rgba(255, 255, 255, 0.22); color: var(--accent-contrast);
-  }
-
   .qr-box { background: #ffffff; color: #111111; border: 1px solid #d4d4d8; border-radius: 14px; padding: 14px; text-align: center; }
   .qr-canvas-holder { display: flex; justify-content: center; align-items: center; margin: 8px auto; padding: 8px; background: #ffffff; border-radius: 10px; width: fit-content; }
   .qr-canvas-holder img, .qr-canvas-holder canvas { display: block; border-radius: 6px; }
@@ -270,7 +242,6 @@
   <nav class="bottom-nav" id="bottom-nav" style="display:none;">
     <button class="nav-btn active" data-tab="home" onclick="switchTab('home')"><span class="nav-ico">🏠</span><span>Học tập</span></button>
     <button class="nav-btn" data-tab="exams" onclick="switchTab('exams')"><span class="nav-ico">🎓</span><span>Thi cử</span></button>
-    <button class="nav-btn" data-tab="social" onclick="switchTab('social')"><span class="nav-ico">🌐</span><span>Bảng tin</span></button>
     <button class="nav-btn" data-tab="progress" onclick="switchTab('progress')"><span class="nav-ico">📊</span><span>Tiến độ</span></button>
     <button class="nav-btn" data-tab="journal" onclick="switchTab('journal')"><span class="nav-ico">📓</span><span>Nhật ký</span></button>
     <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')"><span class="nav-ico">⚙️</span><span>Cá nhân</span></button>
@@ -404,12 +375,6 @@ function diffDaysBetweenKeys(laterKey, earlierKey) {
 function nowIso() { return new Date().toISOString(); }
 function formatDateTimeVi(iso) { return iso ? new Date(iso).toLocaleString("vi-VN", { hour12: false }) : ""; }
 function normalizeLearnerType(val) { return val === "Sinh viên" ? "Sinh viên" : "Học sinh"; }
-function formatFileSize(bytes) {
-  const b = Number(bytes) || 0;
-  if (b < 1024) return `${b} B`;
-  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
-  return `${(b / (1024 * 1024)).toFixed(2)} MB`;
-}
 
 function isAnyOverlayOpen() {
   const m = document.getElementById("modal-backdrop");
@@ -503,7 +468,6 @@ function createDefaultDb() {
     sharedSubjects: DEFAULT_SHARED_SUBJECTS.map((s) => ({ ...s })),
     penalties: [...DEFAULT_PENALTIES],
     challenges: [...DEFAULT_CHALLENGES],
-    chatGroups: [],
     broadcasts: [
       {
         id: "bc-init",
@@ -531,13 +495,10 @@ function createDefaultDb() {
         subjectPoolMode: "all",
         focusMinutes: 25,
         customSubjects: [],
-        friends: [],
-        friendRequests: [],
-        sentFriendRequests: [],
         privateData: {
           streak: 0, streakRestores: 0, restoredDays: [], awardedWeekMilestones: [], clearedPenaltyDays: [],
           activeFocusSession: null, studyLogs: [], pendingProofs: [], penaltyHistory: [], completedChallenges: [],
-          journals: [], posts: [], exams: [], directMessages: []
+          journals: [], exams: []
         }
       }
     ]
@@ -554,18 +515,6 @@ function normalizeSubjectItem(item, defaultScope = "personal") {
   const code = (item.code || item.name || "").trim().toUpperCase();
   if (!name && !code) return null;
   return { name: name || code, code: code || name.toUpperCase(), scope: item.scope === "shared" ? "shared" : defaultScope };
-}
-
-function normalizeChatGroup(grp) {
-  if (!grp || !grp.id) return null;
-  return {
-    id: String(grp.id),
-    name: String(grp.name || "Nhóm học tập").trim() || "Nhóm học tập",
-    creatorId: grp.creatorId || PRIMARY_OWNER_ID,
-    memberIds: Array.isArray(grp.memberIds) ? Array.from(new Set(grp.memberIds)) : [],
-    messages: Array.isArray(grp.messages) ? grp.messages : [],
-    createdAt: grp.createdAt || nowIso()
-  };
 }
 
 function normalizeActiveFocusSession(raw) {
@@ -609,9 +558,6 @@ function mergeParsedDb(parsed) {
       leaderboardAnonymous: Boolean(usr && usr.leaderboardAnonymous),
       subjectPoolMode: (usr && usr.subjectPoolMode) || "all",
       customSubjects: (Array.isArray(usr && usr.customSubjects) ? usr.customSubjects : []).map((s) => normalizeSubjectItem(s, "personal")).filter(Boolean),
-      friends: Array.isArray(usr && usr.friends) ? usr.friends : [],
-      friendRequests: Array.isArray(usr && usr.friendRequests) ? usr.friendRequests : [],
-      sentFriendRequests: Array.isArray(usr && usr.sentFriendRequests) ? usr.sentFriendRequests : [],
       privateData: {
         streak: typeof pd.streak === "number" ? pd.streak : 0,
         streakRestores: typeof pd.streakRestores === "number" ? pd.streakRestores : 0,
@@ -623,16 +569,10 @@ function mergeParsedDb(parsed) {
         pendingProofs: Array.isArray(pd.pendingProofs) ? pd.pendingProofs : [],
         penaltyHistory: Array.isArray(pd.penaltyHistory) ? pd.penaltyHistory : [],
         completedChallenges: Array.isArray(pd.completedChallenges) ? pd.completedChallenges : [],
-        journals: Array.isArray(pd.journals) ? pd.journals : [],
-        posts: (Array.isArray(pd.posts) ? pd.posts : []).map((pt) => ({
-          ...pt,
-          mentions: Array.isArray(pt && pt.mentions) ? pt.mentions : [],
-          likes: Array.isArray(pt && pt.likes) ? pt.likes : [],
-          dislikes: Array.isArray(pt && pt.dislikes) ? pt.dislikes : [],
-          comments: (Array.isArray(pt && pt.comments) ? pt.comments : []).map((c) => ({
-            ...c,
-            replies: Array.isArray(c && c.replies) ? c.replies : []
-          }))
+        journals: (Array.isArray(pd.journals) ? pd.journals : []).map((j) => ({
+          ...j,
+          photo: j && j.photo ? j.photo : "",
+          video: j && j.video ? j.video : ""
         })),
         exams: (Array.isArray(pd.exams) ? pd.exams : []).map((ex) => ({
           ...ex,
@@ -640,25 +580,23 @@ function mergeParsedDb(parsed) {
             ...s,
             score: typeof s.score === "number" ? s.score : parseFloat(String(s.score || "").replace(",", "."))
           }))
-        })),
-        directMessages: Array.isArray(pd.directMessages) ? pd.directMessages : []
+        }))
       }
     };
   });
 
   if (!normalizedUsers.some((u) => u.id === PRIMARY_OWNER_ID)) normalizedUsers.unshift(primaryTemplate);
 
-  const rawGroups = (parsed && Array.isArray(parsed.chatGroups)) ? parsed.chatGroups : [];
-  const normalizedGroups = rawGroups.map(normalizeChatGroup).filter(Boolean);
+  const safeTab = (parsed && parsed.activeTab && parsed.activeTab !== "social") ? parsed.activeTab : "home";
 
   return {
     ...base,
     ...(parsed || {}),
+    activeTab: safeTab,
     brand: { ...DEFAULT_BRAND, ...((parsed && parsed.brand) || {}) },
     sharedSubjects: normalizedSharedSubjects,
     penalties: (parsed && Array.isArray(parsed.penalties) && parsed.penalties.length) ? parsed.penalties : [...DEFAULT_PENALTIES],
     challenges: (parsed && Array.isArray(parsed.challenges) && parsed.challenges.length) ? parsed.challenges : [...DEFAULT_CHALLENGES],
-    chatGroups: normalizedGroups,
     broadcasts: (parsed && Array.isArray(parsed.broadcasts)) ? parsed.broadcasts : base.broadcasts,
     users: normalizedUsers
   };
@@ -682,127 +620,21 @@ let db = loadDb();
 let qrCameraStream = null;
 let qrCameraRafId = null;
 let lastQrImageDataUrl = "";
-let activeReplyTargetKey = "";
 let pendingOnboardingLearnerType = "Học sinh";
 
-let chatMode = "dm";
-let selectedFriendChatId = "";
-let selectedGroupChatId = "";
-let showCreateGroupForm = false;
-let pendingGroupMemberIds = [];
-let pendingDmPhoto = "";
-let pendingDmVideo = "";
-let pendingDmDoc = null;
-let dmVideoTarget = false;
+let pendingNewJournalPhoto = "";
+let pendingNewJournalVideo = "";
+let journalVideoTarget = "new";
 
 let videoTrimState = { file: null, objectUrl: "", duration: 0, startSec: 0, lengthSec: 5, trimmedDataUrl: "", trimmedDuration: 0 };
 let cropState = { img: null, onDone: null, onCancel: null, aspect: 0, rotation: 0, flipH: 1, brightness: 100, contrast: 100, cropRect: { x: 0.08, y: 0.08, w: 0.84, h: 0.84 }, dragMode: null, startPointer: { x: 0, y: 0 }, startRect: null };
-
-function formatTextWithMentions(rawText) {
-  const text = String(rawText || "");
-  if (!text) return "";
-  const parts = text.split(/(@[^\s@.,!?;:()[\]]+)/g);
-  return parts.map((part) => {
-    if (/^@[^\s@.,!?;:()[\]]+$/.test(part)) {
-      return `<span class="mention-tag">${escapeHtml(part)}</span>`;
-    }
-    return escapeHtml(part);
-  }).join("");
-}
-
-function extractMentionedUserIds(text) {
-  const clean = String(text || "").toLowerCase();
-  if (!clean.includes("@")) return [];
-  const matched = new Set();
-  for (const person of db.users) {
-    const nick = String(person.nickname || "").trim().toLowerCase();
-    const idStr = String(person.id || "").trim().toLowerCase();
-    if (nick && clean.includes(`@${nick}`)) matched.add(person.id);
-    if (idStr && clean.includes(`@${idStr}`)) matched.add(person.id);
-  }
-  return Array.from(matched);
-}
-
-function collectMessageSignaturesForUser(dataObj, userId) {
-  const map = new Map();
-  if (!dataObj || !Array.isArray(dataObj.users) || !userId) return map;
-
-  for (const author of dataObj.users) {
-    const pd = author.privateData || {};
-    for (const post of (pd.posts || [])) {
-      const postMentioned = Array.isArray(post.mentions) && post.mentions.includes(userId);
-      if (postMentioned && author.id !== userId) {
-        map.set(`post-tag:${author.id}:${post.id}`, {
-          fromId: author.id,
-          fromName: author.nickname || "Thành viên",
-          text: `Đã tag bạn trong bài đăng: "${post.caption || "[Ảnh/Video]"}"`,
-          involved: true
-        });
-      }
-      for (const cmt of (post.comments || [])) {
-        map.set(`cmt:${author.id}:${post.id}:${cmt.id}`, {
-          fromId: cmt.userId,
-          fromName: cmt.nickname || author.nickname || "Thành viên",
-          text: cmt.text || "",
-          involved: author.id === userId || cmt.userId === userId
-        });
-        for (const rep of (cmt.replies || [])) {
-          map.set(`rep:${author.id}:${post.id}:${cmt.id}:${rep.id}`, {
-            fromId: rep.userId,
-            fromName: rep.nickname || "Thành viên",
-            text: rep.text || "",
-            involved: author.id === userId || cmt.userId === userId || rep.userId === userId
-          });
-        }
-      }
-    }
-
-    for (const dm of (pd.directMessages || [])) {
-      if (dm.toUserId === userId) {
-        const preview = dm.text
-          || (dm.photo ? "[Hình ảnh]" : "")
-          || (dm.video ? "[Video]" : "")
-          || (dm.doc ? `[Tài liệu: ${dm.doc.name || "tệp"}]` : "Tin nhắn mới");
-        map.set(`dm:${author.id}:${dm.id}`, {
-          fromId: author.id,
-          fromName: author.nickname || "Bạn bè",
-          text: preview,
-          involved: true
-        });
-      }
-    }
-  }
-
-  for (const grp of (dataObj.chatGroups || [])) {
-    if (!Array.isArray(grp.memberIds) || !grp.memberIds.includes(userId)) continue;
-    for (const gm of (grp.messages || [])) {
-      if (gm.fromUserId && gm.fromUserId !== userId) {
-        const sender = dataObj.users.find((x) => x.id === gm.fromUserId);
-        const senderName = sender ? sender.nickname : gm.fromUserId;
-        const isTagged = Array.isArray(gm.mentions) && gm.mentions.includes(userId);
-        const bodyPreview = gm.text
-          || (gm.photo ? "[Hình ảnh]" : "")
-          || (gm.video ? "[Video]" : "")
-          || (gm.doc ? `[Tài liệu: ${gm.doc.name || "tệp"}]` : "Tin nhắn nhóm");
-        map.set(`grp:${grp.id}:${gm.id}`, {
-          fromId: gm.fromUserId,
-          fromName: `${senderName} (${grp.name})`,
-          text: isTagged ? `📌 Tag bạn: ${bodyPreview}` : bodyPreview,
-          involved: true
-        });
-      }
-    }
-  }
-
-  return map;
-}
 
 function syncToFirebase() {
   if (isApplyingRemoteDb || typeof rtdb === "undefined" || !hasLoadedInitialRemote) return;
   try {
     const { sessionUserId, activeTab, ...sharedData } = db;
     rtdb.ref(RTDB_PATH).set(sharedData).catch(() => {
-      showToast("Ảnh lớn nên lưu cục bộ trên máy; thu nhỏ khung nếu cần đồng bộ cloud.");
+      showToast("Ảnh/video lớn nên lưu cục bộ trên máy; thu nhỏ khung nếu cần đồng bộ cloud.");
     });
   } catch (e) {}
 }
@@ -826,9 +658,6 @@ function initFirebaseRealtimeSync() {
       return;
     }
 
-    const prevMsgMap = hasLoadedInitialRemote && db.sessionUserId
-      ? collectMessageSignaturesForUser(db, db.sessionUserId)
-      : null;
     const prevBroadcastId = hasLoadedInitialRemote && db.broadcasts && db.broadcasts[0]
       ? db.broadcasts[0].id
       : null;
@@ -849,14 +678,6 @@ function initFirebaseRealtimeSync() {
       if (topBc && topBc.id !== prevBroadcastId) {
         triggerSmartAlert(`psh-bc-${topBc.id}`, topBc.title, topBc.message, `🥁 ${topBc.title}: ${topBc.message}`, 5000);
       }
-      if (prevMsgMap) {
-        const nextMsgMap = collectMessageSignaturesForUser(db, db.sessionUserId);
-        for (const [key, item] of nextMsgMap.entries()) {
-          if (!prevMsgMap.has(key) && item.involved && item.fromId !== db.sessionUserId) {
-            notifyIncomingMessage(item.fromName, item.text);
-          }
-        }
-      }
     }
   });
 }
@@ -867,7 +688,7 @@ function saveDb(pushCloud = true) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     savedLocal = true;
   } catch (e) {
-    showToast("Ảnh lớn nên chưa lưu hết vào bộ nhớ trình duyệt; hãy cắt gọn ảnh hơn.");
+    showToast("Ảnh/video lớn nên chưa lưu hết vào bộ nhớ trình duyệt; hãy cắt gọn hơn.");
   }
   if (pushCloud) syncToFirebase();
   return savedLocal;
@@ -985,18 +806,6 @@ function triggerSmartAlert(dedupeKey, title, message, toastMsg, cooldownMs = 600
     if (toastMsg || message) showToast(toastMsg || `${title}: ${message}`);
     sendExternalNotification(title, message, dedupeKey);
   }
-}
-
-function notifyIncomingMessage(senderName, previewText = "") {
-  const brandTitle = (db.brand && db.brand.name) || "Personal Study Hub";
-  const cleanName = (senderName || "Ai đó").trim();
-  const cleanPreview = (previewText || "").trim();
-  const title = `Có tin nhắn từ ${cleanName}`;
-  const body = cleanPreview
-    ? `${cleanName}: ${cleanPreview.slice(0, 90)}`
-    : `Bạn có tin nhắn mới từ ${cleanName} trên ${brandTitle}.`;
-  showToast(`💬 ${title}${cleanPreview ? ` — ${cleanPreview.slice(0, 45)}` : ""}`);
-  sendExternalNotification(title, body, `psh-msg-${Date.now()}`);
 }
 
 function runAllSmartNotificationsForUser(u, expiredProofs = [], newlyEscalatedPenalties = []) {
@@ -1249,6 +1058,8 @@ function render() {
     return;
   }
 
+  if (db.activeTab === "social") db.activeTab = "home";
+
   const sessionSettled = checkAndSettleFocusSessionForUser(u, false);
   const changed = enforceRulesForUser(u);
   checkRepeatNotificationCycle();
@@ -1270,7 +1081,7 @@ function render() {
 
   if (!u.checkinMethod) { renderFirstLoginCheckinSetup(u); return; }
 
-  const views = { home: renderHomeTab, exams: renderExamsTab, social: renderSocialTab, progress: renderProgressTab, journal: renderJournalTab, profile: renderProfileTab };
+  const views = { home: renderHomeTab, exams: renderExamsTab, progress: renderProgressTab, journal: renderJournalTab, profile: renderProfileTab };
   (views[db.activeTab] || renderHomeTab)(u);
 }
 
@@ -1557,11 +1368,17 @@ function applyCroppedPhoto() {
   }
 }
 
-/* ==================== CẮT VIDEO 3–10 GIÂY ==================== */
-function onPostVideoSelected(ev, isForDm = false) {
+/* ==================== CẮT VIDEO 3–10 GIÂY CHO NHẬT KÝ ==================== */
+function onJournalVideoSelected(ev, target = "new") {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
-  dmVideoTarget = !!isForDm;
+  if (target === "edit" && window._editJournalDraft) {
+    const curTitle = document.getElementById("edit-journal-title")?.value;
+    const curContent = document.getElementById("edit-journal-content")?.value;
+    if (typeof curTitle === "string") window._editJournalDraft.title = curTitle;
+    if (typeof curContent === "string") window._editJournalDraft.content = curContent;
+  }
+  journalVideoTarget = target;
   if (videoTrimState.objectUrl) URL.revokeObjectURL(videoTrimState.objectUrl);
   const url = URL.createObjectURL(file);
   const probe = document.createElement("video");
@@ -1572,11 +1389,9 @@ function onPostVideoSelected(ev, isForDm = false) {
       if (file.size <= 3.5 * 1024 * 1024) {
         const reader = new FileReader();
         reader.onload = () => {
-          if (dmVideoTarget) pendingDmVideo = reader.result;
-          else window._pendingPostVideo = reader.result;
+          applyJournalVideoDataUrl(reader.result);
           URL.revokeObjectURL(url);
-          showToast("Đã đính kèm video ngắn!");
-          render();
+          showToast("Đã đính kèm video vào nhật ký!");
         };
         reader.readAsDataURL(file);
         return;
@@ -1587,11 +1402,19 @@ function onPostVideoSelected(ev, isForDm = false) {
       return;
     }
     videoTrimState = { file, objectUrl: url, duration: dur, startSec: 0, lengthSec: Math.min(10, Math.max(3, Math.min(5, dur))), trimmedDataUrl: "", trimmedDuration: 0 };
-    if (dmVideoTarget) pendingDmVideo = "";
-    else window._pendingPostVideo = "";
     renderVideoTrimmerModal();
   };
   probe.onerror = () => { URL.revokeObjectURL(url); showToast("Không đọc được video này."); };
+}
+
+function applyJournalVideoDataUrl(dataUrl) {
+  if (journalVideoTarget === "edit" && window._editJournalDraft) {
+    window._editJournalDraft.video = dataUrl || "";
+    renderEditJournalModalContent();
+  } else {
+    pendingNewJournalVideo = dataUrl || "";
+    render();
+  }
 }
 
 function renderVideoTrimmerModal() {
@@ -1645,12 +1468,9 @@ function exportTrimmedVideo() {
     reader.onload = () => {
       videoTrimState.trimmedDataUrl = reader.result;
       videoTrimState.trimmedDuration = actualLen;
-      if (dmVideoTarget) pendingDmVideo = reader.result;
-      else window._pendingPostVideo = reader.result;
-      dmVideoTarget = false;
-      closeModal();
-      showToast(`Đã cắt video ${actualLen.toFixed(1)}s sẵn sàng gửi!`);
-      render();
+      hideModalOnly();
+      applyJournalVideoDataUrl(reader.result);
+      showToast(`Đã cắt video ${actualLen.toFixed(1)}s cho nhật ký!`);
     };
     reader.readAsDataURL(new Blob(chunks, { type: recorder.mimeType || "video/webm" }));
   };
@@ -2140,6 +1960,7 @@ function submitProofPhoto(proofId, ev) {
         title: `Minh chứng học tập: ${item.subject}`,
         content: `Đã hoàn thành ${item.minutes} phút học ${item.subject} và nộp ảnh minh chứng.${selfReview ? `\nTự nhận xét: ${selfReview}` : ""}`,
         photo: croppedUrl,
+        video: "",
         createdAt: nowIso()
       });
       saveDb();
@@ -2173,6 +1994,7 @@ function onChallengeProofFileSelected(challengeText, ev) {
       title: "Minh chứng hoàn thành thử thách (+15p học)",
       content: `Hoàn thành thử thách: ${challengeText}${selfReview ? `\nTự nhận xét: ${selfReview}` : ""}`,
       photo: croppedUrl,
+      video: "",
       createdAt: nowIso()
     });
     saveDb();
@@ -2252,6 +2074,7 @@ function onPenaltyProofFileSelected(penaltyId, ev) {
       title: "Minh chứng hoàn thành hình phạt (+20p học)",
       content: `Đã nộp ảnh minh chứng hình phạt: ${item.penalty}${selfReview ? `\nTự nhận xét: ${selfReview}` : ""}`,
       photo: croppedUrl,
+      video: "",
       createdAt: nowIso()
     });
     saveDb();
@@ -2408,709 +2231,7 @@ function deleteExamSubjectScore(examId, subId) {
   saveDb(true); render();
 }
 
-/* ==================== TAB BẢNG TIN, CHỈNH SỬA BÀI ĐĂNG, NHẮN TIN NHÓM ==================== */
-function getConversationMessages(meId, peerId) {
-  const list = [];
-  for (const person of db.users) {
-    for (const msg of ((person.privateData && person.privateData.directMessages) || [])) {
-      if ((msg.fromUserId === meId && msg.toUserId === peerId) || (msg.fromUserId === peerId && msg.toUserId === meId)) {
-        list.push(msg);
-      }
-    }
-  }
-  const unique = new Map();
-  for (const m of list) unique.set(m.id, m);
-  return Array.from(unique.values()).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-}
-
-function getUserChatGroups(userId) {
-  return (db.chatGroups || []).filter((g) => Array.isArray(g.memberIds) && g.memberIds.includes(userId));
-}
-
-function appendMentionToInput(inputId, nickname) {
-  const el = document.getElementById(inputId);
-  if (!el || !nickname) return;
-  const tag = `@${nickname.trim()} `;
-  const cur = el.value || "";
-  if (cur.length > 0 && !/\s$/.test(cur)) el.value = `${cur} ${tag}`;
-  else el.value = `${cur}${tag}`;
-  el.focus();
-}
-
-function togglePendingGroupMember(memberId) {
-  if (!memberId) return;
-  const idx = pendingGroupMemberIds.indexOf(memberId);
-  if (idx >= 0) pendingGroupMemberIds.splice(idx, 1);
-  else pendingGroupMemberIds.push(memberId);
-  render();
-}
-
-function createChatGroup() {
-  const u = currentUser();
-  if (!u) return;
-  const name = (document.getElementById("new-group-name-input")?.value || "").trim();
-  if (!name) { showToast("Vui lòng nhập tên nhóm trò chuyện."); return; }
-  const members = Array.from(new Set([u.id, ...pendingGroupMemberIds.filter((id) => (u.friends || []).includes(id))]));
-  if (members.length < 2) { showToast("Hãy chọn ít nhất 1 người bạn để tạo nhóm."); return; }
-
-  const grp = {
-    id: "grp-" + Date.now(),
-    name,
-    creatorId: u.id,
-    memberIds: members,
-    messages: [],
-    createdAt: nowIso()
-  };
-  db.chatGroups = db.chatGroups || [];
-  db.chatGroups.unshift(grp);
-  selectedGroupChatId = grp.id;
-  chatMode = "group";
-  showCreateGroupForm = false;
-  pendingGroupMemberIds = [];
-  saveDb();
-  showToast(`Đã tạo nhóm "${name}"!`);
-  render();
-}
-
-function renderMessageBodyHtml(m) {
-  window._mediaViewStore = window._mediaViewStore || {};
-  const msgKeyBase = `msg_${m.id || Math.random().toString(36).slice(2, 7)}`;
-  const imgKey = `${msgKeyBase}_img`;
-  const vidKey = `${msgKeyBase}_vid`;
-  if (m.photo) window._mediaViewStore[imgKey] = m.photo;
-  if (m.video) window._mediaViewStore[vidKey] = m.video;
-
-  return `
-    ${m.text ? `<div style="white-space:pre-line;">${formatTextWithMentions(m.text)}</div>` : ""}
-    ${m.photo ? `
-      <img src="${m.photo}" alt="Ảnh gửi" title="Bấm để xem ảnh lớn" class="media-zoomable" onclick="openMediaByStoreKey('image', '${escapeJs(imgKey)}', 'Ảnh trong tin nhắn')" style="width:100%;max-width:250px;border-radius:10px;margin-top:6px;display:block;" />
-      <div class="row" style="gap:6px;margin-top:4px;">
-        <button type="button" class="small" style="padding:3px 8px;font-size:11px;" onclick="downloadMediaByStoreKey('${escapeJs(imgKey)}', 'anh-tin-nhan')">⬇️ Tải ảnh</button>
-      </div>
-    ` : ""}
-    ${m.video ? `
-      <div style="margin-top:6px;">
-        <video src="${m.video}" controls playsinline style="width:100%;max-width:250px;border-radius:10px;background:#000;display:block;"></video>
-        <button type="button" class="small" style="margin-top:4px;padding:4px 8px;font-size:11.5px;" onclick="openMediaByStoreKey('video', '${escapeJs(vidKey)}', 'Video trong tin nhắn')">🔍 Xem lớn</button>
-      </div>
-    ` : ""}
-    ${m.doc && m.doc.dataUrl ? `
-      <a class="dm-doc-link" href="${m.doc.dataUrl}" download="${escapeAttr(m.doc.name || "tai-lieu")}">
-        <span>📎 ${escapeHtml(m.doc.name || "Tài liệu")}</span>
-        <span style="opacity:0.75;">(${escapeHtml(formatFileSize(m.doc.size))})</span>
-      </a>
-    ` : ""}
-  `;
-}
-
-function renderFriendChatBoxHtml(u, friends) {
-  const myGroups = getUserChatGroups(u.id);
-  const activeMode = (chatMode === "group" && myGroups.length) ? "group" : "dm";
-  chatMode = activeMode;
-
-  const createGroupPanelHtml = showCreateGroupForm ? `
-    <div class="card" style="margin-bottom:10px;box-shadow:none;background:var(--bg);">
-      <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">Tạo nhóm trò chuyện mới</div>
-      <div class="field-group">
-        <input id="new-group-name-input" placeholder="Tên nhóm (VD: Nhóm Toán 12, Đội dự án...)" />
-      </div>
-      <div class="field-label" style="margin-bottom:6px;">Chọn bạn bè vào nhóm:</div>
-      <div class="pill-list" style="margin-bottom:10px;">
-        ${friends.length ? friends.map((fid) => {
-          const fu = db.users.find((x) => x.id === fid);
-          const picked = pendingGroupMemberIds.includes(fid);
-          return `<button type="button" class="chip ${picked ? "selected" : ""}" onclick="togglePendingGroupMember('${escapeJs(fid)}')">${picked ? "✓ " : "+ "}${fu ? escapeHtml(fu.nickname) : fid}</button>`;
-        }).join("") : `<span class="muted">Chưa có bạn bè để thêm vào nhóm.</span>`}
-      </div>
-      <div class="row" style="gap:6px;">
-        <button type="button" class="primary small" style="flex:1;" onclick="createChatGroup()">Tạo nhóm</button>
-        <button type="button" class="small" onclick="showCreateGroupForm=false;render()">Hủy</button>
-      </div>
-    </div>
-  ` : "";
-
-  if (!friends.length && !myGroups.length) {
-    return `
-      <div class="row" style="gap:6px;margin-bottom:8px;">
-        <button type="button" class="primary small" onclick="showCreateGroupForm=!showCreateGroupForm;render()">+ Tạo nhóm</button>
-      </div>
-      ${createGroupPanelHtml}
-      <div class="muted">Kết bạn trước để nhắn tin, tạo nhóm và tag tên bạn bè nhé.</div>
-    `;
-  }
-
-  let threadHtml = "";
-  let tagCandidates = [];
-  let placeholderText = "Nhắn tin...";
-
-  if (activeMode === "group") {
-    const activeGrp = myGroups.find((g) => g.id === selectedGroupChatId) || myGroups[0];
-    selectedGroupChatId = activeGrp.id;
-    const msgs = activeGrp.messages || [];
-    tagCandidates = (activeGrp.memberIds || [])
-      .filter((mid) => mid !== u.id)
-      .map((mid) => db.users.find((x) => x.id === mid))
-      .filter(Boolean);
-    placeholderText = `Nhắn vào ${activeGrp.name} (gõ @ để tag)...`;
-
-    threadHtml = msgs.length ? msgs.map((m) => {
-      const isMine = m.fromUserId === u.id;
-      const sender = db.users.find((x) => x.id === m.fromUserId);
-      return `
-        <div class="dm-bubble ${isMine ? "mine" : ""}">
-          ${!isMine ? `<div style="font-size:11px;font-weight:700;margin-bottom:2px;">${escapeHtml(sender ? sender.nickname : m.fromUserId)}</div>` : ""}
-          ${renderMessageBodyHtml(m)}
-          <div class="dm-meta">${isMine ? "Bạn" : escapeHtml(sender ? sender.nickname : m.fromUserId)} · ${formatDateTimeVi(m.createdAt)}</div>
-        </div>
-      `;
-    }).join("") : `<div class="muted" style="text-align:center;padding:18px 8px;">Chưa có tin nhắn trong nhóm "${escapeHtml(activeGrp.name)}".</div>`;
-  } else {
-    const activePeerId = friends.includes(selectedFriendChatId) ? selectedFriendChatId : friends[0];
-    selectedFriendChatId = activePeerId;
-    const peer = db.users.find((x) => x.id === activePeerId);
-    const messages = getConversationMessages(u.id, activePeerId);
-    tagCandidates = peer ? [peer] : [];
-    placeholderText = `Nhắn tin cho ${peer ? escapeAttr(peer.nickname) : "bạn"}...`;
-
-    threadHtml = messages.length ? messages.map((m) => {
-      const isMine = m.fromUserId === u.id;
-      return `
-        <div class="dm-bubble ${isMine ? "mine" : ""}">
-          ${renderMessageBodyHtml(m)}
-          <div class="dm-meta">${isMine ? "Bạn" : escapeHtml(peer ? peer.nickname : m.fromUserId)} · ${formatDateTimeVi(m.createdAt)}</div>
-        </div>
-      `;
-    }).join("") : `<div class="muted" style="text-align:center;padding:18px 8px;">Chưa có tin nhắn nào với ${peer ? escapeHtml(peer.nickname) : "bạn bè"}. Hãy gửi tin nhắn đầu tiên!</div>`;
-  }
-
-  return `
-    <div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap;">
-      <button type="button" class="small ${activeMode === "dm" ? "primary" : ""}" onclick="chatMode='dm';render()">💬 Chat riêng (${friends.length})</button>
-      <button type="button" class="small ${activeMode === "group" ? "primary" : ""}" onclick="chatMode='group';render()">👥 Nhóm chat (${myGroups.length})</button>
-      <button type="button" class="small" onclick="showCreateGroupForm=!showCreateGroupForm;render()">+ Tạo nhóm</button>
-    </div>
-
-    ${createGroupPanelHtml}
-
-    ${activeMode === "group" ? `
-      <div class="pill-list" style="margin-bottom:10px;">
-        ${myGroups.map((g) => `<button type="button" class="chip ${g.id === selectedGroupChatId ? "selected" : ""}" onclick="selectedGroupChatId='${escapeJs(g.id)}';render()">👥 ${escapeHtml(g.name)} (${(g.memberIds || []).length})</button>`).join("")}
-      </div>
-    ` : `
-      <div class="pill-list" style="margin-bottom:10px;">
-        ${friends.map((fid) => {
-          const fu = db.users.find((x) => x.id === fid);
-          const unreadCount = (((fu && fu.privateData && fu.privateData.directMessages) || [])
-            .filter((m) => m.toUserId === u.id)).length;
-          return `
-            <button type="button" class="chip ${fid === selectedFriendChatId ? "selected" : ""}" onclick="selectedFriendChatId='${escapeJs(fid)}';render()">
-              <span>💬 ${fu ? escapeHtml(fu.nickname) : fid}</span>
-              ${unreadCount ? `<span class="badge">${unreadCount}</span>` : ""}
-            </button>
-          `;
-        }).join("")}
-      </div>
-    `}
-
-    <div class="dm-thread" id="dm-thread-box">${threadHtml}</div>
-
-    ${tagCandidates.length ? `
-      <div class="pill-list" style="margin-bottom:8px;">
-        ${tagCandidates.map((tc) => `<button type="button" class="chip" onclick="appendMentionToInput('dm-text-input', '${escapeJs(tc.nickname)}')">@${escapeHtml(tc.nickname)}</button>`).join("")}
-      </div>
-    ` : ""}
-
-    <div class="field-group" style="margin-bottom:8px;">
-      <input id="dm-text-input" placeholder="${placeholderText}" onkeydown="if(event.key==='Enter'){event.preventDefault();sendDirectMessageToFriend();}" />
-    </div>
-
-    <div class="grid-2" style="gap:6px;margin-bottom:8px;">
-      <label class="small" style="display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--border);border-radius:10px;padding:7px 8px;background:var(--bg);cursor:pointer;font-weight:600;">
-        🖼️ Ảnh bộ sưu tập
-        <input type="file" accept="image/*" style="display:none;" onchange="onDmPhotoSelected(event)" />
-      </label>
-      <label class="small" style="display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--border);border-radius:10px;padding:7px 8px;background:var(--bg);cursor:pointer;font-weight:600;">
-        📷 Chụp ảnh
-        <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="onDmPhotoSelected(event)" />
-      </label>
-      <label class="small" style="display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--border);border-radius:10px;padding:7px 8px;background:var(--bg);cursor:pointer;font-weight:600;">
-        🎬 Video
-        <input type="file" accept="video/*" style="display:none;" onchange="onPostVideoSelected(event, true)" />
-      </label>
-      <label class="small" style="display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--border);border-radius:10px;padding:7px 8px;background:var(--bg);cursor:pointer;font-weight:600;">
-        📎 Tài liệu
-        <input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,.json,.md" style="display:none;" onchange="onDmDocSelected(event)" />
-      </label>
-    </div>
-
-    ${(pendingDmPhoto || pendingDmVideo || pendingDmDoc) ? `
-      <div class="card" style="padding:8px 10px;margin-bottom:8px;box-shadow:none;">
-        <div class="between" style="font-size:12.5px;">
-          <div>
-            ${pendingDmPhoto ? `<span>🖼️ Đã chọn ảnh</span> ` : ""}
-            ${pendingDmVideo ? `<span>🎬 Đã chọn video</span> ` : ""}
-            ${pendingDmDoc ? `<span>📎 ${escapeHtml(pendingDmDoc.name)} (${escapeHtml(formatFileSize(pendingDmDoc.size))})</span>` : ""}
-          </div>
-          <button type="button" class="ghost small" onclick="clearPendingDmAttachments()">✕ Bỏ</button>
-        </div>
-      </div>
-    ` : ""}
-
-    <button type="button" class="primary" style="width:100%;" onclick="sendDirectMessageToFriend()">📤 Gửi tin nhắn</button>
-  `;
-}
-
-function onDmPhotoSelected(ev) {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  openPhotoEditor(file, 0, (croppedUrl) => {
-    pendingDmPhoto = croppedUrl;
-    showToast("Đã chọn ảnh đính kèm tin nhắn!");
-    render();
-  });
-}
-
-function onDmDocSelected(ev) {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  if (file.size > 4 * 1024 * 1024) {
-    showToast("Tài liệu đính kèm nên dưới 4MB để đồng bộ mượt mà.");
-    ev.target.value = "";
-    return;
-  }
-  const reader = new FileReader();
-  reader.onload = () => {
-    pendingDmDoc = { name: file.name, size: file.size, type: file.type || "application/octet-stream", dataUrl: reader.result };
-    showToast(`Đã đính kèm tài liệu: ${file.name}`);
-    render();
-  };
-  reader.readAsDataURL(file);
-}
-
-function clearPendingDmAttachments() {
-  pendingDmPhoto = "";
-  pendingDmVideo = "";
-  pendingDmDoc = null;
-  render();
-}
-
-function sendDirectMessageToFriend() {
-  const u = currentUser();
-  if (!u) return;
-  const text = (document.getElementById("dm-text-input")?.value || "").trim();
-
-  if (!text && !pendingDmPhoto && !pendingDmVideo && !pendingDmDoc) {
-    showToast("Nhập tin nhắn hoặc chọn ảnh, video, tài liệu để gửi.");
-    return;
-  }
-
-  const mentions = extractMentionedUserIds(text);
-  const payload = {
-    id: "msg-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
-    fromUserId: u.id,
-    text,
-    mentions,
-    photo: pendingDmPhoto || "",
-    video: pendingDmVideo || "",
-    doc: pendingDmDoc ? { ...pendingDmDoc } : null,
-    createdAt: nowIso()
-  };
-
-  if (chatMode === "group") {
-    const myGroups = getUserChatGroups(u.id);
-    const activeGrp = myGroups.find((g) => g.id === selectedGroupChatId) || myGroups[0];
-    if (!activeGrp) { showToast("Chưa chọn nhóm trò chuyện."); return; }
-    activeGrp.messages = activeGrp.messages || [];
-    activeGrp.messages.push(payload);
-  } else {
-    const friends = u.friends || [];
-    if (!friends.length) return;
-    const peerId = friends.includes(selectedFriendChatId) ? selectedFriendChatId : friends[0];
-    u.privateData.directMessages = u.privateData.directMessages || [];
-    u.privateData.directMessages.push({ ...payload, toUserId: peerId });
-  }
-
-  pendingDmPhoto = "";
-  pendingDmVideo = "";
-  pendingDmDoc = null;
-  saveDb();
-  showToast("Đã gửi tin nhắn!");
-  render();
-}
-
-function openEditPostModal(authorId, postId) {
-  const actor = currentUser();
-  const author = db.users.find((x) => x.id === authorId);
-  const post = author && author.privateData ? (author.privateData.posts || []).find((p) => p.id === postId) : null;
-  if (!actor || !post) return;
-  if (authorId !== actor.id && actor.role !== "owner") { showToast("Bạn chỉ có thể chỉnh sửa bài đăng của mình."); return; }
-
-  window._editPostDraft = {
-    authorId,
-    postId,
-    caption: post.caption || "",
-    photo: post.photo || ""
-  };
-  renderEditPostModalContent();
-}
-
-function renderEditPostModalContent() {
-  const draft = window._editPostDraft;
-  if (!draft) return;
-  document.getElementById("modal-card").innerHTML = `
-    <div class="card-title"><span>✏️ Chỉnh sửa bài đăng</span><button type="button" class="ghost small" onclick="window._editPostDraft=null;closeModal()">✕</button></div>
-    <div class="field-group">
-      <label class="field-label">Nội dung bài đăng</label>
-      <textarea id="edit-post-caption" oninput="if(window._editPostDraft)window._editPostDraft.caption=this.value">${escapeHtml(draft.caption || "")}</textarea>
-    </div>
-    <div class="field-group">
-      <label class="field-label">Ảnh bài đăng</label>
-      <div id="edit-post-photo-preview">${draft.photo ? `<img src="${draft.photo}" alt="Ảnh bài đăng" style="width:100%;max-height:190px;object-fit:contain;background:#000;border-radius:10px;margin-bottom:6px;" />` : `<div class="muted">Hiện chưa có ảnh.</div>`}</div>
-      ${renderDualPhotoInputs("onEditPostPhotoSelected(event)")}
-      <div class="row" style="gap:6px;margin-top:6px;">
-        <button type="button" class="small" onclick="if(window._editPostDraft&&window._editPostDraft.photo){openPhotoEditor(window._editPostDraft.photo, 0, (u)=>{window._editPostDraft.photo=u;renderEditPostModalContent();}, ()=>renderEditPostModalContent());}">✂️ Cắt lại ảnh</button>
-        <button type="button" class="small danger" onclick="if(window._editPostDraft){window._editPostDraft.photo='';renderEditPostModalContent();}">🗑️ Xóa ảnh</button>
-      </div>
-    </div>
-    <div class="row" style="gap:8px;margin-top:12px;">
-      <button type="button" style="flex:1;" onclick="window._editPostDraft=null;closeModal()">Hủy</button>
-      <button type="button" class="primary" style="flex:1;" onclick="saveEditedPost()">Lưu thay đổi</button>
-    </div>
-  `;
-  document.getElementById("modal-backdrop").classList.add("open");
-}
-
-function onEditPostPhotoSelected(ev) {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  const curCap = document.getElementById("edit-post-caption")?.value;
-  if (window._editPostDraft && typeof curCap === "string") window._editPostDraft.caption = curCap;
-  openPhotoEditor(file, 0, (croppedUrl) => {
-    if (window._editPostDraft) window._editPostDraft.photo = croppedUrl;
-    renderEditPostModalContent();
-    showToast("Đã cập nhật ảnh mới — bấm Lưu thay đổi để lưu!");
-  }, () => renderEditPostModalContent());
-}
-
-function saveEditedPost() {
-  const actor = currentUser();
-  const draft = window._editPostDraft;
-  if (!actor || !draft) return;
-  const author = db.users.find((x) => x.id === draft.authorId);
-  const post = author && author.privateData ? (author.privateData.posts || []).find((p) => p.id === draft.postId) : null;
-  if (!post) return;
-  if (draft.authorId !== actor.id && actor.role !== "owner") return;
-
-  const caption = (document.getElementById("edit-post-caption")?.value ?? draft.caption ?? "").trim();
-  const photo = draft.photo || "";
-  if (!caption && !photo && !post.video) {
-    showToast("Bài đăng cần có nội dung hoặc ảnh/video.");
-    return;
-  }
-
-  post.caption = caption;
-  post.mentions = extractMentionedUserIds(caption);
-  post.photo = photo;
-  post.updatedAt = nowIso();
-  window._editPostDraft = null;
-  hideModalOnly();
-  saveDb(true);
-  showToast("Đã lưu chỉnh sửa bài đăng!");
-  render();
-}
-
-function renderSocialTab(u) {
-  const friends = u.friends || [];
-  const incomingRequests = u.friendRequests || [];
-  const sentRequests = u.sentFriendRequests || [];
-  const feedPosts = [];
-  db.users.filter((other) => other.id === u.id || friends.includes(other.id)).forEach((person) => {
-    ((person.privateData && person.privateData.posts) || []).forEach((post) => feedPosts.push({ ...post, author: person }));
-  });
-  feedPosts.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-
-  window._mediaViewStore = window._mediaViewStore || {};
-  const taggableUsers = db.users.filter((other) => other.id !== u.id && (friends.includes(other.id) || other.role === "owner"));
-
-  document.getElementById("main-content").innerHTML = `
-    <div class="card">
-      <div class="card-title"><span>💬 Nhắn tin & Nhóm chat</span><span class="badge">${friends.length} bạn</span></div>
-      ${renderFriendChatBoxHtml(u, friends)}
-    </div>
-
-    <div class="card">
-      <div class="card-title">Đăng trạng thái & Tag tên (@)</div>
-      ${taggableUsers.length ? `
-        <div class="pill-list" style="margin-bottom:8px;">
-          ${taggableUsers.map((tu) => `<button type="button" class="chip" onclick="appendMentionToInput('post-caption', '${escapeJs(tu.nickname)}')">@${escapeHtml(tu.nickname)}</button>`).join("")}
-        </div>
-      ` : ""}
-      <div class="field-group"><textarea id="post-caption" placeholder="Chia sẻ dòng trạng thái hoặc gõ @BiệtDanh để tag bạn bè..."></textarea></div>
-      <div class="grid-2" style="margin-bottom:10px;">
-        <div>
-          <label class="field-label">Ảnh trạng thái</label>
-          <div class="row" style="gap:6px;">
-            <label class="small" style="flex:1;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:10px;padding:7px 8px;background:var(--bg);cursor:pointer;font-weight:600;">
-              🖼️ Bộ sưu tập
-              <input type="file" accept="image/*" style="display:none;" onchange="onPostPhotoSelected(event)" />
-            </label>
-            <label class="small" style="flex:1;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:10px;padding:7px 8px;background:var(--bg);cursor:pointer;font-weight:600;">
-              📷 Chụp
-              <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="onPostPhotoSelected(event)" />
-            </label>
-          </div>
-          <div id="post-cropped-preview" style="margin-top:6px;"></div>
-        </div>
-        <div>
-          <label class="field-label">Video ngắn (3–10s)</label>
-          <input id="post-video-file" type="file" accept="video/*" onchange="onPostVideoSelected(event)" />
-          <div class="muted" style="font-size:12px;margin-top:6px;">${videoTrimState.trimmedDataUrl ? `✅ Đã cắt ${videoTrimState.trimmedDuration.toFixed(1)}s` : "Chọn video để cắt 3–10s"}</div>
-        </div>
-      </div>
-      <button class="primary" style="width:100%;" onclick="publishPost()">Đăng lên bảng tin</button>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>Kết bạn & Lời mời</span><span class="badge">${friends.length} bạn bè</span></div>
-      <div class="row" style="margin-bottom:10px;">
-        <input id="friend-id-input" placeholder="Nhập ID gửi lời mời (VD: ID-1002)" />
-        <button class="primary small" onclick="sendFriendRequestById()">Gửi lời mời</button>
-      </div>
-      ${incomingRequests.map((reqId) => {
-        const sender = db.users.find((x) => x.id === reqId);
-        return `<div class="list-item between"><div><strong>${sender ? escapeHtml(sender.nickname) : reqId}</strong><div class="muted">${escapeHtml(reqId)} muốn kết bạn</div></div><div class="row" style="gap:6px;"><button class="primary small" onclick="acceptFriendRequest('${escapeJs(reqId)}')">Đồng ý</button><button class="danger small" onclick="rejectFriendRequest('${escapeJs(reqId)}')">Từ chối</button></div></div>`;
-      }).join("")}
-      ${sentRequests.length ? `<div class="pill-list" style="margin:8px 0;">${sentRequests.map((tid) => `<span class="chip">Đã gửi: ${escapeHtml(tid)} <button type="button" class="ghost small" style="padding:0 2px;" onclick="cancelSentFriendRequest('${escapeJs(tid)}')">✕</button></span>`).join("")}</div>` : ""}
-      <div class="pill-list" style="margin-top:8px;">
-        ${friends.length ? friends.map((fid) => {
-          const fu = db.users.find((x) => x.id === fid);
-          return `<span class="chip"><span>${fu ? escapeHtml(fu.nickname) : fid} · ${escapeHtml(fid)}</span><button type="button" class="ghost small" style="padding:0 2px;" onclick="removeFriendById('${escapeJs(fid)}')">✕</button></span>`;
-        }).join("") : `<span class="muted">Chưa có bạn bè nào.</span>`}
-      </div>
-    </div>
-
-    <div class="card" style="grid-column:1 / -1;">
-      <div class="card-title">Bảng tin trạng thái (${feedPosts.length})</div>
-      ${feedPosts.length ? feedPosts.map((p) => {
-        const canEdit = p.author.id === u.id || u.role === "owner";
-        const canDelete = p.author.id === u.id || u.role === "owner";
-        const likes = p.likes || [], dislikes = p.dislikes || [], comments = p.comments || [];
-        const pImgKey = `post_${p.id}_img`;
-        const pVidKey = `post_${p.id}_vid`;
-        if (p.photo) window._mediaViewStore[pImgKey] = p.photo;
-        if (p.video) window._mediaViewStore[pVidKey] = p.video;
-        return `
-          <div class="list-item">
-            <div class="between" style="margin-bottom:8px;">
-              <div class="row">
-                <div class="avatar" style="width:36px;height:36px;font-size:13px;">${renderAvatarInner(p.author)}</div>
-                <div>
-                  <div class="row" style="gap:6px;flex-wrap:wrap;">
-                    <strong style="font-size:14px;">${escapeHtml(p.author.nickname)}</strong>
-                    ${p.author.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (p.author.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">${escapeHtml(normalizeLearnerType(p.author.learnerType))}</span>`)}
-                  </div>
-                  <div class="muted">${p.author.id} · ${formatDateTimeVi(p.createdAt)}${p.updatedAt ? ` · Đã sửa` : ""}</div>
-                </div>
-              </div>
-              <div class="row" style="gap:6px;">
-                ${canEdit ? `<button type="button" class="small" onclick="openEditPostModal('${escapeJs(p.author.id)}', '${escapeJs(p.id)}')">✏️ Sửa</button>` : ""}
-                ${canDelete ? `<button type="button" class="danger small" onclick="deletePost('${escapeJs(p.author.id)}', '${escapeJs(p.id)}')">Xóa</button>` : ""}
-              </div>
-            </div>
-            ${p.caption ? `<div style="margin-bottom:8px;white-space:pre-line;">${formatTextWithMentions(p.caption)}</div>` : ""}
-            ${p.photo ? `
-              <img src="${p.photo}" alt="Ảnh" title="Bấm để xem ảnh lớn" class="media-zoomable" onclick="openMediaByStoreKey('image', '${escapeJs(pImgKey)}', 'Ảnh của ${escapeJs(p.author.nickname)}')" style="width:100%;border-radius:12px;margin-bottom:6px;max-height:360px;object-fit:contain;background:#000;display:block;" />
-              <div class="row" style="justify-content:flex-end;gap:6px;margin-bottom:8px;">
-                <button type="button" class="small" onclick="downloadMediaByStoreKey('${escapeJs(pImgKey)}', 'bai-dang-${escapeJs(p.author.nickname)}')">⬇️ Tải ảnh</button>
-              </div>
-            ` : ""}
-            ${p.video ? `
-              <div style="margin-bottom:8px;">
-                <video src="${p.video}" controls playsinline style="width:100%;border-radius:12px;max-height:280px;background:#000;display:block;"></video>
-                <div class="row" style="justify-content:flex-end;margin-top:6px;">
-                  <button type="button" class="small" onclick="openMediaByStoreKey('video', '${escapeJs(pVidKey)}', 'Video của ${escapeJs(p.author.nickname)}')">🔍 Xem lớn</button>
-                </div>
-              </div>
-            ` : ""}
-            <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap;">
-              <button type="button" class="small ${likes.includes(u.id) ? "primary" : ""}" onclick="togglePostReaction('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', 'like')">👍 (${likes.length})</button>
-              <button type="button" class="small ${dislikes.includes(u.id) ? "primary" : ""}" onclick="togglePostReaction('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', 'dislike')">👎 (${dislikes.length})</button>
-              <span class="badge">💬 ${comments.length}</span>
-            </div>
-            <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);">
-              <div class="row" style="gap:6px;margin-bottom:8px;">
-                <input id="cmt-input-${escapeAttr(p.author.id)}-${escapeAttr(p.id)}" placeholder="Viết bình luận..." />
-                <button type="button" class="primary small" onclick="addPostComment('${escapeJs(p.author.id)}', '${escapeJs(p.id)}')">Gửi</button>
-              </div>
-              ${comments.map((c) => {
-                const targetKey = `${p.author.id}::${p.id}::${c.id}`;
-                return `
-                  <div style="padding:6px 0;border-bottom:1px solid rgba(128,128,128,0.12);">
-                    <div class="between" style="font-size:13px;align-items:flex-start;">
-                      <div>
-                        <strong>${escapeHtml(c.nickname)}</strong>: <span>${formatTextWithMentions(c.text)}</span>
-                        <div class="row" style="gap:8px;margin-top:2px;">
-                          <span class="muted" style="font-size:11px;">${formatDateTimeVi(c.createdAt)}</span>
-                          <button type="button" class="ghost small" style="padding:0;font-size:11px;text-decoration:underline;" onclick="activeReplyTargetKey='${escapeJs(targetKey)}';render()">↩ Trả lời (${(c.replies || []).length})</button>
-                        </div>
-                      </div>
-                      ${(c.userId === u.id || p.author.id === u.id || u.role === "owner") ? `<button type="button" class="ghost small" onclick="deletePostComment('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', '${escapeJs(c.id)}')">✕</button>` : ""}
-                    </div>
-                    ${(c.replies || []).length ? `<div class="reply-list">${c.replies.map((r) => `<div class="reply-item between"><div><strong>${escapeHtml(r.nickname)}</strong>: ${formatTextWithMentions(r.text)}</div>${(r.userId === u.id || p.author.id === u.id || u.role === "owner") ? `<button type="button" class="ghost small" style="padding:0 4px;" onclick="deleteCommentReply('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', '${escapeJs(c.id)}', '${escapeJs(r.id)}')">✕</button>` : ""}</div>`).join("")}</div>` : ""}
-                    ${activeReplyTargetKey === targetKey ? `<div class="row" style="gap:6px;margin-top:8px;padding-left:12px;"><input id="reply-input-${escapeAttr(p.author.id)}-${escapeAttr(p.id)}-${escapeAttr(c.id)}" placeholder="Trả lời ${escapeAttr(c.nickname)}..." /><button type="button" class="primary small" onclick="submitCommentReply('${escapeJs(p.author.id)}', '${escapeJs(p.id)}', '${escapeJs(c.id)}', '${escapeJs(c.nickname)}')">Gửi</button><button type="button" class="ghost small" onclick="activeReplyTargetKey='';render()">Hủy</button></div>` : ""}
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-      }).join("") : `<div class="muted">Chưa có bài đăng nào trong bảng tin.</div>`}
-    </div>
-  `;
-
-  const threadBox = document.getElementById("dm-thread-box");
-  if (threadBox) threadBox.scrollTop = threadBox.scrollHeight;
-}
-
-function submitCommentReply(authorId, postId, commentId, replyToNickname) {
-  const u = currentUser();
-  const post = findPostByAuthorAndId(authorId, postId);
-  const cmt = post && post.comments.find((c) => c.id === commentId);
-  const text = (document.getElementById(`reply-input-${authorId}-${postId}-${commentId}`)?.value || "").trim();
-  if (!u || !cmt || !text) return;
-  cmt.replies = cmt.replies || [];
-  cmt.replies.push({ id: "rep-" + Date.now(), userId: u.id, nickname: u.nickname, replyToNickname, text, createdAt: nowIso() });
-  activeReplyTargetKey = ""; saveDb(); render();
-}
-
-function deleteCommentReply(authorId, postId, commentId, replyId) {
-  const post = findPostByAuthorAndId(authorId, postId);
-  const cmt = post && post.comments.find((c) => c.id === commentId);
-  if (!cmt) return;
-  cmt.replies = (cmt.replies || []).filter((r) => r.id !== replyId);
-  saveDb(); render();
-}
-
-function sendFriendRequestById() {
-  const u = currentUser();
-  const raw = (document.getElementById("friend-id-input").value || "").trim().toUpperCase();
-  if (!u || !raw || raw === u.id.toUpperCase()) return;
-  const target = db.users.find((x) => x.id.toUpperCase() === raw);
-  if (!target) { showToast("Không tìm thấy tài khoản với ID này."); return; }
-  if (u.friends.includes(target.id)) { showToast("Đã là bạn bè."); return; }
-  if (u.friendRequests.includes(target.id)) { acceptFriendRequest(target.id); return; }
-  if (!u.sentFriendRequests.includes(target.id)) u.sentFriendRequests.push(target.id);
-  if (!target.friendRequests.includes(u.id)) target.friendRequests.push(u.id);
-  saveDb(); showToast(`Đã gửi lời mời kết bạn tới ${target.nickname}!`); render();
-}
-
-function acceptFriendRequest(reqId) {
-  const u = currentUser();
-  const sender = db.users.find((x) => x.id === reqId);
-  if (!u) return;
-  u.friendRequests = u.friendRequests.filter((id) => id !== reqId);
-  if (!u.friends.includes(reqId)) u.friends.push(reqId);
-  if (sender) {
-    sender.sentFriendRequests = sender.sentFriendRequests.filter((id) => id !== u.id);
-    if (!sender.friends.includes(u.id)) sender.friends.push(u.id);
-  }
-  saveDb(); render();
-}
-
-function rejectFriendRequest(reqId) {
-  const u = currentUser();
-  const sender = db.users.find((x) => x.id === reqId);
-  if (!u) return;
-  u.friendRequests = u.friendRequests.filter((id) => id !== reqId);
-  if (sender) sender.sentFriendRequests = sender.sentFriendRequests.filter((id) => id !== u.id);
-  saveDb(); render();
-}
-
-function cancelSentFriendRequest(targetId) {
-  const u = currentUser();
-  const target = db.users.find((x) => x.id === targetId);
-  if (!u) return;
-  u.sentFriendRequests = u.sentFriendRequests.filter((id) => id !== targetId);
-  if (target) target.friendRequests = target.friendRequests.filter((id) => id !== u.id);
-  saveDb(); render();
-}
-
-function removeFriendById(fid) {
-  const u = currentUser();
-  const other = db.users.find((x) => x.id === fid);
-  if (!u) return;
-  u.friends = u.friends.filter((id) => id !== fid);
-  if (other) other.friends = other.friends.filter((id) => id !== u.id);
-  saveDb(); render();
-}
-
-function findPostByAuthorAndId(authorId, postId) {
-  const author = db.users.find((x) => x.id === authorId);
-  return author && author.privateData ? author.privateData.posts.find((p) => p.id === postId) : null;
-}
-
-function togglePostReaction(authorId, postId, type) {
-  const u = currentUser();
-  const post = findPostByAuthorAndId(authorId, postId);
-  if (!u || !post) return;
-  post.likes = post.likes || []; post.dislikes = post.dislikes || [];
-  const primary = type === "like" ? post.likes : post.dislikes;
-  const secondary = type === "like" ? post.dislikes : post.likes;
-  const idx = primary.indexOf(u.id);
-  if (idx >= 0) primary.splice(idx, 1);
-  else { primary.push(u.id); const sIdx = secondary.indexOf(u.id); if (sIdx >= 0) secondary.splice(sIdx, 1); }
-  saveDb(); render();
-}
-
-function addPostComment(authorId, postId) {
-  const u = currentUser();
-  const post = findPostByAuthorAndId(authorId, postId);
-  const text = (document.getElementById(`cmt-input-${authorId}-${postId}`)?.value || "").trim();
-  if (!u || !post || !text) return;
-  post.comments = post.comments || [];
-  post.comments.push({ id: "cmt-" + Date.now(), userId: u.id, nickname: u.nickname, text, replies: [], createdAt: nowIso() });
-  saveDb(); render();
-}
-
-function deletePostComment(authorId, postId, commentId) {
-  const post = findPostByAuthorAndId(authorId, postId);
-  if (!post) return;
-  post.comments = (post.comments || []).filter((c) => c.id !== commentId);
-  saveDb(); render();
-}
-
-function deletePost(authorId, postId) {
-  const author = db.users.find((x) => x.id === authorId);
-  if (!author) return;
-  author.privateData.posts = (author.privateData.posts || []).filter((p) => p.id !== postId);
-  saveDb(); render();
-}
-
-function onPostPhotoSelected(ev) {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  openPhotoEditor(file, 0, (croppedUrl) => {
-    window._pendingPostPhoto = croppedUrl;
-    const box = document.getElementById("post-cropped-preview");
-    if (box) box.innerHTML = `<img src="${croppedUrl}" alt="Preview" style="width:92px;height:68px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" />`;
-    showToast("Đã áp dụng ảnh mới cho bài đăng!");
-  });
-}
-
-function publishPost() {
-  const u = currentUser();
-  if (!u) return;
-  const caption = (document.getElementById("post-caption").value || "").trim();
-  const photo = window._pendingPostPhoto || "";
-  const video = window._pendingPostVideo || "";
-  if (!caption && !photo && !video) { showToast("Hãy nhập nội dung hoặc chọn ảnh/video."); return; }
-  const mentions = extractMentionedUserIds(caption);
-  u.privateData.posts.unshift({ id: "post-" + Date.now(), caption, mentions, photo, video, likes: [], dislikes: [], comments: [], createdAt: nowIso() });
-  window._pendingPostPhoto = ""; window._pendingPostVideo = ""; videoTrimState.trimmedDataUrl = "";
-  saveDb(); showToast("Đã đăng trạng thái!"); render();
-}
-
-/* ==================== TAB TIẾN ĐỘ & NHẬT KÝ (CÓ CHỈNH SỬA NHẬT KÝ) ==================== */
+/* ==================== TAB TIẾN ĐỘ & NHẬT KÝ (ẢNH + VIDEO) ==================== */
 function toggleLeaderboardAnonymous() {
   const u = currentUser();
   if (!u) return;
@@ -3179,6 +2300,16 @@ function renderProgressTab(u) {
   `;
 }
 
+function onNewJournalPhotoSelected(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  openPhotoEditor(file, 0, (croppedUrl) => {
+    pendingNewJournalPhoto = croppedUrl;
+    showToast("Đã thêm ảnh vào nhật ký mới!");
+    render();
+  });
+}
+
 function openEditJournalModal(journalId) {
   const u = currentUser();
   const entry = u && (u.privateData.journals || []).find((j) => j.id === journalId);
@@ -3188,7 +2319,8 @@ function openEditJournalModal(journalId) {
     id: journalId,
     title: entry.title || "",
     content: entry.content || "",
-    photo: entry.photo || ""
+    photo: entry.photo || "",
+    video: entry.video || ""
   };
   renderEditJournalModalContent();
 }
@@ -3208,12 +2340,18 @@ function renderEditJournalModalContent() {
     </div>
     <div class="field-group">
       <label class="field-label">Ảnh đính kèm nhật ký</label>
-      <div id="edit-journal-photo-preview">${draft.photo ? `<img src="${draft.photo}" alt="Ảnh nhật ký" style="width:100%;max-height:200px;object-fit:contain;background:#000;border-radius:10px;margin-bottom:6px;" />` : `<div class="muted">Hiện chưa có ảnh.</div>`}</div>
+      <div id="edit-journal-photo-preview">${draft.photo ? `<img src="${draft.photo}" alt="Ảnh nhật ký" style="width:100%;max-height:190px;object-fit:contain;background:#000;border-radius:10px;margin-bottom:6px;" />` : `<div class="muted">Hiện chưa có ảnh.</div>`}</div>
       ${renderDualPhotoInputs("onEditJournalPhotoSelected(event)")}
       <div class="row" style="gap:6px;margin-top:6px;">
         <button type="button" class="small" onclick="if(window._editJournalDraft&&window._editJournalDraft.photo){openPhotoEditor(window._editJournalDraft.photo, 0, (u)=>{window._editJournalDraft.photo=u;renderEditJournalModalContent();}, ()=>renderEditJournalModalContent());}">✂️ Cắt lại ảnh</button>
         <button type="button" class="small danger" onclick="if(window._editJournalDraft){window._editJournalDraft.photo='';renderEditJournalModalContent();}">🗑️ Xóa ảnh</button>
       </div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Video đính kèm nhật ký (3–10s)</label>
+      ${draft.video ? `<video src="${draft.video}" controls playsinline style="width:100%;max-height:190px;background:#000;border-radius:10px;margin-bottom:6px;display:block;"></video>` : `<div class="muted">Hiện chưa có video.</div>`}
+      <input type="file" accept="video/*" onchange="onJournalVideoSelected(event, 'edit')" />
+      ${draft.video ? `<div class="row" style="gap:6px;margin-top:6px;"><button type="button" class="small danger" onclick="if(window._editJournalDraft){window._editJournalDraft.video='';renderEditJournalModalContent();}">🗑️ Xóa video</button></div>` : ""}
     </div>
     <div class="row" style="gap:8px;margin-top:12px;">
       <button type="button" style="flex:1;" onclick="window._editJournalDraft=null;closeModal()">Hủy</button>
@@ -3249,11 +2387,13 @@ function saveEditedJournal() {
   const title = (document.getElementById("edit-journal-title")?.value ?? draft.title ?? "").trim() || "Nhật ký học tập";
   const content = (document.getElementById("edit-journal-content")?.value ?? draft.content ?? "").trim();
   const photo = draft.photo || "";
-  if (!content && !photo) { showToast("Nội dung nhật ký không được để trống."); return; }
+  const video = draft.video || "";
+  if (!content && !photo && !video) { showToast("Nhật ký cần có nội dung, ảnh hoặc video."); return; }
 
   entry.title = title;
   entry.content = content;
   entry.photo = photo;
+  entry.video = video;
   entry.updatedAt = nowIso();
   window._editJournalDraft = null;
   hideModalOnly();
@@ -3270,13 +2410,40 @@ function renderJournalTab(u) {
       <div class="card-title">Viết nhật ký học tập riêng tư</div>
       <div class="field-group"><label class="field-label">Tiêu đề</label><input id="journal-title" placeholder="Tổng kết bài hôm nay" /></div>
       <div class="field-group"><label class="field-label">Nội dung</label><textarea id="journal-content" placeholder="Ghi chép kiến thức, kế hoạch..."></textarea></div>
+      <div class="field-group">
+        <label class="field-label">Ảnh đính kèm (tùy chọn)</label>
+        ${renderDualPhotoInputs("onNewJournalPhotoSelected(event)")}
+        ${pendingNewJournalPhoto ? `
+          <div style="margin-top:8px;">
+            <img src="${pendingNewJournalPhoto}" alt="Ảnh xem trước" style="width:100%;max-height:180px;object-fit:contain;background:#000;border-radius:10px;display:block;" />
+            <div class="row" style="gap:6px;margin-top:6px;">
+              <button type="button" class="small" onclick="openPhotoEditor(pendingNewJournalPhoto, 0, (url)=>{pendingNewJournalPhoto=url;render();})">✂️ Cắt lại ảnh</button>
+              <button type="button" class="small danger" onclick="pendingNewJournalPhoto='';render()">🗑️ Bỏ ảnh</button>
+            </div>
+          </div>
+        ` : ""}
+      </div>
+      <div class="field-group">
+        <label class="field-label">Video đính kèm (3–10s, tùy chọn)</label>
+        <input type="file" accept="video/*" onchange="onJournalVideoSelected(event, 'new')" />
+        ${pendingNewJournalVideo ? `
+          <div style="margin-top:8px;">
+            <video src="${pendingNewJournalVideo}" controls playsinline style="width:100%;max-height:180px;background:#000;border-radius:10px;display:block;"></video>
+            <div class="row" style="gap:6px;margin-top:6px;">
+              <button type="button" class="small danger" onclick="pendingNewJournalVideo='';render()">🗑️ Bỏ video</button>
+            </div>
+          </div>
+        ` : ""}
+      </div>
       <button class="primary" style="width:100%;" onclick="addJournalEntry()">Lưu vào nhật ký</button>
     </div>
     <div class="card">
       <div class="card-title">Nhật ký của bạn (${journals.length})</div>
       ${journals.length ? journals.map((j) => {
-        const jKey = `jnl_${j.id}_img`;
-        if (j.photo) window._mediaViewStore[jKey] = j.photo;
+        const jImgKey = `jnl_${j.id}_img`;
+        const jVidKey = `jnl_${j.id}_vid`;
+        if (j.photo) window._mediaViewStore[jImgKey] = j.photo;
+        if (j.video) window._mediaViewStore[jVidKey] = j.video;
         return `
           <div class="list-item">
             <div class="between">
@@ -3287,11 +2454,19 @@ function renderJournalTab(u) {
               </div>
             </div>
             <div class="muted" style="margin-bottom:6px;">${formatDateTimeVi(j.createdAt)}${j.updatedAt ? ` · Đã sửa` : ""}</div>
-            <div style="white-space:pre-line;">${escapeHtml(j.content)}</div>
+            ${j.content ? `<div style="white-space:pre-line;">${escapeHtml(j.content)}</div>` : ""}
             ${j.photo ? `
-              <img src="${j.photo}" alt="Minh chứng" title="Bấm để xem ảnh lớn" class="media-zoomable" onclick="openMediaByStoreKey('image', '${escapeJs(jKey)}', '${escapeJs(j.title)}')" style="width:100%;border-radius:10px;margin-top:8px;max-height:320px;object-fit:contain;background:#000;display:block;" />
+              <img src="${j.photo}" alt="Minh chứng" title="Bấm để xem ảnh lớn" class="media-zoomable" onclick="openMediaByStoreKey('image', '${escapeJs(jImgKey)}', '${escapeJs(j.title)}')" style="width:100%;border-radius:10px;margin-top:8px;max-height:320px;object-fit:contain;background:#000;display:block;" />
               <div class="row" style="justify-content:flex-end;gap:6px;margin-top:6px;">
-                <button type="button" class="small" onclick="downloadMediaByStoreKey('${escapeJs(jKey)}', '${escapeJs(j.title)}')">⬇️ Tải ảnh</button>
+                <button type="button" class="small" onclick="downloadMediaByStoreKey('${escapeJs(jImgKey)}', '${escapeJs(j.title)}')">⬇️ Tải ảnh</button>
+              </div>
+            ` : ""}
+            ${j.video ? `
+              <div style="margin-top:8px;">
+                <video src="${j.video}" controls playsinline style="width:100%;border-radius:10px;max-height:280px;background:#000;display:block;"></video>
+                <div class="row" style="justify-content:flex-end;margin-top:6px;">
+                  <button type="button" class="small" onclick="openMediaByStoreKey('video', '${escapeJs(jVidKey)}', '${escapeJs(j.title)}')">🔍 Xem lớn</button>
+                </div>
               </div>
             ` : ""}
           </div>
@@ -3303,10 +2478,25 @@ function renderJournalTab(u) {
 
 function addJournalEntry() {
   const u = currentUser();
+  const title = (document.getElementById("journal-title").value || "").trim() || "Nhật ký học tập";
   const content = (document.getElementById("journal-content").value || "").trim();
-  if (!u || !content) { showToast("Vui lòng nhập nội dung nhật ký."); return; }
-  u.privateData.journals.unshift({ id: "j-" + Date.now(), title: (document.getElementById("journal-title").value || "").trim() || "Nhật ký học tập", content, photo: "", createdAt: nowIso() });
-  saveDb(); render();
+  const photo = pendingNewJournalPhoto || "";
+  const video = pendingNewJournalVideo || "";
+  if (!u || (!content && !photo && !video)) { showToast("Vui lòng nhập nội dung hoặc đính kèm ảnh/video."); return; }
+  u.privateData.journals.unshift({
+    id: "j-" + Date.now(),
+    title,
+    content,
+    photo,
+    video,
+    createdAt: nowIso()
+  });
+  pendingNewJournalPhoto = "";
+  pendingNewJournalVideo = "";
+  videoTrimState.trimmedDataUrl = "";
+  saveDb();
+  showToast("Đã lưu nhật ký!");
+  render();
 }
 
 function deleteJournalEntry(id) { const u = currentUser(); if (!u) return; u.privateData.journals = u.privateData.journals.filter((j) => j.id !== id); saveDb(); render(); }
@@ -3612,8 +2802,8 @@ function createMemberAccount() {
   db.users.push({
     id: newId, email, passwordHash: btoa(pass), role: "member", learnerType, active: true, nickname: nick,
     gender: "Khác", birthDate: "", avatar: "", theme: "light", accent: DEFAULT_ACCENT, leaderboardAnonymous: false, checkinMethod: null,
-    subjectPoolMode: "all", focusMinutes: 25, customSubjects: [], friends: [u.id], friendRequests: [], sentFriendRequests: [],
-    privateData: { streak: 0, streakRestores: 0, restoredDays: [], awardedWeekMilestones: [], clearedPenaltyDays: [], activeFocusSession: null, studyLogs: [], pendingProofs: [], penaltyHistory: [], completedChallenges: [], journals: [], posts: [], exams: [], directMessages: [] }
+    subjectPoolMode: "all", focusMinutes: 25, customSubjects: [],
+    privateData: { streak: 0, streakRestores: 0, restoredDays: [], awardedWeekMilestones: [], clearedPenaltyDays: [], activeFocusSession: null, studyLogs: [], pendingProofs: [], penaltyHistory: [], completedChallenges: [], journals: [], exams: [] }
   });
   saveDb(); showToast(`Đã tạo tài khoản ${nick} (${newId})`); render();
 }
@@ -3636,12 +2826,7 @@ function toggleUserActive(id) {
 function deleteMemberAccount(id) {
   const target = db.users.find((x) => x.id === id);
   if (!target || id === PRIMARY_OWNER_ID || !confirm(`Xóa tài khoản ${target.nickname} (${id})?`)) return;
-  db.users = db.users.filter((x) => x.id !== id).map((x) => ({
-    ...x,
-    friends: (x.friends || []).filter((fid) => fid !== id),
-    friendRequests: (x.friendRequests || []).filter((rid) => rid !== id),
-    sentFriendRequests: (x.sentFriendRequests || []).filter((sid) => sid !== id)
-  }));
+  db.users = db.users.filter((x) => x.id !== id);
   saveDb(); render();
 }
 
@@ -3659,7 +2844,7 @@ function sendBroadcast() {
 
 function addPenaltyRule() { const txt = (document.getElementById("new-penalty-text").value || "").trim(); if (txt) { db.penalties.unshift(txt); saveDb(); render(); } }
 function addChallengeRule() { const txt = (document.getElementById("new-challenge-text").value || "").trim(); if (txt) { db.challenges.unshift(txt); saveDb(); render(); } }
-function switchTab(tab) { db.activeTab = tab; saveDb(false); render(); }
+function switchTab(tab) { if (tab === "social") return; db.activeTab = tab; saveDb(false); render(); }
 function hideModalOnly() { stopQrCameraScanner(); const v = document.getElementById("trim-preview-video"); if (v && !v.paused) v.pause(); document.getElementById("modal-backdrop").classList.remove("open"); }
 function closeModal() { hideModalOnly(); render(); }
 function renderAvatarInner(u) { return u && u.avatar ? `<img src="${u.avatar}" alt="Avatar" />` : escapeHtml(((u && u.nickname) || "?").trim().charAt(0).toUpperCase() || "?"); }
