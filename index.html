@@ -229,6 +229,53 @@
     display: block;
   }
 
+  .clip-player {
+    background: #0b0b0d;
+    color: #ffffff;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .clip-stage {
+    width: 100%;
+    max-height: 260px;
+    background: #000000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .clip-stage img {
+    width: 100%;
+    max-height: 260px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .clip-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: rgba(20, 20, 24, 0.95);
+  }
+
+  .clip-progress {
+    flex: 1;
+    height: 5px;
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .clip-progress > div {
+    height: 100%;
+    width: 0%;
+    background: #ffffff;
+    transition: width 0.1s linear;
+  }
+
   .lightbox-backdrop {
     position: fixed;
     inset: 0;
@@ -622,6 +669,7 @@ function escapeJs(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/'/
 function safeMediaSrc(val) {
   const raw = String(val || "").trim();
   if (!raw) return "";
+  if (raw.startsWith("pshclip://")) return raw;
   if (/^data:(image|video)\/[a-zA-Z0-9.+-]+(?:;[^,]+)?,|^(blob:|https?:\/\/)/i.test(raw)) {
     return raw;
   }
@@ -658,6 +706,74 @@ function showToast(msg) {
   } catch (e) {}
 }
 
+/* ==================== TRÌNH PHÁT CLIP KHUNG HÌNH & VIDEO ==================== */
+window._clipPlayerTimers = window._clipPlayerTimers || {};
+
+function stopAllClipPlayers() {
+  Object.keys(window._clipPlayerTimers).forEach((id) => {
+    clearInterval(window._clipPlayerTimers[id]);
+    delete window._clipPlayerTimers[id];
+  });
+}
+
+function parseClipPayload(src) {
+  const raw = String(src || "");
+  if (!raw.startsWith("pshclip://")) return null;
+  try {
+    const parsed = JSON.parse(decodeURIComponent(raw.slice("pshclip://".length)));
+    if (parsed && Array.isArray(parsed.frames) && parsed.frames.length > 0) {
+      return {
+        duration: Number(parsed.duration) || 3,
+        frames: parsed.frames
+      };
+    }
+  } catch (e) {}
+  return null;
+}
+
+function toggleClipPlayback(playerId) {
+  const wrap = document.getElementById(playerId);
+  if (!wrap) return;
+  const frames = JSON.parse(wrap.getAttribute("data-frames") || "[]");
+  const duration = parseFloat(wrap.getAttribute("data-duration") || "3") || 3;
+  if (!frames.length) return;
+
+  const imgEl = wrap.querySelector(".clip-stage img");
+  const barEl = wrap.querySelector(".clip-progress > div");
+  const btnEl = wrap.querySelector(".clip-toggle-btn");
+  const timeEl = wrap.querySelector(".clip-time-lbl");
+
+  if (window._clipPlayerTimers[playerId]) {
+    clearInterval(window._clipPlayerTimers[playerId]);
+    delete window._clipPlayerTimers[playerId];
+    if (btnEl) btnEl.textContent = "▶";
+    return;
+  }
+
+  let idx = 0;
+  const stepMs = Math.max(80, Math.round((duration * 1000) / frames.length));
+  if (btnEl) btnEl.textContent = "❚❚";
+
+  const applyFrame = (i) => {
+    if (imgEl && frames[i]) imgEl.src = frames[i];
+    const ratio = Math.min(1, (i + 1) / frames.length);
+    if (barEl) barEl.style.width = `${Math.round(ratio * 100)}%`;
+    if (timeEl) timeEl.textContent = `${(ratio * duration).toFixed(1)}s / ${duration.toFixed(1)}s`;
+  };
+
+  applyFrame(0);
+  window._clipPlayerTimers[playerId] = setInterval(() => {
+    idx += 1;
+    if (idx >= frames.length) {
+      clearInterval(window._clipPlayerTimers[playerId]);
+      delete window._clipPlayerTimers[playerId];
+      if (btnEl) btnEl.textContent = "▶";
+      return;
+    }
+    applyFrame(idx);
+  }, stepMs);
+}
+
 function handleVideoPlaybackError(videoEl, fallbackMsg = "Không phát được video trên trình duyệt này.") {
   if (!videoEl || videoEl.dataset.errNotified) return;
   videoEl.dataset.errNotified = "1";
@@ -674,6 +790,27 @@ function handleVideoPlaybackError(videoEl, fallbackMsg = "Không phát được 
 function renderVideoTag(src, extraStyle = "", idAttr = "") {
   const safe = safeMediaSrc(src);
   if (!safe) return "";
+
+  const clip = parseClipPayload(safe);
+  if (clip) {
+    const playerId = idAttr || ("clip-" + Math.random().toString(36).slice(2, 9));
+    const firstFrame = clip.frames[0];
+    const encodedFrames = escapeAttr(JSON.stringify(clip.frames));
+    const maxH = extraStyle.includes("180px") ? "180px" : "250px";
+    return `
+      <div id="${escapeAttr(playerId)}" class="clip-player" data-frames="${encodedFrames}" data-duration="${clip.duration}">
+        <div class="clip-stage" style="max-height:${maxH};" onclick="toggleClipPlayback('${escapeJs(playerId)}')">
+          <img src="${escapeAttr(firstFrame)}" alt="Đoạn video đã cắt" style="max-height:${maxH};" />
+        </div>
+        <div class="clip-controls">
+          <button type="button" class="small clip-toggle-btn" style="padding:4px 9px;background:#ffffff;color:#111111;" onclick="toggleClipPlayback('${escapeJs(playerId)}')">▶</button>
+          <div class="clip-progress"><div></div></div>
+          <span class="clip-time-lbl" style="font-size:11px;opacity:0.85;white-space:nowrap;">0.0s / ${clip.duration.toFixed(1)}s</span>
+        </div>
+      </div>
+    `;
+  }
+
   const idPart = idAttr ? ` id="${escapeAttr(idAttr)}"` : "";
   const stylePart = extraStyle ? ` style="${escapeAttr(extraStyle)}"` : "";
   return `<video${idPart} src="${escapeAttr(safe)}" controls playsinline preload="metadata" class="media-frame"${stylePart} onerror="handleVideoPlaybackError(this)"></video>`;
@@ -684,12 +821,15 @@ function downloadMediaDataUrl(src, filenameBase = "anh-minh-chung") {
   const safeSrc = safeMediaSrc(src);
   if (!safeSrc) { showToast("Không có dữ liệu tệp hợp lệ để tải."); return; }
 
+  const clip = parseClipPayload(safeSrc);
+  const actualDownloadSrc = clip ? clip.frames[0] : safeSrc;
+
   let ext = "jpg";
-  if (safeSrc.startsWith("data:image/png")) ext = "png";
-  else if (safeSrc.startsWith("data:image/webp")) ext = "webp";
-  else if (safeSrc.startsWith("data:image/gif")) ext = "gif";
-  else if (safeSrc.startsWith("data:video/mp4")) ext = "mp4";
-  else if (safeSrc.startsWith("data:video/webm")) ext = "webm";
+  if (actualDownloadSrc.startsWith("data:image/png")) ext = "png";
+  else if (actualDownloadSrc.startsWith("data:image/webp")) ext = "webp";
+  else if (actualDownloadSrc.startsWith("data:image/gif")) ext = "gif";
+  else if (actualDownloadSrc.startsWith("data:video/mp4")) ext = "mp4";
+  else if (actualDownloadSrc.startsWith("data:video/webm")) ext = "webm";
 
   const slug = String(filenameBase || "tep-dinh-kem")
     .normalize("NFD")
@@ -699,7 +839,7 @@ function downloadMediaDataUrl(src, filenameBase = "anh-minh-chung") {
 
   const safeName = `${slug}.${ext}`;
   const link = document.createElement("a");
-  link.href = safeSrc;
+  link.href = actualDownloadSrc;
   link.download = safeName;
   document.body.appendChild(link);
   link.click();
@@ -725,13 +865,16 @@ function openMediaLightbox(opts = {}) {
   if (!backdrop || !stage) return;
 
   if (capEl) capEl.textContent = caption;
-  stage.innerHTML = type === "video"
-    ? `<video src="${escapeAttr(src)}" controls autoplay playsinline preload="metadata" onerror="handleVideoPlaybackError(this)"></video>`
-    : `<img src="${escapeAttr(src)}" alt="${escapeAttr(caption)}" />`;
+  if (type === "video") {
+    stage.innerHTML = renderVideoTag(src, "max-height:74dvh;", "lightbox-clip-player");
+  } else {
+    stage.innerHTML = `<img src="${escapeAttr(src)}" alt="${escapeAttr(caption)}" />`;
+  }
   backdrop.classList.add("open");
 }
 
 function closeMediaLightbox() {
+  stopAllClipPlayers();
   currentLightboxMedia = { src: "", type: "image", caption: "" };
   const backdrop = document.getElementById("media-lightbox");
   const stage = document.getElementById("lightbox-stage");
@@ -1346,6 +1489,7 @@ function isBirthdayToday(birthDateStr) {
 
 /* ==================== ĐIỀU HƯỚNG & RENDER CHÍNH ==================== */
 function render() {
+  stopAllClipPlayers();
   stopQrCameraScanner();
   window._mediaViewStore = {};
   applyBrandAndTheme();
@@ -1733,23 +1877,8 @@ function onJournalVideoSelected(ev, target = "new") {
       return;
     }
 
-    if (file.size <= 3.5 * 1024 * 1024) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        try { URL.revokeObjectURL(url); } catch (e) {}
-        applyJournalVideoDataUrl(reader.result);
-        showToast("Đã đính kèm video vào nhật ký!");
-      };
-      reader.onerror = () => {
-        try { URL.revokeObjectURL(url); } catch (e) {}
-        showToast("Không đọc được file video.");
-      };
-      reader.readAsDataURL(file);
-      return;
-    }
-
     try { URL.revokeObjectURL(url); } catch (e) {}
-    showToast("Video cần dài ít nhất 3 giây hoặc dưới 3.5MB.");
+    showToast("Vui lòng chọn video dài từ 3 giây trở lên để cắt khung 3–10s.");
     ev.target.value = "";
   };
 
@@ -1810,98 +1939,77 @@ function renderVideoTrimmerModal() {
 function exportTrimmedVideo() {
   const vid = document.getElementById("trim-preview-video");
   const btn = document.getElementById("btn-export-trim");
-  if (!vid || typeof MediaRecorder === "undefined") {
-    showToast("Trình duyệt không hỗ trợ cắt video trực tiếp.");
+  if (!vid) {
+    showToast("Không tìm thấy khung video để cắt.");
     return;
   }
 
-  const actualLen = Math.max(1, Math.min(videoTrimState.duration, videoTrimState.startSec + videoTrimState.lengthSec) - videoTrimState.startSec);
+  const startSec = Math.max(0, Number(videoTrimState.startSec) || 0);
+  const endSec = Math.min(Number(videoTrimState.duration) || startSec + 3, startSec + Math.max(3, Number(videoTrimState.lengthSec) || 3));
+  const actualLen = Math.max(1, endSec - startSec);
+  const fps = 8;
+  const totalFrames = Math.min(80, Math.max(12, Math.round(actualLen * fps)));
+
   if (btn) { btn.disabled = true; btn.textContent = "Đang cắt..."; }
 
   const vw = vid.videoWidth || 480;
   const vh = vid.videoHeight || 360;
-  const scale = Math.min(1, 540 / Math.max(vw, vh));
+  const scale = Math.min(1, 360 / Math.max(vw, vh));
   const outCanvas = document.createElement("canvas");
   outCanvas.width = Math.max(120, Math.round(vw * scale));
   outCanvas.height = Math.max(120, Math.round(vh * scale));
   const outCtx = outCanvas.getContext("2d");
 
-  const canvasStream = typeof outCanvas.captureStream === "function" ? outCanvas.captureStream(24) : null;
-  const vidStream = typeof vid.captureStream === "function" ? vid.captureStream() : (typeof vid.mozCaptureStream === "function" ? vid.mozCaptureStream() : null);
+  const frames = [];
+  let frameIndex = 0;
 
-  if (!canvasStream && !vidStream) {
-    if (btn) { btn.disabled = false; btn.textContent = "✂️ Lưu đoạn cắt"; }
-    showToast("Thiết bị không hỗ trợ ghi lại đoạn video đã cắt.");
-    return;
-  }
-
-  const recordStream = new MediaStream();
-  if (canvasStream) canvasStream.getVideoTracks().forEach((t) => recordStream.addTrack(t));
-  else if (vidStream) vidStream.getVideoTracks().forEach((t) => recordStream.addTrack(t));
-
-  if (vidStream) {
-    vidStream.getAudioTracks().forEach((t) => recordStream.addTrack(t));
-  }
-
-  const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]
-    .find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
-
-  let recorder;
-  try {
-    recorder = mime ? new MediaRecorder(recordStream, { mimeType: mime, videoBitsPerSecond: 900000 }) : new MediaRecorder(recordStream);
-  } catch (e) {
-    if (btn) { btn.disabled = false; btn.textContent = "✂️ Lưu đoạn cắt"; }
-    showToast("Không khởi tạo được bộ cắt video.");
-    return;
-  }
-
-  const chunks = [];
-  let frameRaf = null;
-  let stopTimer = null;
-
-  const pumpFrames = () => {
-    if (canvasStream && vid.readyState >= 2) {
-      outCtx.drawImage(vid, 0, 0, outCanvas.width, outCanvas.height);
-    }
-    if (recorder.state === "recording") frameRaf = requestAnimationFrame(pumpFrames);
-  };
-
-  recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-  recorder.onstop = () => {
-    if (frameRaf) cancelAnimationFrame(frameRaf);
-    if (stopTimer) clearTimeout(stopTimer);
-    vid.pause();
-
-    const finalBlob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
-    if (!finalBlob.size) {
-      if (btn) { btn.disabled = false; btn.textContent = "✂️ Lưu đoạn cắt"; }
-      showToast("Đoạn video cắt bị rỗng, hãy thử lại.");
+  const captureNext = () => {
+    if (frameIndex >= totalFrames) {
+      if (!frames.length) {
+        if (btn) { btn.disabled = false; btn.textContent = "✂️ Lưu đoạn cắt"; }
+        showToast("Không trích xuất được khung hình nào, hãy thử lại.");
+        return;
+      }
+      const payload = "pshclip://" + encodeURIComponent(JSON.stringify({
+        duration: Number(actualLen.toFixed(1)),
+        frames
+      }));
+      videoTrimState.trimmedDataUrl = payload;
+      videoTrimState.trimmedDuration = actualLen;
+      hideModalOnly();
+      applyJournalVideoDataUrl(payload);
+      showToast(`Đã cắt video ${actualLen.toFixed(1)}s cho nhật ký!`);
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      videoTrimState.trimmedDataUrl = reader.result;
-      videoTrimState.trimmedDuration = actualLen;
-      hideModalOnly();
-      applyJournalVideoDataUrl(reader.result);
-      showToast(`Đã cắt video ${actualLen.toFixed(1)}s cho nhật ký!`);
+    const targetTime = Math.min(endSec, startSec + (frameIndex / Math.max(1, totalFrames - 1)) * actualLen);
+    const grabFrame = () => {
+      try {
+        outCtx.drawImage(vid, 0, 0, outCanvas.width, outCanvas.height);
+        frames.push(outCanvas.toDataURL("image/jpeg", 0.72));
+      } catch (e) {}
+      frameIndex += 1;
+      setTimeout(captureNext, 15);
     };
-    reader.readAsDataURL(finalBlob);
+
+    if (Math.abs(vid.currentTime - targetTime) < 0.04) {
+      grabFrame();
+    } else {
+      const onSeeked = () => {
+        vid.removeEventListener("seeked", onSeeked);
+        grabFrame();
+      };
+      vid.addEventListener("seeked", onSeeked);
+      try { vid.currentTime = targetTime; } catch (e) {
+        vid.removeEventListener("seeked", onSeeked);
+        grabFrame();
+      }
+    }
   };
 
+  vid.pause();
   vid.muted = true;
-  vid.currentTime = videoTrimState.startSec;
-  vid.onseeked = () => {
-    vid.onseeked = null;
-    if (canvasStream) outCtx.drawImage(vid, 0, 0, outCanvas.width, outCanvas.height);
-    recorder.start(200);
-    if (canvasStream) frameRaf = requestAnimationFrame(pumpFrames);
-    vid.play().catch(() => {});
-    stopTimer = setTimeout(() => {
-      if (recorder && recorder.state === "recording") recorder.stop();
-    }, Math.round(actualLen * 1000) + 180);
-  };
+  captureNext();
 }
 
 /* ==================== ĐĂNG NHẬP & THIẾT LẬP LẦN ĐẦU ==================== */
@@ -2810,7 +2918,7 @@ function renderEditJournalModalContent() {
       <label class="field-label">Video đính kèm nhật ký (3–10s)</label>
       ${safeVideo ? `
         <div class="muted" style="margin-bottom:6px;color:var(--ok);font-weight:600;">✅ Đã gắn video vào nhật ký</div>
-        ${renderVideoTag(safeVideo, "max-height:190px;margin-bottom:6px;")}
+        ${renderVideoTag(safeVideo, "max-height:190px;margin-bottom:6px;", "edit-clip-player")}
       ` : `<div class="muted">Hiện chưa có video.</div>`}
       <input type="file" accept="video/*" onchange="onJournalVideoSelected(event, 'edit')" />
       ${safeVideo ? `<div class="row" style="gap:6px;margin-top:6px;"><button type="button" class="small danger" onclick="if(window._editJournalDraft){window._editJournalDraft.video='';renderEditJournalModalContent();}">🗑️ Xóa video</button></div>` : ""}
@@ -2893,8 +3001,8 @@ function renderJournalTab(u) {
         <input type="file" accept="video/*" onchange="onJournalVideoSelected(event, 'new')" />
         ${safeNewVideo ? `
           <div style="margin-top:8px;">
-            <div class="muted" style="margin-bottom:6px;color:var(--ok);font-weight:600;">✅ Đã gắn video vào nhật ký mới — bấm "Lưu vào nhật ký" để lưu</div>
-            ${renderVideoTag(safeNewVideo, "max-height:180px;")}
+            <div class="muted" style="margin-bottom:6px;color:var(--ok);font-weight:600;">✅ Đã gắn video vào nhật ký mới — bấm ▶ để xem hoặc bấm "Lưu vào nhật ký"</div>
+            ${renderVideoTag(safeNewVideo, "max-height:180px;", "new-clip-player")}
             <div class="row" style="gap:6px;margin-top:6px;">
               <button type="button" class="small danger" onclick="pendingNewJournalVideo='';render()">🗑️ Bỏ video</button>
             </div>
@@ -2933,7 +3041,7 @@ function renderJournalTab(u) {
             ` : ""}
             ${safeVid ? `
               <div style="margin-top:8px;">
-                ${renderVideoTag(safeVid, "max-height:280px;")}
+                ${renderVideoTag(safeVid, "max-height:280px;", "jnl-clip-" + escapeAttr(j.id))}
                 <div class="row" style="justify-content:flex-end;margin-top:6px;">
                   <button type="button" class="small" onclick="openMediaByStoreKey('video', '${escapeJs(jVidKey)}', '${escapeJs(j.title)}')">🔍 Xem lớn</button>
                 </div>
@@ -3380,6 +3488,7 @@ function addChallengeRule() { const txt = (document.getElementById("new-challeng
 function switchTab(tab) { if (tab === "social") return; db.activeTab = tab; saveDb(false); render(); }
 
 function hideModalOnly() {
+  stopAllClipPlayers();
   stopQrCameraScanner();
   cropState.dragMode = null;
   cropState.startRect = null;
