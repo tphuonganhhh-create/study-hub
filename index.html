@@ -21,6 +21,7 @@
     --ok-bg: #f0fdf4;
     --shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
   }
+
   [data-theme="dark"] {
     --bg: #0c0c0d;
     --surface: #161618;
@@ -35,62 +36,154 @@
     --ok-bg: #11261a;
     --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
   }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0; padding: 0; background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 15px; line-height: 1.45; min-height: 100dvh;
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
   }
-  button, input, select, textarea { font-family: inherit; font-size: 15px; color: var(--text); }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    min-height: 100dvh;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--text);
+  }
+
   button {
-    cursor: pointer; border: 1px solid var(--border); background: var(--surface);
-    border-radius: 12px; padding: 10px 14px; font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-weight: 600;
     transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
   }
+
   button:active { transform: scale(0.98); }
   button.primary { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
   button.danger { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
   button.ghost { background: transparent; border-color: transparent; }
   button.small { padding: 6px 10px; font-size: 13px; border-radius: 10px; }
-  input, select, textarea { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; outline: none; }
+
+  input, select, textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    outline: none;
+  }
+
   input:focus, select:focus, textarea:focus { border-color: var(--accent); }
   textarea { min-height: 76px; resize: vertical; }
 
   .app-shell {
-    max-width: 480px; margin: 0 auto; min-height: 100dvh; background: var(--bg);
-    display: flex; flex-direction: column; position: relative;
-    border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
   }
+
   @media (min-width: 640px) {
     body { background: var(--surface); padding: 16px; }
     .app-shell {
-      max-width: 780px; min-height: calc(100dvh - 32px);
-      border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--shadow); overflow: hidden;
+      max-width: 780px;
+      min-height: calc(100dvh - 32px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
     }
   }
-  @media (max-width: 480px) { .app-shell { border: none; } }
+
+  @media (max-width: 480px) {
+    .app-shell { border: none; }
+  }
 
   .topbar {
-    position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
-    gap: 8px; padding: 12px 16px; background: var(--bg); border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
   }
+
   .brand-box { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .brand-icon {
-    width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: var(--accent-contrast);
-    display: grid; place-items: center; font-size: 18px; flex-shrink: 0; overflow: hidden;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: var(--accent-contrast);
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    overflow: hidden;
   }
+
   .brand-icon img { width: 100%; height: 100%; object-fit: cover; }
   .brand-title { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .brand-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .content { flex: 1; padding: 16px 18px 96px; display: flex; flex-direction: column; gap: 14px; }
-  @media (min-width: 680px) {
-    .content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; padding: 18px 20px 96px; }
-    .content > .alert-box, .content > .grid-3 { grid-column: 1 / -1; }
+  .content {
+    flex: 1;
+    padding: 16px 18px 96px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
   }
 
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: var(--shadow); }
-  .card-title { font-size: 15px; font-weight: 700; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  @media (min-width: 680px) {
+    .content {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 16px;
+      padding: 18px 20px 96px;
+    }
+    .content > .alert-box,
+    .content > .grid-3 { grid-column: 1 / -1; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
   .muted { color: var(--muted); font-size: 13px; }
   .row { display: flex; align-items: center; gap: 10px; }
   .between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -102,9 +195,18 @@
   .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
   .badge {
-    display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px;
-    font-size: 11px; font-weight: 700; background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
   }
+
   .badge.owner { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
 
   .anon-blur-name {
@@ -115,40 +217,70 @@
     display: inline-block;
   }
 
-  .media-zoomable {
-    cursor: zoom-in;
-    transition: opacity 0.15s ease, transform 0.15s ease;
-  }
-  .media-zoomable:hover {
-    opacity: 0.96;
+  .media-zoomable { cursor: zoom-in; transition: opacity 0.15s ease, transform 0.15s ease; }
+  .media-zoomable:hover { opacity: 0.96; }
+
+  .media-frame {
+    width: 100%;
+    border-radius: 10px;
+    max-height: 280px;
+    object-fit: contain;
+    background: #000000;
+    display: block;
   }
 
   .lightbox-backdrop {
-    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.92); display: none;
-    flex-direction: column; align-items: center; justify-content: center; padding: 16px; z-index: 80;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.92);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 80;
   }
+
   .lightbox-backdrop.open { display: flex; }
-  .lightbox-inner {
-    width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 10px; align-items: center;
-  }
-  .lightbox-top {
-    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #ffffff;
-  }
-  .lightbox-stage {
-    width: 100%; display: flex; justify-content: center; align-items: center; max-height: 80dvh;
-  }
-  .lightbox-stage img, .lightbox-stage video {
-    max-width: 100%; max-height: 78dvh; border-radius: 12px; background: #000000; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+  .lightbox-inner { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .lightbox-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #ffffff; }
+  .lightbox-stage { width: 100%; display: flex; justify-content: center; align-items: center; max-height: 80dvh; }
+  .lightbox-stage img,
+  .lightbox-stage video {
+    max-width: 100%;
+    max-height: 78dvh;
+    border-radius: 12px;
+    background: #000000;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
   }
 
   .avatar {
-    width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border);
-    display: grid; place-items: center; font-weight: 700; font-size: 16px; overflow: hidden; flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 16px;
+    overflow: hidden;
+    flex-shrink: 0;
   }
+
   .avatar.lg { width: 68px; height: 68px; font-size: 24px; }
   .avatar img { width: 100%; height: 100%; object-fit: cover; }
 
-  .drum-banner { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--bg); }
+  .drum-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+
   .drum-icon { font-size: 26px; display: inline-block; animation: drumBeat 1.1s infinite ease-in-out; }
   @keyframes drumBeat {
     0%, 100% { transform: scale(1) rotate(0deg); }
@@ -162,34 +294,85 @@
   .alert-box.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid rgba(21, 128, 61, 0.25); }
 
   .bottom-nav {
-    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px;
-    background: var(--bg); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 25;
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    z-index: 25;
   }
+
   @media (min-width: 640px) {
-    .bottom-nav { bottom: 16px; max-width: 780px; border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); }
+    .bottom-nav {
+      bottom: 16px;
+      max-width: 780px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
     .nav-btn { flex-direction: row; justify-content: center; gap: 6px; font-size: 13px; padding: 11px 8px; }
   }
+
   .nav-btn {
-    border: none; background: transparent; border-radius: 0; padding: 8px 2px 10px;
-    display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; color: var(--muted);
+    border: none;
+    background: transparent;
+    border-radius: 0;
+    padding: 8px 2px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
   }
+
   .nav-btn.active { color: var(--accent); }
   .nav-ico { font-size: 17px; line-height: 1; }
 
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: none;
-    align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
   }
+
   .modal-backdrop.open { display: flex; }
   .modal-card {
-    width: 100%; max-width: 460px; max-height: 88dvh; overflow-y: auto;
-    background: var(--bg); border: 1px solid var(--border); border-radius: 18px; padding: 16px; box-shadow: var(--shadow);
+    width: 100%;
+    max-width: 460px;
+    max-height: 88dvh;
+    overflow-y: auto;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: var(--shadow);
   }
 
   .lock-screen {
-    position: fixed; inset: 0; background: #09090b; color: #ffffff; z-index: 60;
-    display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center;
+    position: fixed;
+    inset: 0;
+    background: #09090b;
+    color: #ffffff;
+    z-index: 60;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
   }
+
   .lock-screen.open { display: flex; }
 
   .chart-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 120px; padding-top: 12px; }
@@ -212,15 +395,38 @@
   .field-label { font-size: 13px; font-weight: 600; }
 
   .toast {
-    position: fixed; top: 66px; left: 50%; transform: translateX(-50%); background: var(--accent); color: var(--accent-contrast);
-    padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 70; display: none; box-shadow: var(--shadow); max-width: 92%; text-align: center;
+    position: fixed;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent);
+    color: var(--accent-contrast);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 70;
+    display: none;
+    box-shadow: var(--shadow);
+    max-width: 92%;
+    text-align: center;
   }
+
   .toast.show { display: block; }
 
   .crop-stage-wrap {
-    position: relative; width: 100%; background: #111111; border-radius: 12px; overflow: hidden;
-    display: flex; justify-content: center; align-items: center; min-height: 240px; max-height: 360px;
+    position: relative;
+    width: 100%;
+    background: #111111;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 240px;
+    max-height: 360px;
   }
+
   .crop-stage-wrap canvas { max-width: 100%; max-height: 360px; display: block; touch-action: none; }
 </style>
 </head>
@@ -288,6 +494,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script>
+/* ==================== CẤU HÌNH & HẰNG SỐ ==================== */
 const firebaseConfig = {
   apiKey: "AIzaSyDckAcEmXZgpEACjcKvWoxX1joA8-ck8Os",
   authDomain: "personal-study-hub-e31cc.firebaseapp.com",
@@ -302,9 +509,6 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const rtdb = firebase.database();
 const RTDB_PATH = "psh_v2_db";
-let isApplyingRemoteDb = false;
-let hasLoadedInitialRemote = false;
-
 const STORAGE_KEY = "PSH_WEB_V2_DATA";
 const PRIMARY_OWNER_ID = "ID-0001";
 const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
@@ -340,6 +544,34 @@ const DEFAULT_CHALLENGES = [
   "Hoàn thành 5 buổi điểm danh môn học và viết 3 trang nhật ký."
 ];
 
+let isApplyingRemoteDb = false;
+let hasLoadedInitialRemote = false;
+let lastRemoteSignature = "";
+let qrCameraStream = null;
+let qrCameraRafId = null;
+let lastQrImageDataUrl = "";
+let pendingOnboardingLearnerType = "Học sinh";
+let pendingNewJournalPhoto = "";
+let pendingNewJournalVideo = "";
+let journalVideoTarget = "new";
+let currentLightboxMedia = { src: "", type: "image", caption: "" };
+let videoTrimState = { file: null, objectUrl: "", duration: 0, startSec: 0, lengthSec: 5, trimmedDataUrl: "", trimmedDuration: 0 };
+let cropState = {
+  img: null,
+  onDone: null,
+  onCancel: null,
+  aspect: 0,
+  rotation: 0,
+  flipH: 1,
+  brightness: 100,
+  contrast: 100,
+  cropRect: { x: 0.08, y: 0.08, w: 0.84, h: 0.84 },
+  dragMode: null,
+  startPointer: { x: 0, y: 0 },
+  startRect: null
+};
+
+/* ==================== TIỆN ÍCH CHUNG & AN TOÀN DỮ LIỆU ==================== */
 function todayKey(offsetDays = 0) {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
@@ -376,26 +608,98 @@ function nowIso() { return new Date().toISOString(); }
 function formatDateTimeVi(iso) { return iso ? new Date(iso).toLocaleString("vi-VN", { hour12: false }) : ""; }
 function normalizeLearnerType(val) { return val === "Sinh viên" ? "Sinh viên" : "Học sinh"; }
 
+function escapeHtml(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function escapeAttr(s) { return escapeHtml(s).replace(/'/g, "&#39;"); }
+function escapeJs(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"); }
+
+function safeMediaSrc(val) {
+  const raw = String(val || "").trim();
+  if (!raw) return "";
+  if (/^(data:(image|video)\/[a-zA-Z0-9.+-]+;base64,|blob:|https?:\/\/)/i.test(raw)) {
+    return raw;
+  }
+  return "";
+}
+
+function buildSharedSignature(sharedObj) {
+  try {
+    const str = JSON.stringify(sharedObj);
+    return `${str.length}:${str.slice(0, 64)}:${str.slice(-64)}`;
+  } catch (e) {
+    return String(Date.now());
+  }
+}
+
 function isAnyOverlayOpen() {
   const m = document.getElementById("modal-backdrop");
   const l = document.getElementById("media-lightbox");
   return Boolean((m && m.classList.contains("open")) || (l && l.classList.contains("open")));
 }
 
-let currentLightboxMedia = { src: "", type: "image", caption: "" };
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (el) {
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 3400);
+  }
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate(80);
+    }
+  } catch (e) {}
+}
 
+function handleVideoPlaybackError(videoEl, fallbackMsg = "Không phát được video trên trình duyệt này.") {
+  if (!videoEl || videoEl.dataset.errNotified) return;
+  videoEl.dataset.errNotified = "1";
+  const parent = videoEl.parentElement;
+  if (parent && !parent.querySelector(".video-err-note")) {
+    const note = document.createElement("div");
+    note.className = "muted video-err-note";
+    note.style.marginTop = "4px";
+    note.textContent = fallbackMsg;
+    parent.appendChild(note);
+  }
+}
+
+function renderVideoTag(src, extraStyle = "", idAttr = "") {
+  const safe = safeMediaSrc(src);
+  if (!safe) return "";
+  const idPart = idAttr ? ` id="${escapeAttr(idAttr)}"` : "";
+  const stylePart = extraStyle ? ` style="${escapeAttr(extraStyle)}"` : "";
+  return `<video${idPart} src="${escapeAttr(safe)}" controls playsinline preload="metadata" class="media-frame"${stylePart} onerror="handleVideoPlaybackError(this)"></video>`;
+}
+
+/* ==================== LIGHTBOX XEM ẢNH / VIDEO & TẢI TỆP ==================== */
 function downloadMediaDataUrl(src, filenameBase = "anh-minh-chung") {
-  if (!src) { showToast("Không có dữ liệu tệp để tải."); return; }
-  let ext = "jpg";
-  if (src.startsWith("data:image/png")) ext = "png";
-  else if (src.startsWith("data:image/webp")) ext = "webp";
-  else if (src.startsWith("data:image/gif")) ext = "gif";
-  else if (src.startsWith("data:video/mp4")) ext = "mp4";
-  else if (src.startsWith("data:video/webm")) ext = "webm";
+  const safeSrc = safeMediaSrc(src);
+  if (!safeSrc) { showToast("Không có dữ liệu tệp hợp lệ để tải."); return; }
 
-  const safeName = `${String(filenameBase || "tep-dinh-kem").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-|-$/g, "") || "anh-net"}.${ext}`;
+  let ext = "jpg";
+  if (safeSrc.startsWith("data:image/png")) ext = "png";
+  else if (safeSrc.startsWith("data:image/webp")) ext = "webp";
+  else if (safeSrc.startsWith("data:image/gif")) ext = "gif";
+  else if (safeSrc.startsWith("data:video/mp4")) ext = "mp4";
+  else if (safeSrc.startsWith("data:video/webm")) ext = "webm";
+
+  const slug = String(filenameBase || "tep-dinh-kem")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9_-]+/g, "-")
+    .replace(/^-|-$/g, "") || "tep-dinh-kem";
+
+  const safeName = `${slug}.${ext}`;
   const link = document.createElement("a");
-  link.href = src;
+  link.href = safeSrc;
   link.download = safeName;
   document.body.appendChild(link);
   link.click();
@@ -409,21 +713,21 @@ function downloadCurrentLightboxMedia() {
 }
 
 function openMediaLightbox(opts = {}) {
-  const src = opts.src || "";
+  const src = safeMediaSrc(opts.src || "");
   if (!src) return;
   const type = opts.type === "video" ? "video" : "image";
   const caption = opts.caption || (type === "video" ? "Trình xem video" : "Trình xem ảnh rõ nét");
   currentLightboxMedia = { src, type, caption };
+
   const backdrop = document.getElementById("media-lightbox");
   const stage = document.getElementById("lightbox-stage");
   const capEl = document.getElementById("lightbox-caption");
   if (!backdrop || !stage) return;
+
   if (capEl) capEl.textContent = caption;
-  if (type === "video") {
-    stage.innerHTML = `<video src="${escapeAttr(src)}" controls autoplay playsinline></video>`;
-  } else {
-    stage.innerHTML = `<img src="${escapeAttr(src)}" alt="${escapeAttr(caption)}" />`;
-  }
+  stage.innerHTML = type === "video"
+    ? `<video src="${escapeAttr(src)}" controls autoplay playsinline preload="metadata" onerror="handleVideoPlaybackError(this)"></video>`
+    : `<img src="${escapeAttr(src)}" alt="${escapeAttr(caption)}" />`;
   backdrop.classList.add("open");
 }
 
@@ -441,15 +745,15 @@ function closeMediaLightbox() {
 
 function openMediaByStoreKey(kind, storeKey, caption = "") {
   const map = window._mediaViewStore || {};
-  const src = map[storeKey] || "";
+  const src = safeMediaSrc(map[storeKey] || "");
   if (!src) { showToast("Không tìm thấy dữ liệu ảnh/video."); return; }
   openMediaLightbox({ type: kind, src, caption });
 }
 
 function downloadMediaByStoreKey(storeKey, caption = "anh-ro-net") {
   const map = window._mediaViewStore || {};
-  const src = map[storeKey] || "";
-  if (!src) { showToast("Không tìm thấy ảnh để tải."); return; }
+  const src = safeMediaSrc(map[storeKey] || "");
+  if (!src) { showToast("Không tìm thấy tệp để tải."); return; }
   downloadMediaDataUrl(src, caption);
 }
 
@@ -460,6 +764,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+/* ==================== KHỞI TẠO & LƯU TRỮ DỮ LIỆU ==================== */
 function createDefaultDb() {
   return {
     sessionUserId: null,
@@ -496,9 +801,18 @@ function createDefaultDb() {
         focusMinutes: 25,
         customSubjects: [],
         privateData: {
-          streak: 0, streakRestores: 0, restoredDays: [], awardedWeekMilestones: [], clearedPenaltyDays: [],
-          activeFocusSession: null, studyLogs: [], pendingProofs: [], penaltyHistory: [], completedChallenges: [],
-          journals: [], exams: []
+          streak: 0,
+          streakRestores: 0,
+          restoredDays: [],
+          awardedWeekMilestones: [],
+          clearedPenaltyDays: [],
+          activeFocusSession: null,
+          studyLogs: [],
+          pendingProofs: [],
+          penaltyHistory: [],
+          completedChallenges: [],
+          journals: [],
+          exams: []
         }
       }
     ]
@@ -554,6 +868,7 @@ function mergeParsedDb(parsed) {
       role: isPrimary ? "owner" : (usr && usr.role === "owner" ? "owner" : "member"),
       learnerType: normalizeLearnerType(usr && usr.learnerType),
       active: isPrimary ? true : (usr.active !== false),
+      avatar: safeMediaSrc(usr && usr.avatar),
       accent: (usr && usr.accent) || DEFAULT_ACCENT,
       leaderboardAnonymous: Boolean(usr && usr.leaderboardAnonymous),
       subjectPoolMode: (usr && usr.subjectPoolMode) || "all",
@@ -567,12 +882,15 @@ function mergeParsedDb(parsed) {
         activeFocusSession: normalizeActiveFocusSession(pd.activeFocusSession),
         studyLogs: Array.isArray(pd.studyLogs) ? pd.studyLogs : [],
         pendingProofs: Array.isArray(pd.pendingProofs) ? pd.pendingProofs : [],
-        penaltyHistory: Array.isArray(pd.penaltyHistory) ? pd.penaltyHistory : [],
+        penaltyHistory: (Array.isArray(pd.penaltyHistory) ? pd.penaltyHistory : []).map((p) => ({
+          ...p,
+          proofPhoto: safeMediaSrc(p && p.proofPhoto)
+        })),
         completedChallenges: Array.isArray(pd.completedChallenges) ? pd.completedChallenges : [],
         journals: (Array.isArray(pd.journals) ? pd.journals : []).map((j) => ({
           ...j,
-          photo: j && j.photo ? j.photo : "",
-          video: j && j.video ? j.video : ""
+          photo: safeMediaSrc(j && j.photo),
+          video: safeMediaSrc(j && j.video)
         })),
         exams: (Array.isArray(pd.exams) ? pd.exams : []).map((ex) => ({
           ...ex,
@@ -586,14 +904,15 @@ function mergeParsedDb(parsed) {
   });
 
   if (!normalizedUsers.some((u) => u.id === PRIMARY_OWNER_ID)) normalizedUsers.unshift(primaryTemplate);
-
   const safeTab = (parsed && parsed.activeTab && parsed.activeTab !== "social") ? parsed.activeTab : "home";
+  const mergedBrand = { ...DEFAULT_BRAND, ...((parsed && parsed.brand) || {}) };
+  mergedBrand.iconImage = safeMediaSrc(mergedBrand.iconImage);
 
   return {
     ...base,
     ...(parsed || {}),
     activeTab: safeTab,
-    brand: { ...DEFAULT_BRAND, ...((parsed && parsed.brand) || {}) },
+    brand: mergedBrand,
     sharedSubjects: normalizedSharedSubjects,
     penalties: (parsed && Array.isArray(parsed.penalties) && parsed.penalties.length) ? parsed.penalties : [...DEFAULT_PENALTIES],
     challenges: (parsed && Array.isArray(parsed.challenges) && parsed.challenges.length) ? parsed.challenges : [...DEFAULT_CHALLENGES],
@@ -617,26 +936,24 @@ function loadDb() {
 }
 
 let db = loadDb();
-let qrCameraStream = null;
-let qrCameraRafId = null;
-let lastQrImageDataUrl = "";
-let pendingOnboardingLearnerType = "Học sinh";
 
-let pendingNewJournalPhoto = "";
-let pendingNewJournalVideo = "";
-let journalVideoTarget = "new";
-
-let videoTrimState = { file: null, objectUrl: "", duration: 0, startSec: 0, lengthSec: 5, trimmedDataUrl: "", trimmedDuration: 0 };
-let cropState = { img: null, onDone: null, onCancel: null, aspect: 0, rotation: 0, flipH: 1, brightness: 100, contrast: 100, cropRect: { x: 0.08, y: 0.08, w: 0.84, h: 0.84 }, dragMode: null, startPointer: { x: 0, y: 0 }, startRect: null };
+function getSharedPayload() {
+  const { sessionUserId, activeTab, ...sharedData } = db;
+  return sharedData;
+}
 
 function syncToFirebase() {
-  if (isApplyingRemoteDb || typeof rtdb === "undefined" || !hasLoadedInitialRemote) return;
+  if (isApplyingRemoteDb || typeof rtdb === "undefined" || !hasLoadedInitialRemote) return true;
   try {
-    const { sessionUserId, activeTab, ...sharedData } = db;
-    rtdb.ref(RTDB_PATH).set(sharedData).catch(() => {
-      showToast("Ảnh/video lớn nên lưu cục bộ trên máy; thu nhỏ khung nếu cần đồng bộ cloud.");
+    const payload = getSharedPayload();
+    lastRemoteSignature = buildSharedSignature(payload);
+    rtdb.ref(RTDB_PATH).set(payload).catch(() => {
+      showToast("Ảnh/video lớn nên lưu cục bộ trên máy; hãy cắt đoạn ngắn hơn nếu cần đồng bộ cloud.");
     });
-  } catch (e) {}
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 function initFirebaseRealtimeSync() {
@@ -651,21 +968,20 @@ function initFirebaseRealtimeSync() {
       return;
     }
 
-    const remoteUsersLen = Array.isArray(remoteVal.users) ? remoteVal.users.length : 0;
-    if (localUsersLen > 1 && remoteUsersLen <= 1) {
-      hasLoadedInitialRemote = true;
-      syncToFirebase();
-      return;
-    }
-
     const prevBroadcastId = hasLoadedInitialRemote && db.broadcasts && db.broadcasts[0]
       ? db.broadcasts[0].id
       : null;
 
     const merged = mergeParsedDb({ ...remoteVal, sessionUserId: db.sessionUserId, activeTab: db.activeTab });
+    const nextSig = buildSharedSignature(getSharedPayload());
+    const mergedSig = buildSharedSignature(
+      (() => { const { sessionUserId, activeTab, ...s } = merged; return s; })()
+    );
     const wasInitial = !hasLoadedInitialRemote;
     hasLoadedInitialRemote = true;
-    if (JSON.stringify(merged) === JSON.stringify(db)) return;
+
+    if (mergedSig === lastRemoteSignature || mergedSig === nextSig) return;
+    lastRemoteSignature = mergedSig;
 
     isApplyingRemoteDb = true;
     db = merged;
@@ -688,25 +1004,10 @@ function saveDb(pushCloud = true) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     savedLocal = true;
   } catch (e) {
-    showToast("Ảnh/video lớn nên chưa lưu hết vào bộ nhớ trình duyệt; hãy cắt gọn hơn.");
+    showToast("Dung lượng lưu trữ trình duyệt đã đầy; hãy xóa bớt ảnh/video lớn.");
   }
   if (pushCloud) syncToFirebase();
   return savedLocal;
-}
-
-function showToast(msg) {
-  const el = document.getElementById("toast");
-  if (el) {
-    el.textContent = msg;
-    el.classList.add("show");
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove("show"), 3400);
-  }
-  try {
-    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-      navigator.vibrate(80);
-    }
-  } catch (e) {}
 }
 
 function currentUser() {
@@ -719,6 +1020,7 @@ function getAvailableSubjectsForUser(u, poolOverride) {
   const mode = poolOverride || (u && u.subjectPoolMode) || "all";
   if (mode === "shared") return shared;
   if (mode === "personal") return personal;
+
   const combined = [];
   const seen = new Set();
   for (const item of [...shared, ...personal]) {
@@ -741,6 +1043,27 @@ function renderDualPhotoInputs(changeHandlerExpr) {
       </label>
     </div>
   `;
+}
+
+/* ==================== THÔNG BÁO & GIAO DIỆN ==================== */
+function buildDynamicIconDataUrl(opts = {}) {
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const r = 112;
+  ctx.beginPath();
+  ctx.moveTo(r, 0); ctx.arcTo(size, 0, size, size, r); ctx.arcTo(size, size, 0, size, r);
+  ctx.arcTo(0, size, 0, 0, r); ctx.arcTo(0, 0, size, 0, r); ctx.closePath();
+  ctx.fillStyle = opts.bgColor || DEFAULT_ACCENT;
+  ctx.fill();
+  ctx.fillStyle = opts.fgColor || "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "240px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  ctx.fillText((opts.label || "📚").trim(), size / 2, size / 2 + 14);
+  return canvas.toDataURL("image/png");
 }
 
 function getCurrentBrandIconUrl() {
@@ -776,25 +1099,21 @@ function requestExternalNotificationPermission(showFeedback = false) {
 }
 
 function sendExternalNotification(title, body, tag = "psh-alert") {
-  const cleanTitle = title || ((db.brand && db.brand.name) || "Personal Study Hub");
-  const cleanBody = body || "";
   if (typeof window === "undefined" || !("Notification" in window)) return false;
-
-  if (Notification.permission === "default") {
-    Notification.requestPermission().catch(() => {});
-  }
+  if (Notification.permission === "default") Notification.requestPermission().catch(() => {});
   if (Notification.permission !== "granted") return false;
-
   try {
-    const notif = new Notification(cleanTitle, {
-      body: cleanBody,
+    const notif = new Notification(title || ((db.brand && db.brand.name) || "Personal Study Hub"), {
+      body: body || "",
       icon: getCurrentBrandIconUrl(),
       tag,
       renotify: true
     });
     notif.onclick = () => { try { window.focus(); } catch (e) {} notif.close(); };
     return true;
-  } catch (e) { return false; }
+  } catch (e) {
+    return false;
+  }
 }
 
 function triggerSmartAlert(dedupeKey, title, message, toastMsg, cooldownMs = 600000) {
@@ -834,23 +1153,6 @@ function runAllSmartNotificationsForUser(u, expiredProofs = [], newlyEscalatedPe
   }
 }
 
-function buildDynamicIconDataUrl(opts = {}) {
-  const size = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = size; canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  const r = 112;
-  ctx.beginPath();
-  ctx.moveTo(r, 0); ctx.arcTo(size, 0, size, size, r); ctx.arcTo(size, size, 0, size, r);
-  ctx.arcTo(0, size, 0, 0, r); ctx.arcTo(0, 0, size, 0, r); ctx.closePath();
-  ctx.fillStyle = opts.bgColor || DEFAULT_ACCENT; ctx.fill();
-  ctx.fillStyle = opts.fgColor || "#ffffff";
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.font = "240px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillText((opts.label || "📚").trim(), size / 2, size / 2 + 14);
-  return canvas.toDataURL("image/png");
-}
-
 function applyBrandAndTheme() {
   const b = db.brand || DEFAULT_BRAND;
   const u = currentUser();
@@ -866,7 +1168,7 @@ function applyBrandAndTheme() {
   const iconUrl = (b.iconType === "image" && b.iconImage)
     ? b.iconImage
     : buildDynamicIconDataUrl({ bgColor: accent, fgColor: "#ffffff", label: b.iconEmoji || "📚" });
-  document.getElementById("header-brand-icon").innerHTML = `<img src="${iconUrl}" alt="Logo" />`;
+  document.getElementById("header-brand-icon").innerHTML = `<img src="${escapeAttr(iconUrl)}" alt="Logo" />`;
   const fav = document.getElementById("dynamic-favicon");
   if (fav) fav.href = iconUrl;
 }
@@ -1042,10 +1344,12 @@ function isBirthdayToday(birthDateStr) {
   return parts[1] === String(now.getMonth() + 1).padStart(2, "0") && parts[2] === String(now.getDate()).padStart(2, "0");
 }
 
+/* ==================== ĐIỀU HƯỚNG & RENDER CHÍNH ==================== */
 function render() {
   stopQrCameraScanner();
   window._mediaViewStore = {};
   applyBrandAndTheme();
+
   const u = currentUser();
   const headerActions = document.getElementById("header-actions");
   const bottomNav = document.getElementById("bottom-nav");
@@ -1063,7 +1367,7 @@ function render() {
   const sessionSettled = checkAndSettleFocusSessionForUser(u, false);
   const changed = enforceRulesForUser(u);
   checkRepeatNotificationCycle();
-  saveDb(sessionSettled || changed);
+  if (sessionSettled || changed) saveDb(true);
 
   bottomNav.style.display = "grid";
   document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === db.activeTab));
@@ -1071,7 +1375,7 @@ function render() {
   const activeSess = getActiveFocusSession(u);
   const pendingCount = (u.privateData.pendingProofs || []).length;
   headerActions.innerHTML = `
-    <span class="badge">${u.id}</span>
+    <span class="badge">${escapeHtml(u.id)}</span>
     ${activeSess ? `<button class="primary small" onclick="restoreFocusOverlay()">⏱️ ${formatRemainingSec(getFocusRemainingSeconds(activeSess))}</button>` : ""}
     ${pendingCount > 0 ? `<button class="danger small" onclick="openProofModal()">📸 ${pendingCount}</button>` : ""}
     <button class="ghost small" onclick="logoutUser()">Thoát</button>
@@ -1081,7 +1385,13 @@ function render() {
 
   if (!u.checkinMethod) { renderFirstLoginCheckinSetup(u); return; }
 
-  const views = { home: renderHomeTab, exams: renderExamsTab, progress: renderProgressTab, journal: renderJournalTab, profile: renderProfileTab };
+  const views = {
+    home: renderHomeTab,
+    exams: renderExamsTab,
+    progress: renderProgressTab,
+    journal: renderJournalTab,
+    profile: renderProfileTab
+  };
   (views[db.activeTab] || renderHomeTab)(u);
 }
 
@@ -1092,8 +1402,18 @@ function renderQrCodeBoxesInDom() {
     const val = el.getAttribute("data-qr-value") || "";
     if (!val) return;
     el.innerHTML = "";
-    try { new QRCode(el, { text: val, width: 128, height: 128, colorDark: "#111111", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M }); }
-    catch (e) { el.textContent = val; }
+    try {
+      new QRCode(el, {
+        text: val,
+        width: 128,
+        height: 128,
+        colorDark: "#111111",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    } catch (e) {
+      el.textContent = val;
+    }
   });
 }
 
@@ -1126,7 +1446,7 @@ function applyDecodedQrValueToCheckin(rawData) {
 
 function openCameraQrScannerModal() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    showToast("Trình duyệt không hỗ trợ mở camera trực tiếp. Hãy dùng nút Tải ảnh mã QR.");
+    showToast("Trình duyệt không hỗ trợ mở camera trực tiếp. Hãy dùng nút Chọn từ bộ sưu tập.");
     return;
   }
   document.getElementById("modal-card").innerHTML = `
@@ -1198,6 +1518,7 @@ function openPhotoEditor(fileOrDataUrl, aspectRatio, onDone, onCancel) {
     img.onerror = () => showToast("Không đọc được ảnh vừa chọn.");
     img.src = src;
   };
+
   if (typeof fileOrDataUrl === "string") loadImg(fileOrDataUrl);
   else if (fileOrDataUrl) {
     const r = new FileReader();
@@ -1323,8 +1644,12 @@ function setupCropCanvasEvents() {
     drawCropCanvas();
   };
   const onUp = () => { cropState.dragMode = null; cropState.startRect = null; };
-  canvas.onmousedown = onDown; window.onmousemove = onMove; window.onmouseup = onUp;
-  canvas.ontouchstart = onDown; canvas.ontouchmove = onMove; canvas.ontouchend = onUp;
+  canvas.onmousedown = onDown;
+  window.onmousemove = onMove;
+  window.onmouseup = onUp;
+  canvas.ontouchstart = onDown;
+  canvas.ontouchmove = onMove;
+  canvas.ontouchend = onUp;
 }
 
 function applyCroppedPhoto() {
@@ -1368,51 +1693,80 @@ function applyCroppedPhoto() {
   }
 }
 
-/* ==================== CẮT VIDEO 3–10 GIÂY CHO NHẬT KÝ ==================== */
+/* ==================== CẮT & PHÁT VIDEO NHẬT KÝ (3–10 GIÂY) ==================== */
 function onJournalVideoSelected(ev, target = "new") {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
+
   if (target === "edit" && window._editJournalDraft) {
     const curTitle = document.getElementById("edit-journal-title")?.value;
     const curContent = document.getElementById("edit-journal-content")?.value;
     if (typeof curTitle === "string") window._editJournalDraft.title = curTitle;
     if (typeof curContent === "string") window._editJournalDraft.content = curContent;
   }
+
   journalVideoTarget = target;
-  if (videoTrimState.objectUrl) URL.revokeObjectURL(videoTrimState.objectUrl);
+  if (videoTrimState.objectUrl) {
+    try { URL.revokeObjectURL(videoTrimState.objectUrl); } catch (e) {}
+  }
+
   const url = URL.createObjectURL(file);
   const probe = document.createElement("video");
-  probe.preload = "metadata"; probe.src = url;
+  probe.preload = "metadata";
+  probe.muted = true;
+  probe.playsInline = true;
+  probe.src = url;
+
   probe.onloadedmetadata = () => {
     const dur = Number(probe.duration) || 0;
-    if (!Number.isFinite(dur) || dur < 3) {
-      if (file.size <= 3.5 * 1024 * 1024) {
-        const reader = new FileReader();
-        reader.onload = () => {
-          applyJournalVideoDataUrl(reader.result);
-          URL.revokeObjectURL(url);
-          showToast("Đã đính kèm video vào nhật ký!");
-        };
-        reader.readAsDataURL(file);
-        return;
-      }
-      URL.revokeObjectURL(url);
-      showToast("Video cần dài ít nhất 3 giây hoặc dưới 3.5MB.");
-      ev.target.value = "";
+    if (Number.isFinite(dur) && dur >= 3) {
+      videoTrimState = {
+        file,
+        objectUrl: url,
+        duration: dur,
+        startSec: 0,
+        lengthSec: Math.min(10, Math.max(3, Math.min(5, dur))),
+        trimmedDataUrl: "",
+        trimmedDuration: 0
+      };
+      renderVideoTrimmerModal();
       return;
     }
-    videoTrimState = { file, objectUrl: url, duration: dur, startSec: 0, lengthSec: Math.min(10, Math.max(3, Math.min(5, dur))), trimmedDataUrl: "", trimmedDuration: 0 };
-    renderVideoTrimmerModal();
+
+    if (file.size <= 3.5 * 1024 * 1024) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        applyJournalVideoDataUrl(reader.result);
+        showToast("Đã đính kèm video vào nhật ký!");
+      };
+      reader.onerror = () => {
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        showToast("Không đọc được file video.");
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    try { URL.revokeObjectURL(url); } catch (e) {}
+    showToast("Video cần dài ít nhất 3 giây hoặc dưới 3.5MB.");
+    ev.target.value = "";
   };
-  probe.onerror = () => { URL.revokeObjectURL(url); showToast("Không đọc được video này."); };
+
+  probe.onerror = () => {
+    try { URL.revokeObjectURL(url); } catch (e) {}
+    showToast("Không đọc được video này trên trình duyệt.");
+    ev.target.value = "";
+  };
 }
 
 function applyJournalVideoDataUrl(dataUrl) {
+  const safe = safeMediaSrc(dataUrl);
   if (journalVideoTarget === "edit" && window._editJournalDraft) {
-    window._editJournalDraft.video = dataUrl || "";
+    window._editJournalDraft.video = safe;
     renderEditJournalModalContent();
   } else {
-    pendingNewJournalVideo = dataUrl || "";
+    pendingNewJournalVideo = safe;
     render();
   }
 }
@@ -1429,7 +1783,7 @@ function renderVideoTrimmerModal() {
     <div class="card-title"><span>✂️ Cắt video khung 3–10 giây</span><button type="button" class="ghost small" onclick="closeModal()">✕</button></div>
     <p class="muted" style="margin:0 0 10px;">Gốc: <strong>${st.duration.toFixed(1)}s</strong> · Đoạn cắt: <strong>${st.startSec.toFixed(1)}s → ${endSec.toFixed(1)}s (${(endSec - st.startSec).toFixed(1)}s)</strong></p>
     <div style="background:#000;border-radius:12px;overflow:hidden;margin-bottom:12px;">
-      <video id="trim-preview-video" src="${st.objectUrl}" controls playsinline style="width:100%;max-height:240px;display:block;"></video>
+      <video id="trim-preview-video" src="${escapeAttr(st.objectUrl)}" controls playsinline preload="metadata" style="width:100%;max-height:240px;display:block;" onerror="handleVideoPlaybackError(this)"></video>
     </div>
     <div class="field-group">
       <label class="field-label">Điểm bắt đầu: ${st.startSec.toFixed(1)}s</label>
@@ -1446,24 +1800,85 @@ function renderVideoTrimmerModal() {
   `;
   document.getElementById("modal-backdrop").classList.add("open");
   const vid = document.getElementById("trim-preview-video");
-  if (vid) vid.ontimeupdate = () => { if (!vid.paused && vid.currentTime >= endSec) { vid.pause(); vid.currentTime = endSec; } };
+  if (vid) {
+    vid.ontimeupdate = () => {
+      if (!vid.paused && vid.currentTime >= endSec) { vid.pause(); vid.currentTime = endSec; }
+    };
+  }
 }
 
 function exportTrimmedVideo() {
   const vid = document.getElementById("trim-preview-video");
   const btn = document.getElementById("btn-export-trim");
-  const streamFn = vid && (vid.captureStream || vid.mozCaptureStream);
-  if (typeof streamFn !== "function" || typeof MediaRecorder === "undefined") { showToast("Trình duyệt không hỗ trợ cắt stream video trực tiếp."); return; }
+  if (!vid || typeof MediaRecorder === "undefined") {
+    showToast("Trình duyệt không hỗ trợ cắt video trực tiếp.");
+    return;
+  }
 
-  const actualLen = Math.min(videoTrimState.duration, videoTrimState.startSec + videoTrimState.lengthSec) - videoTrimState.startSec;
+  const actualLen = Math.max(1, Math.min(videoTrimState.duration, videoTrimState.startSec + videoTrimState.lengthSec) - videoTrimState.startSec);
   if (btn) { btn.disabled = true; btn.textContent = "Đang cắt..."; }
 
-  const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
-  const recorder = mime ? new MediaRecorder(streamFn.call(vid), { mimeType: mime }) : new MediaRecorder(streamFn.call(vid));
+  const vw = vid.videoWidth || 480;
+  const vh = vid.videoHeight || 360;
+  const scale = Math.min(1, 540 / Math.max(vw, vh));
+  const outCanvas = document.createElement("canvas");
+  outCanvas.width = Math.max(120, Math.round(vw * scale));
+  outCanvas.height = Math.max(120, Math.round(vh * scale));
+  const outCtx = outCanvas.getContext("2d");
+
+  const canvasStream = typeof outCanvas.captureStream === "function" ? outCanvas.captureStream(24) : null;
+  const vidStream = typeof vid.captureStream === "function" ? vid.captureStream() : (typeof vid.mozCaptureStream === "function" ? vid.mozCaptureStream() : null);
+
+  if (!canvasStream && !vidStream) {
+    if (btn) { btn.disabled = false; btn.textContent = "✂️ Lưu đoạn cắt"; }
+    showToast("Thiết bị không hỗ trợ ghi lại đoạn video đã cắt.");
+    return;
+  }
+
+  const recordStream = new MediaStream();
+  if (canvasStream) canvasStream.getVideoTracks().forEach((t) => recordStream.addTrack(t));
+  else if (vidStream) vidStream.getVideoTracks().forEach((t) => recordStream.addTrack(t));
+
+  if (vidStream) {
+    vidStream.getAudioTracks().forEach((t) => recordStream.addTrack(t));
+  }
+
+  const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]
+    .find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
+
+  let recorder;
+  try {
+    recorder = mime ? new MediaRecorder(recordStream, { mimeType: mime, videoBitsPerSecond: 900000 }) : new MediaRecorder(recordStream);
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = "✂️ Lưu đoạn cắt"; }
+    showToast("Không khởi tạo được bộ cắt video.");
+    return;
+  }
+
   const chunks = [];
+  let frameRaf = null;
+  let stopTimer = null;
+
+  const pumpFrames = () => {
+    if (canvasStream && vid.readyState >= 2) {
+      outCtx.drawImage(vid, 0, 0, outCanvas.width, outCanvas.height);
+    }
+    if (recorder.state === "recording") frameRaf = requestAnimationFrame(pumpFrames);
+  };
+
   recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
   recorder.onstop = () => {
+    if (frameRaf) cancelAnimationFrame(frameRaf);
+    if (stopTimer) clearTimeout(stopTimer);
     vid.pause();
+
+    const finalBlob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+    if (!finalBlob.size) {
+      if (btn) { btn.disabled = false; btn.textContent = "✂️ Lưu đoạn cắt"; }
+      showToast("Đoạn video cắt bị rỗng, hãy thử lại.");
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = () => {
       videoTrimState.trimmedDataUrl = reader.result;
@@ -1472,14 +1887,20 @@ function exportTrimmedVideo() {
       applyJournalVideoDataUrl(reader.result);
       showToast(`Đã cắt video ${actualLen.toFixed(1)}s cho nhật ký!`);
     };
-    reader.readAsDataURL(new Blob(chunks, { type: recorder.mimeType || "video/webm" }));
+    reader.readAsDataURL(finalBlob);
   };
+
+  vid.muted = true;
   vid.currentTime = videoTrimState.startSec;
   vid.onseeked = () => {
     vid.onseeked = null;
-    recorder.start();
+    if (canvasStream) outCtx.drawImage(vid, 0, 0, outCanvas.width, outCanvas.height);
+    recorder.start(200);
+    if (canvasStream) frameRaf = requestAnimationFrame(pumpFrames);
     vid.play().catch(() => {});
-    setTimeout(() => { if (recorder.state !== "inactive") recorder.stop(); }, Math.round(actualLen * 1000) + 120);
+    stopTimer = setTimeout(() => {
+      if (recorder && recorder.state === "recording") recorder.stop();
+    }, Math.round(actualLen * 1000) + 180);
   };
 }
 
@@ -1538,7 +1959,11 @@ function handleLogin() {
   render();
 }
 
-function logoutUser() { db.sessionUserId = null; saveDb(false); render(); }
+function logoutUser() {
+  db.sessionUserId = null;
+  saveDb(false);
+  render();
+}
 
 function renderFirstLoginCheckinSetup(u) {
   const choice = pendingOnboardingLearnerType || normalizeLearnerType(u.learnerType);
@@ -1612,10 +2037,7 @@ function syncFocusLockUi(u) {
   const lockEl = document.getElementById("focus-lock-screen");
   if (!lockEl) return;
   const sess = u ? getActiveFocusSession(u) : null;
-  if (!sess) {
-    lockEl.classList.remove("open");
-    return;
-  }
+  if (!sess) { lockEl.classList.remove("open"); return; }
   const subjEl = document.getElementById("lock-subject");
   if (subjEl) subjEl.textContent = sess.subject;
   updateLockTimerLabel(getFocusRemainingSeconds(sess));
@@ -1742,7 +2164,7 @@ function renderHomeTab(u) {
               <strong style="font-size:16px;">${escapeHtml(u.nickname)}</strong>
               ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">${escapeHtml(normalizeLearnerType(u.learnerType))}</span>`)}
             </div>
-            <div class="muted">${escapeHtml(normalizeLearnerType(u.learnerType))} · ID: ${u.id} · 🛡️ Khôi phục: ${restoresLeft}</div>
+            <div class="muted">${escapeHtml(normalizeLearnerType(u.learnerType))} · ID: ${escapeHtml(u.id)} · 🛡️ Khôi phục: ${restoresLeft}</div>
           </div>
         </div>
         <div class="stat-box" style="padding:8px 12px;">
@@ -1772,7 +2194,7 @@ function renderHomeTab(u) {
         <div class="between" style="gap:6px;flex-wrap:wrap;">
           <div class="row" style="gap:6px;flex-wrap:wrap;">
             <span style="font-weight:700;font-size:14px;">${escapeHtml(latestBroadcast.title)}</span>
-            <span class="badge">⏰ Lặp: ${repLabel}</span>
+            <span class="badge">⏰ Lặp: ${escapeHtml(repLabel)}</span>
           </div>
           ${notifBadge}
         </div>
@@ -1883,17 +2305,20 @@ function completeFocusSessionEarly() { finishFocusSession(false); }
 
 function cancelFocusSession() {
   const u = currentUser();
-  if (u && u.privateData) {
-    u.privateData.activeFocusSession = null;
-    saveDb();
-  }
+  if (u && u.privateData) { u.privateData.activeFocusSession = null; saveDb(); }
   document.getElementById("focus-lock-screen").classList.remove("open");
   showToast("Đã hủy phiên học.");
   render();
 }
 
 function recordStudyMinutes(u, subject, minutes, dayKeyOverride) {
-  u.privateData.studyLogs.push({ id: "log-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), subject, minutes: Math.max(1, minutes), dayKey: dayKeyOverride || todayKey(0), createdAt: nowIso() });
+  u.privateData.studyLogs.push({
+    id: "log-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
+    subject,
+    minutes: Math.max(1, minutes),
+    dayKey: dayKeyOverride || todayKey(0),
+    createdAt: nowIso()
+  });
   recalculateStreakAndRestores(u, true);
 }
 
@@ -2008,33 +2433,35 @@ function openPenaltyModal() {
   if (!u) return;
   const list = u.privateData.penaltyHistory || [];
   window._mediaViewStore = window._mediaViewStore || {};
+
   document.getElementById("modal-card").innerHTML = `
     <div class="card-title"><span>Hình phạt & Vòng quay học tập</span><button type="button" class="ghost small" onclick="closeModal()">✕</button></div>
     <button type="button" class="primary small" style="margin-bottom:12px;" onclick="spinManualPenalty()">🎲 Quay thử hình phạt học tập</button>
     ${list.length ? list.map((item) => {
       const mKey = `pen_img_${item.id}`;
-      if (item.proofPhoto) window._mediaViewStore[mKey] = item.proofPhoto;
+      const safeProof = safeMediaSrc(item.proofPhoto);
+      if (safeProof) window._mediaViewStore[mKey] = safeProof;
       return `
-      <div class="list-item">
-        <div class="between" style="align-items:flex-start;">
-          <div style="padding-right:8px;">
-            <div style="font-weight:700;font-size:13px;">${escapeHtml(item.reason)}</div>
-            <div style="font-size:13px;margin-top:2px;">${escapeHtml(item.penalty)}</div>
-            <div class="muted">${formatDateTimeVi(item.createdAt)} · ${item.completed ? "✅ Đã xong" : "⏳ Chưa xong"}</div>
+        <div class="list-item">
+          <div class="between" style="align-items:flex-start;">
+            <div style="padding-right:8px;">
+              <div style="font-weight:700;font-size:13px;">${escapeHtml(item.reason)}</div>
+              <div style="font-size:13px;margin-top:2px;">${escapeHtml(item.penalty)}</div>
+              <div class="muted">${formatDateTimeVi(item.createdAt)} · ${item.completed ? "✅ Đã xong" : "⏳ Chưa xong"}</div>
+            </div>
+            <div class="row" style="gap:6px;flex-shrink:0;">
+              ${!item.completed ? `<button type="button" class="small primary" onclick="requestPenaltyProof('${escapeJs(item.id)}')">📸 Nộp ảnh</button>` : ""}
+              ${u.role === "owner" ? `<button type="button" class="small danger" onclick="deletePenaltyForUser('${escapeJs(u.id)}', '${escapeJs(item.id)}')">Xóa</button>` : ""}
+            </div>
           </div>
-          <div class="row" style="gap:6px;flex-shrink:0;">
-            ${!item.completed ? `<button type="button" class="small primary" onclick="requestPenaltyProof('${item.id}')">📸 Nộp ảnh</button>` : ""}
-            ${u.role === "owner" ? `<button type="button" class="small danger" onclick="deletePenaltyForUser('${u.id}', '${item.id}')">Xóa</button>` : ""}
-          </div>
+          ${safeProof ? `
+            <img src="${escapeAttr(safeProof)}" alt="Minh chứng" title="Bấm để xem ảnh lớn" class="media-zoomable" onclick="openMediaByStoreKey('image', '${escapeJs(mKey)}', 'Minh chứng hình phạt')" style="width:100%;border-radius:10px;margin-top:8px;max-height:190px;object-fit:contain;background:#000;" />
+            <div class="row" style="justify-content:flex-end;gap:6px;margin-top:6px;">
+              <button type="button" class="small" onclick="downloadMediaByStoreKey('${escapeJs(mKey)}', 'minh-chung-hinh-phat')">⬇️ Tải ảnh</button>
+            </div>
+          ` : ""}
         </div>
-        ${item.proofPhoto ? `
-          <img src="${item.proofPhoto}" alt="Minh chứng" title="Bấm để xem ảnh lớn" class="media-zoomable" onclick="openMediaByStoreKey('image', '${escapeJs(mKey)}', 'Minh chứng hình phạt')" style="width:100%;border-radius:10px;margin-top:8px;max-height:190px;object-fit:contain;background:#000;" />
-          <div class="row" style="justify-content:flex-end;gap:6px;margin-top:6px;">
-            <button type="button" class="small" onclick="downloadMediaByStoreKey('${escapeJs(mKey)}', 'minh-chung-hinh-phat')">⬇️ Tải ảnh</button>
-          </div>
-        ` : ""}
-      </div>
-    `;
+      `;
     }).join("") : `<div class="muted">Chưa có hình phạt nào. Tiếp tục giữ nhịp học tập nhé!</div>`}
   `;
   document.getElementById("modal-backdrop").classList.add("open");
@@ -2048,7 +2475,7 @@ function requestPenaltyProof(penaltyId) {
     <div class="card-title"><span>Minh chứng hoàn thành phạt</span><button type="button" class="ghost small" onclick="closeModal()">✕</button></div>
     <div class="card" style="margin-bottom:12px;box-shadow:none;"><div style="font-weight:700;font-size:13px;">${escapeHtml(item.penalty)}</div></div>
     <div class="field-group"><label class="field-label">✍️ Tự nhận xét (tùy chọn)</label><textarea id="penalty-review-input" placeholder="Bài học rút ra..."></textarea></div>
-    ${renderDualPhotoInputs(`onPenaltyProofFileSelected('${penaltyId}', event)`)}
+    ${renderDualPhotoInputs(`onPenaltyProofFileSelected('${escapeJs(penaltyId)}', event)`)}
   `;
   document.getElementById("modal-backdrop").classList.add("open");
 }
@@ -2061,11 +2488,14 @@ function onPenaltyProofFileSelected(penaltyId, ev) {
     const u = currentUser();
     const item = u && (u.privateData.penaltyHistory || []).find((x) => x.id === penaltyId);
     if (!item) return;
-    item.completed = true; item.proofPhoto = croppedUrl; if (selfReview) item.selfReview = selfReview;
+    item.completed = true;
+    item.proofPhoto = croppedUrl;
+    if (selfReview) item.selfReview = selfReview;
     const rootId = item.overdueForPenaltyId || item.id;
     (u.privateData.penaltyHistory || []).forEach((other) => {
       if (!other.completed && (other.id === rootId || other.overdueForPenaltyId === rootId)) {
-        other.completed = true; if (!other.proofPhoto) other.proofPhoto = croppedUrl;
+        other.completed = true;
+        if (!other.proofPhoto) other.proofPhoto = croppedUrl;
       }
     });
     recordStudyMinutes(u, "Hoàn thành hình phạt học tập", 20, todayKey(0));
@@ -2093,9 +2523,7 @@ function deletePenaltyForUser(targetUserId, penaltyId) {
   const removedItem = hist.find((p) => p.id === penaltyId);
   const rootId = removedItem ? (removedItem.overdueForPenaltyId || removedItem.id) : penaltyId;
 
-  target.privateData.penaltyHistory = hist.filter(
-    (p) => p.id !== penaltyId && p.overdueForPenaltyId !== rootId
-  );
+  target.privateData.penaltyHistory = hist.filter((p) => p.id !== penaltyId && p.overdueForPenaltyId !== rootId);
 
   const clearedDay = removedItem ? (removedItem.autoDayKey || removedItem.overdueDayKey || isoToDayKey(removedItem.createdAt)) : "";
   if (clearedDay) {
@@ -2114,7 +2542,13 @@ function deletePenaltyForUser(targetUserId, penaltyId) {
 function spinManualPenalty() {
   const u = currentUser();
   if (!u) return;
-  u.privateData.penaltyHistory.unshift({ id: "pen-spin-" + Date.now(), reason: "Quay hình phạt học tập", penalty: pickRandomPenalty(), createdAt: nowIso(), completed: false });
+  u.privateData.penaltyHistory.unshift({
+    id: "pen-spin-" + Date.now(),
+    reason: "Quay hình phạt học tập",
+    penalty: pickRandomPenalty(),
+    createdAt: nowIso(),
+    completed: false
+  });
   saveDb();
   openPenaltyModal();
   render();
@@ -2127,7 +2561,9 @@ function renderExamsTab(u) {
   const filteredExams = selectedPeriod === "all" ? exams : exams.filter((ex) => (ex.examDate || todayKey(0)).startsWith(selectedPeriod));
 
   const allScores = [];
-  filteredExams.forEach((ex) => (ex.subjects || []).forEach((s) => { if (typeof s.score === "number" && !Number.isNaN(s.score)) allScores.push(s.score); }));
+  filteredExams.forEach((ex) => (ex.subjects || []).forEach((s) => {
+    if (typeof s.score === "number" && !Number.isNaN(s.score)) allScores.push(s.score);
+  }));
   const avgScore = allScores.length ? (allScores.reduce((a, b) => a + b, 0) / allScores.length).toFixed(2) : "—";
 
   const timelineMap = {};
@@ -2135,7 +2571,9 @@ function renderExamsTab(u) {
     const ym = (ex.examDate || todayKey(0)).slice(0, 7);
     if (!timelineMap[ym]) timelineMap[ym] = { ym, examCount: 0, scores: [] };
     timelineMap[ym].examCount += 1;
-    (ex.subjects || []).forEach((s) => { if (typeof s.score === "number" && !Number.isNaN(s.score)) timelineMap[ym].scores.push(s.score); });
+    (ex.subjects || []).forEach((s) => {
+      if (typeof s.score === "number" && !Number.isNaN(s.score)) timelineMap[ym].scores.push(s.score);
+    });
   });
   const timelineList = Object.values(timelineMap).sort((a, b) => b.ym.localeCompare(a.ym));
 
@@ -2160,7 +2598,7 @@ function renderExamsTab(u) {
       <div class="card-title">Chặng đường năm tháng</div>
       <div class="pill-list" style="margin-bottom:10px;">
         <button type="button" class="chip ${selectedPeriod === "all" ? "selected" : ""}" onclick="window._examFilterPeriod='all';render()">Tất cả</button>
-        ${timelineList.map((t) => `<button type="button" class="chip ${selectedPeriod === t.ym ? "selected" : ""}" onclick="window._examFilterPeriod='${t.ym}';render()">${t.ym} · TB ${t.scores.length ? (t.scores.reduce((a, b) => a + b, 0) / t.scores.length).toFixed(2) : "—"}</button>`).join("")}
+        ${timelineList.map((t) => `<button type="button" class="chip ${selectedPeriod === t.ym ? "selected" : ""}" onclick="window._examFilterPeriod='${escapeJs(t.ym)}';render()">${escapeHtml(t.ym)} · TB ${t.scores.length ? (t.scores.reduce((a, b) => a + b, 0) / t.scores.length).toFixed(2) : "—"}</button>`).join("")}
       </div>
       ${timelineList.length ? timelineList.map((t) => `<div class="list-item between"><div><strong>🗓️ Chặng ${escapeHtml(t.ym)}</strong><div class="muted">${t.examCount} kỳ thi · ${t.scores.length} môn</div></div><span class="badge">TB: ${t.scores.length ? (t.scores.reduce((a, b) => a + b, 0) / t.scores.length).toFixed(2) : "—"}</span></div>`).join("") : `<div class="muted">Tạo kỳ thi đầu tiên để ghi dấu chặng đường.</div>`}
     </div>
@@ -2190,11 +2628,25 @@ function createExamSession() {
   const name = (document.getElementById("exam-name-input").value || "").trim();
   if (!u || !name) { showToast("Vui lòng nhập tên kỳ thi."); return; }
   u.privateData.exams = Array.isArray(u.privateData.exams) ? u.privateData.exams : [];
-  u.privateData.exams.unshift({ id: "exam-" + Date.now(), name, examDate: document.getElementById("exam-date-input").value || todayKey(0), note: (document.getElementById("exam-note-input").value || "").trim(), subjects: [], createdAt: nowIso() });
-  saveDb(true); render();
+  u.privateData.exams.unshift({
+    id: "exam-" + Date.now(),
+    name,
+    examDate: document.getElementById("exam-date-input").value || todayKey(0),
+    note: (document.getElementById("exam-note-input").value || "").trim(),
+    subjects: [],
+    createdAt: nowIso()
+  });
+  saveDb(true);
+  render();
 }
 
-function deleteExamSession(examId) { const u = currentUser(); if (!u) return; u.privateData.exams = (u.privateData.exams || []).filter((x) => x.id !== examId); saveDb(true); render(); }
+function deleteExamSession(examId) {
+  const u = currentUser();
+  if (!u) return;
+  u.privateData.exams = (u.privateData.exams || []).filter((x) => x.id !== examId);
+  saveDb(true);
+  render();
+}
 
 function addExamSubjectScore(examId) {
   const u = currentUser();
@@ -2209,12 +2661,8 @@ function addExamSubjectScore(examId) {
     return;
   }
 
-  u.privateData.exams = Array.isArray(u.privateData.exams) ? u.privateData.exams : [];
-  const ex = u.privateData.exams.find((x) => x.id === examId);
-  if (!ex) {
-    showToast("Không tìm thấy kỳ thi.");
-    return;
-  }
+  const ex = (u.privateData.exams || []).find((x) => x.id === examId);
+  if (!ex) { showToast("Không tìm thấy kỳ thi."); return; }
 
   ex.subjects = Array.isArray(ex.subjects) ? ex.subjects : [];
   ex.subjects.push({ id: "esub-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), subjectName: subName, score: scoreRaw });
@@ -2228,17 +2676,18 @@ function deleteExamSubjectScore(examId, subId) {
   const ex = u && (u.privateData.exams || []).find((x) => x.id === examId);
   if (!ex) return;
   ex.subjects = (ex.subjects || []).filter((s) => s.id !== subId);
-  saveDb(true); render();
+  saveDb(true);
+  render();
 }
 
-/* ==================== TAB TIẾN ĐỘ & NHẬT KÝ (ẢNH + VIDEO) ==================== */
+/* ==================== TAB TIẾN ĐỘ ==================== */
 function toggleLeaderboardAnonymous() {
   const u = currentUser();
   if (!u) return;
   u.leaderboardAnonymous = !u.leaderboardAnonymous;
   saveDb(true);
   showToast(u.leaderboardAnonymous
-    ? "🕶️ Đã bật ẩn danh: tên của bạn sẽ bị làm mờ trên bảng xếp hạng."
+    ? "🕶️ Đã bật ẩn danh: tên và ảnh của bạn sẽ được ẩn trên bảng xếp hạng."
     : "👁️ Đã tắt ẩn danh: tên của bạn hiển thị bình thường trên bảng xếp hạng.");
   render();
 }
@@ -2249,12 +2698,16 @@ function renderProgressTab(u) {
   const currentStreak = u.privateData.streak || 0;
   const restoresLeft = u.privateData.streakRestores || 0;
   const isMeAnon = Boolean(u.leaderboardAnonymous);
+
   const days7 = Array.from({ length: 7 }, (_, idx) => {
     const k = todayKey(idx - 6);
     return { label: k.slice(5), minutes: logs.filter((l) => l.dayKey === k).reduce((a, b) => a + (b.minutes || 0), 0) };
   });
   const maxMin = Math.max(30, ...days7.map((d) => d.minutes));
-  const leaderboard = db.users.map((p) => ({ user: p, mins: ((p.privateData && p.privateData.studyLogs) || []).reduce((a, b) => a + (b.minutes || 0), 0) })).sort((a, b) => b.mins - a.mins);
+
+  const leaderboard = db.users
+    .map((p) => ({ user: p, mins: ((p.privateData && p.privateData.studyLogs) || []).reduce((a, b) => a + (b.minutes || 0), 0) }))
+    .sort((a, b) => b.mins - a.mins);
 
   document.getElementById("main-content").innerHTML = `
     <div class="grid-3">
@@ -2262,30 +2715,32 @@ function renderProgressTab(u) {
       <div class="stat-box"><div class="stat-val">🛡️ ${restoresLeft}</div><div class="stat-lbl">Khôi phục chuỗi</div></div>
       <div class="stat-box"><div class="stat-val">${totalMin}p</div><div class="stat-lbl">Tổng phút học</div></div>
     </div>
+
     <div class="card">
       <div class="card-title">Biểu đồ 7 ngày gần nhất (phút)</div>
       <div class="chart-bars">
-        ${days7.map((d) => `<div class="bar-col"><div class="muted" style="font-size:10px;">${d.minutes}</div><div class="bar-fill" style="height:${Math.max(4, Math.round((d.minutes / maxMin) * 100))}%;"></div><div class="bar-lbl">${d.label}</div></div>`).join("")}
+        ${days7.map((d) => `<div class="bar-col"><div class="muted" style="font-size:10px;">${d.minutes}</div><div class="bar-fill" style="height:${Math.max(4, Math.round((d.minutes / maxMin) * 100))}%;"></div><div class="bar-lbl">${escapeHtml(d.label)}</div></div>`).join("")}
       </div>
     </div>
+
     <div class="card">
       <div class="card-title">
         <span>Bảng xếp hạng học tập</span>
         <button type="button" class="small ${isMeAnon ? "primary" : ""}" onclick="toggleLeaderboardAnonymous()">${isMeAnon ? "🕶️ Đang ẩn danh" : "👁️ Không ẩn danh"}</button>
       </div>
-      <div class="muted" style="margin-bottom:8px;">Bật chế độ ẩn danh để làm mờ tên của bạn trước người khác trên bảng xếp hạng.</div>
+      <div class="muted" style="margin-bottom:8px;">Bật chế độ ẩn danh để làm mờ tên và ẩn ảnh của bạn trước người khác trên bảng xếp hạng.</div>
       ${leaderboard.map((row, idx) => {
         const isSelf = row.user.id === u.id;
         const isRowAnon = Boolean(row.user.leaderboardAnonymous);
-        const shouldBlurName = isRowAnon && !isSelf;
+        const shouldHideIdentity = isRowAnon && !isSelf;
         return `
           <div class="list-item between">
             <div class="row">
               <strong>#${idx + 1}</strong>
-              <div class="avatar" style="width:32px;height:32px;font-size:12px;">${shouldBlurName ? "?" : renderAvatarInner(row.user)}</div>
+              <div class="avatar" style="width:32px;height:32px;font-size:12px;">${shouldHideIdentity ? "?" : renderAvatarInner(row.user)}</div>
               <div>
                 <div class="row" style="gap:6px;flex-wrap:wrap;">
-                  <span style="font-weight:700;font-size:13px;" class="${shouldBlurName ? "anon-blur-name" : ""}">${escapeHtml(row.user.nickname)}</span>
+                  <span style="font-weight:700;font-size:13px;" class="${shouldHideIdentity ? "anon-blur-name" : ""}">${escapeHtml(row.user.nickname)}</span>
                   ${isRowAnon ? `<span class="badge">🕶️ Ẩn danh</span>` : ""}
                   ${isSelf ? `<span class="badge">Bạn</span>` : ""}
                 </div>
@@ -2300,6 +2755,7 @@ function renderProgressTab(u) {
   `;
 }
 
+/* ==================== TAB NHẬT KÝ (ẢNH + VIDEO) ==================== */
 function onNewJournalPhotoSelected(ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
@@ -2319,8 +2775,8 @@ function openEditJournalModal(journalId) {
     id: journalId,
     title: entry.title || "",
     content: entry.content || "",
-    photo: entry.photo || "",
-    video: entry.video || ""
+    photo: safeMediaSrc(entry.photo),
+    video: safeMediaSrc(entry.video)
   };
   renderEditJournalModalContent();
 }
@@ -2328,6 +2784,9 @@ function openEditJournalModal(journalId) {
 function renderEditJournalModalContent() {
   const draft = window._editJournalDraft;
   if (!draft) return;
+  const safePhoto = safeMediaSrc(draft.photo);
+  const safeVideo = safeMediaSrc(draft.video);
+
   document.getElementById("modal-card").innerHTML = `
     <div class="card-title"><span>✏️ Chỉnh sửa nhật ký</span><button type="button" class="ghost small" onclick="window._editJournalDraft=null;closeModal()">✕</button></div>
     <div class="field-group">
@@ -2340,7 +2799,7 @@ function renderEditJournalModalContent() {
     </div>
     <div class="field-group">
       <label class="field-label">Ảnh đính kèm nhật ký</label>
-      <div id="edit-journal-photo-preview">${draft.photo ? `<img src="${draft.photo}" alt="Ảnh nhật ký" style="width:100%;max-height:190px;object-fit:contain;background:#000;border-radius:10px;margin-bottom:6px;" />` : `<div class="muted">Hiện chưa có ảnh.</div>`}</div>
+      <div id="edit-journal-photo-preview">${safePhoto ? `<img src="${escapeAttr(safePhoto)}" alt="Ảnh nhật ký" class="media-frame" style="max-height:190px;margin-bottom:6px;" />` : `<div class="muted">Hiện chưa có ảnh.</div>`}</div>
       ${renderDualPhotoInputs("onEditJournalPhotoSelected(event)")}
       <div class="row" style="gap:6px;margin-top:6px;">
         <button type="button" class="small" onclick="if(window._editJournalDraft&&window._editJournalDraft.photo){openPhotoEditor(window._editJournalDraft.photo, 0, (u)=>{window._editJournalDraft.photo=u;renderEditJournalModalContent();}, ()=>renderEditJournalModalContent());}">✂️ Cắt lại ảnh</button>
@@ -2349,9 +2808,9 @@ function renderEditJournalModalContent() {
     </div>
     <div class="field-group">
       <label class="field-label">Video đính kèm nhật ký (3–10s)</label>
-      ${draft.video ? `<video src="${draft.video}" controls playsinline style="width:100%;max-height:190px;background:#000;border-radius:10px;margin-bottom:6px;display:block;"></video>` : `<div class="muted">Hiện chưa có video.</div>`}
+      ${safeVideo ? `${renderVideoTag(safeVideo, "max-height:190px;margin-bottom:6px;")}` : `<div class="muted">Hiện chưa có video.</div>`}
       <input type="file" accept="video/*" onchange="onJournalVideoSelected(event, 'edit')" />
-      ${draft.video ? `<div class="row" style="gap:6px;margin-top:6px;"><button type="button" class="small danger" onclick="if(window._editJournalDraft){window._editJournalDraft.video='';renderEditJournalModalContent();}">🗑️ Xóa video</button></div>` : ""}
+      ${safeVideo ? `<div class="row" style="gap:6px;margin-top:6px;"><button type="button" class="small danger" onclick="if(window._editJournalDraft){window._editJournalDraft.video='';renderEditJournalModalContent();}">🗑️ Xóa video</button></div>` : ""}
     </div>
     <div class="row" style="gap:8px;margin-top:12px;">
       <button type="button" style="flex:1;" onclick="window._editJournalDraft=null;closeModal()">Hủy</button>
@@ -2386,8 +2845,8 @@ function saveEditedJournal() {
 
   const title = (document.getElementById("edit-journal-title")?.value ?? draft.title ?? "").trim() || "Nhật ký học tập";
   const content = (document.getElementById("edit-journal-content")?.value ?? draft.content ?? "").trim();
-  const photo = draft.photo || "";
-  const video = draft.video || "";
+  const photo = safeMediaSrc(draft.photo);
+  const video = safeMediaSrc(draft.video);
   if (!content && !photo && !video) { showToast("Nhật ký cần có nội dung, ảnh hoặc video."); return; }
 
   entry.title = title;
@@ -2405,6 +2864,9 @@ function saveEditedJournal() {
 function renderJournalTab(u) {
   const journals = u.privateData.journals || [];
   window._mediaViewStore = window._mediaViewStore || {};
+  const safeNewPhoto = safeMediaSrc(pendingNewJournalPhoto);
+  const safeNewVideo = safeMediaSrc(pendingNewJournalVideo);
+
   document.getElementById("main-content").innerHTML = `
     <div class="card">
       <div class="card-title">Viết nhật ký học tập riêng tư</div>
@@ -2413,9 +2875,9 @@ function renderJournalTab(u) {
       <div class="field-group">
         <label class="field-label">Ảnh đính kèm (tùy chọn)</label>
         ${renderDualPhotoInputs("onNewJournalPhotoSelected(event)")}
-        ${pendingNewJournalPhoto ? `
+        ${safeNewPhoto ? `
           <div style="margin-top:8px;">
-            <img src="${pendingNewJournalPhoto}" alt="Ảnh xem trước" style="width:100%;max-height:180px;object-fit:contain;background:#000;border-radius:10px;display:block;" />
+            <img src="${escapeAttr(safeNewPhoto)}" alt="Ảnh xem trước" class="media-frame" style="max-height:180px;" />
             <div class="row" style="gap:6px;margin-top:6px;">
               <button type="button" class="small" onclick="openPhotoEditor(pendingNewJournalPhoto, 0, (url)=>{pendingNewJournalPhoto=url;render();})">✂️ Cắt lại ảnh</button>
               <button type="button" class="small danger" onclick="pendingNewJournalPhoto='';render()">🗑️ Bỏ ảnh</button>
@@ -2426,9 +2888,9 @@ function renderJournalTab(u) {
       <div class="field-group">
         <label class="field-label">Video đính kèm (3–10s, tùy chọn)</label>
         <input type="file" accept="video/*" onchange="onJournalVideoSelected(event, 'new')" />
-        ${pendingNewJournalVideo ? `
+        ${safeNewVideo ? `
           <div style="margin-top:8px;">
-            <video src="${pendingNewJournalVideo}" controls playsinline style="width:100%;max-height:180px;background:#000;border-radius:10px;display:block;"></video>
+            ${renderVideoTag(safeNewVideo, "max-height:180px;")}
             <div class="row" style="gap:6px;margin-top:6px;">
               <button type="button" class="small danger" onclick="pendingNewJournalVideo='';render()">🗑️ Bỏ video</button>
             </div>
@@ -2437,13 +2899,17 @@ function renderJournalTab(u) {
       </div>
       <button class="primary" style="width:100%;" onclick="addJournalEntry()">Lưu vào nhật ký</button>
     </div>
+
     <div class="card">
       <div class="card-title">Nhật ký của bạn (${journals.length})</div>
       ${journals.length ? journals.map((j) => {
         const jImgKey = `jnl_${j.id}_img`;
         const jVidKey = `jnl_${j.id}_vid`;
-        if (j.photo) window._mediaViewStore[jImgKey] = j.photo;
-        if (j.video) window._mediaViewStore[jVidKey] = j.video;
+        const safeImg = safeMediaSrc(j.photo);
+        const safeVid = safeMediaSrc(j.video);
+        if (safeImg) window._mediaViewStore[jImgKey] = safeImg;
+        if (safeVid) window._mediaViewStore[jVidKey] = safeVid;
+
         return `
           <div class="list-item">
             <div class="between">
@@ -2455,15 +2921,15 @@ function renderJournalTab(u) {
             </div>
             <div class="muted" style="margin-bottom:6px;">${formatDateTimeVi(j.createdAt)}${j.updatedAt ? ` · Đã sửa` : ""}</div>
             ${j.content ? `<div style="white-space:pre-line;">${escapeHtml(j.content)}</div>` : ""}
-            ${j.photo ? `
-              <img src="${j.photo}" alt="Minh chứng" title="Bấm để xem ảnh lớn" class="media-zoomable" onclick="openMediaByStoreKey('image', '${escapeJs(jImgKey)}', '${escapeJs(j.title)}')" style="width:100%;border-radius:10px;margin-top:8px;max-height:320px;object-fit:contain;background:#000;display:block;" />
+            ${safeImg ? `
+              <img src="${escapeAttr(safeImg)}" alt="Minh chứng" title="Bấm để xem ảnh lớn" class="media-zoomable media-frame" onclick="openMediaByStoreKey('image', '${escapeJs(jImgKey)}', '${escapeJs(j.title)}')" style="margin-top:8px;max-height:320px;" />
               <div class="row" style="justify-content:flex-end;gap:6px;margin-top:6px;">
                 <button type="button" class="small" onclick="downloadMediaByStoreKey('${escapeJs(jImgKey)}', '${escapeJs(j.title)}')">⬇️ Tải ảnh</button>
               </div>
             ` : ""}
-            ${j.video ? `
+            ${safeVid ? `
               <div style="margin-top:8px;">
-                <video src="${j.video}" controls playsinline style="width:100%;border-radius:10px;max-height:280px;background:#000;display:block;"></video>
+                ${renderVideoTag(safeVid, "max-height:280px;")}
                 <div class="row" style="justify-content:flex-end;margin-top:6px;">
                   <button type="button" class="small" onclick="openMediaByStoreKey('video', '${escapeJs(jVidKey)}', '${escapeJs(j.title)}')">🔍 Xem lớn</button>
                 </div>
@@ -2480,9 +2946,10 @@ function addJournalEntry() {
   const u = currentUser();
   const title = (document.getElementById("journal-title").value || "").trim() || "Nhật ký học tập";
   const content = (document.getElementById("journal-content").value || "").trim();
-  const photo = pendingNewJournalPhoto || "";
-  const video = pendingNewJournalVideo || "";
+  const photo = safeMediaSrc(pendingNewJournalPhoto);
+  const video = safeMediaSrc(pendingNewJournalVideo);
   if (!u || (!content && !photo && !video)) { showToast("Vui lòng nhập nội dung hoặc đính kèm ảnh/video."); return; }
+
   u.privateData.journals.unshift({
     id: "j-" + Date.now(),
     title,
@@ -2491,19 +2958,35 @@ function addJournalEntry() {
     video,
     createdAt: nowIso()
   });
+
   pendingNewJournalPhoto = "";
   pendingNewJournalVideo = "";
   videoTrimState.trimmedDataUrl = "";
-  saveDb();
+  saveDb(true);
   showToast("Đã lưu nhật ký!");
   render();
 }
 
-function deleteJournalEntry(id) { const u = currentUser(); if (!u) return; u.privateData.journals = u.privateData.journals.filter((j) => j.id !== id); saveDb(); render(); }
+function deleteJournalEntry(id) {
+  const u = currentUser();
+  if (!u) return;
+  u.privateData.journals = u.privateData.journals.filter((j) => j.id !== id);
+  saveDb(true);
+  render();
+}
 
 /* ==================== TAB CÁ NHÂN & BẢNG ĐIỀU KHIỂN CHỦ ==================== */
 function renderSubjectCardHtml(s, canDelete, fnName) {
-  return `<div class="qr-box" style="margin-bottom:10px;"><div class="between" style="margin-bottom:4px;"><span style="font-weight:800;font-size:15px;">${escapeHtml(s.name)}</span>${canDelete ? `<button type="button" class="danger small" onclick="${fnName}('${escapeJs(s.code)}')">Xóa</button>` : `<span class="badge">Dùng chung</span>`}</div><div style="font-size:12px;color:#52525b;margin:2px 0 6px;">Mã QR: <strong>${escapeHtml(s.code)}</strong></div><div class="qr-canvas-holder" data-qr-value="${escapeAttr(s.code)}"></div></div>`;
+  return `
+    <div class="qr-box" style="margin-bottom:10px;">
+      <div class="between" style="margin-bottom:4px;">
+        <span style="font-weight:800;font-size:15px;">${escapeHtml(s.name)}</span>
+        ${canDelete ? `<button type="button" class="danger small" onclick="${fnName}('${escapeJs(s.code)}')">Xóa</button>` : `<span class="badge">Dùng chung</span>`}
+      </div>
+      <div style="font-size:12px;color:#52525b;margin:2px 0 6px;">Mã QR: <strong>${escapeHtml(s.code)}</strong></div>
+      <div class="qr-canvas-holder" data-qr-value="${escapeAttr(s.code)}"></div>
+    </div>
+  `;
 }
 
 function setThemeMode(mode) {
@@ -2585,7 +3068,7 @@ function renderProfileTab(u) {
             <div class="between" style="align-items:flex-start;">
               <div>
                 <div class="row" style="gap:6px;flex-wrap:wrap;">
-                  <strong>${escapeHtml(mem.nickname)}</strong> <span class="badge">${mem.id}</span>
+                  <strong>${escapeHtml(mem.nickname)}</strong> <span class="badge">${escapeHtml(mem.id)}</span>
                   ${isPrimaryTarget ? `<span class="badge owner">👑 CHỦ GỐC</span>` : mem.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">${escapeHtml(normalizeLearnerType(mem.learnerType))}</span>`}
                 </div>
                 <div class="muted">${escapeHtml(mem.email)} · ${memPenalties.length} phạt</div>
@@ -2595,7 +3078,7 @@ function renderProfileTab(u) {
                 ${(!isPrimaryTarget && mem.id !== u.id) ? `<button class="small ${mem.active ? "danger" : "primary"}" onclick="toggleUserActive('${escapeJs(mem.id)}')">${mem.active ? "Khóa" : "Mở"}</button><button class="small danger" onclick="deleteMemberAccount('${escapeJs(mem.id)}')">Xóa</button>` : ""}
               </div>
             </div>
-            ${memPenalties.map((pen) => `<div class="between" style="font-size:12px;margin-top:6px;padding-left:8px;border-left:2px solid var(--border);"><span class="muted">${escapeHtml(pen.penalty)}</span><button class="danger small" onclick="deletePenaltyForUser('${mem.id}', '${pen.id}')">Xóa phạt</button></div>`).join("")}
+            ${memPenalties.map((pen) => `<div class="between" style="font-size:12px;margin-top:6px;padding-left:8px;border-left:2px solid var(--border);"><span class="muted">${escapeHtml(pen.penalty)}</span><button class="danger small" onclick="deletePenaltyForUser('${escapeJs(mem.id)}', '${escapeJs(pen.id)}')">Xóa phạt</button></div>`).join("")}
           </div>
         `;
       }).join("")}
@@ -2622,7 +3105,7 @@ function renderProfileTab(u) {
             <strong style="font-size:17px;">${escapeHtml(u.nickname)}</strong>
             ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 ĐỒNG CHỦ</span>` : `<span class="badge">${escapeHtml(currentLearnerType)}</span>`)}
           </div>
-          <div class="muted">ID: ${u.id} · ${escapeHtml(u.email)}</div>
+          <div class="muted">ID: ${escapeHtml(u.id)} · ${escapeHtml(u.email)}</div>
           <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap;">
             <label class="small" style="display:inline-block;border:1px solid var(--border);padding:5px 10px;border-radius:10px;cursor:pointer;">
               🖼️ Bộ sưu tập <input type="file" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
@@ -2666,9 +3149,9 @@ function renderProfileTab(u) {
       </div>
       <div class="pill-list" style="margin-bottom:10px;">
         ${MUTED_ACCENTS.map((hex) => `
-          <button type="button" class="chip ${currentAccent === hex ? "selected" : ""}" onclick="selectPresetAccent('${hex}')">
-            <span style="width:12px;height:12px;border-radius:50%;background:${hex};display:inline-block;border:1px solid var(--border);"></span>
-            <span>${hex}</span>
+          <button type="button" class="chip ${currentAccent === hex ? "selected" : ""}" onclick="selectPresetAccent('${escapeJs(hex)}')">
+            <span style="width:12px;height:12px;border-radius:50%;background:${escapeAttr(hex)};display:inline-block;border:1px solid var(--border);"></span>
+            <span>${escapeHtml(hex)}</span>
           </button>
         `).join("")}
       </div>
@@ -2694,7 +3177,10 @@ function renderProfileTab(u) {
       </div>
       <div class="field-group">
         <label class="field-label">Thời gian học mặc định (phút)</label>
-        <div class="row"><input id="set-focus-min" type="number" min="1" max="300" value="${u.focusMinutes || 25}" /><button class="primary small" onclick="u.focusMinutes=Math.max(1,+document.getElementById('set-focus-min').value||25);saveDb();showToast('Đã lưu!')">Lưu</button></div>
+        <div class="row">
+          <input id="set-focus-min" type="number" min="1" max="300" value="${u.focusMinutes || 25}" />
+          <button class="primary small" onclick="const uNow=currentUser();if(uNow){uNow.focusMinutes=Math.max(1,+document.getElementById('set-focus-min').value||25);saveDb();showToast('Đã lưu!');}">Lưu</button>
+        </div>
       </div>
     </div>
 
@@ -2734,13 +3220,13 @@ function saveProfileInfo() {
   u.email = email;
   if (newPass) u.passwordHash = btoa(newPass);
   saveDb();
-  showToast("Đã lưu thông tin cá nhân lên đám mây!");
+  showToast("Đã lưu thông tin cá nhân!");
   render();
 }
 
 function applyCustomAccent() {
   const u = currentUser();
-  let hex = (document.getElementById("custom-accent-hex")?.value || "").trim();
+  const hex = (document.getElementById("custom-accent-hex")?.value || "").trim();
   if (!u || !/^#?[0-9a-fA-F]{6}$/.test(hex)) { showToast("Mã màu HEX không hợp lệ."); return; }
   u.accent = (hex.startsWith("#") ? hex : "#" + hex).toLowerCase();
   saveDb();
@@ -2749,7 +3235,13 @@ function applyCustomAccent() {
 }
 
 function buildSubjectCodeFromName(name) {
-  const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toUpperCase().slice(0, 8) || "MON";
+  const slug = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .toUpperCase()
+    .slice(0, 8) || "MON";
   return `${slug}-${Math.floor(10 + Math.random() * 89)}`;
 }
 
@@ -2758,7 +3250,8 @@ function createSharedSubjectQr() {
   const name = (document.getElementById("new-shared-subj-name").value || "").trim();
   if (!u || u.role !== "owner" || !name) return;
   db.sharedSubjects.unshift({ name, code: buildSubjectCodeFromName(name), scope: "shared" });
-  saveDb(); render();
+  saveDb();
+  render();
 }
 
 function deleteSharedSubjectQr(code) { db.sharedSubjects = db.sharedSubjects.filter((s) => s.code !== code); saveDb(); render(); }
@@ -2768,7 +3261,8 @@ function createSubjectQr() {
   const name = (document.getElementById("new-subj-name").value || "").trim();
   if (!u || !name) return;
   u.customSubjects.unshift({ name, code: buildSubjectCodeFromName(name), scope: "personal" });
-  saveDb(); render();
+  saveDb();
+  render();
 }
 
 function deleteSubjectQr(code) { const u = currentUser(); if (!u) return; u.customSubjects = u.customSubjects.filter((s) => s.code !== code); saveDb(); render(); }
@@ -2786,7 +3280,9 @@ function saveBrandSettings() {
   if (!name) return;
   db.brand.name = name;
   db.brand.subtitle = (document.getElementById("brand-sub-input").value || "").trim() || DEFAULT_BRAND.subtitle;
-  saveDb(); showToast("Đã lưu thông tin Web!"); render();
+  saveDb();
+  showToast("Đã lưu thông tin Web!");
+  render();
 }
 
 function createMemberAccount() {
@@ -2798,14 +3294,44 @@ function createMemberAccount() {
   const pass = (document.getElementById("new-user-pass").value || "").trim();
   if (!email || !pass) { showToast("Nhập đủ email và mật khẩu."); return; }
   if (db.users.some((x) => x.email.toLowerCase() === email.toLowerCase())) { showToast("Email này đã tồn tại."); return; }
+
   const newId = "ID-" + Math.floor(1003 + Math.random() * 8996);
   db.users.push({
-    id: newId, email, passwordHash: btoa(pass), role: "member", learnerType, active: true, nickname: nick,
-    gender: "Khác", birthDate: "", avatar: "", theme: "light", accent: DEFAULT_ACCENT, leaderboardAnonymous: false, checkinMethod: null,
-    subjectPoolMode: "all", focusMinutes: 25, customSubjects: [],
-    privateData: { streak: 0, streakRestores: 0, restoredDays: [], awardedWeekMilestones: [], clearedPenaltyDays: [], activeFocusSession: null, studyLogs: [], pendingProofs: [], penaltyHistory: [], completedChallenges: [], journals: [], exams: [] }
+    id: newId,
+    email,
+    passwordHash: btoa(pass),
+    role: "member",
+    learnerType,
+    active: true,
+    nickname: nick,
+    gender: "Khác",
+    birthDate: "",
+    avatar: "",
+    theme: "light",
+    accent: DEFAULT_ACCENT,
+    leaderboardAnonymous: false,
+    checkinMethod: null,
+    subjectPoolMode: "all",
+    focusMinutes: 25,
+    customSubjects: [],
+    privateData: {
+      streak: 0,
+      streakRestores: 0,
+      restoredDays: [],
+      awardedWeekMilestones: [],
+      clearedPenaltyDays: [],
+      activeFocusSession: null,
+      studyLogs: [],
+      pendingProofs: [],
+      penaltyHistory: [],
+      completedChallenges: [],
+      journals: [],
+      exams: []
+    }
   });
-  saveDb(); showToast(`Đã tạo tài khoản ${nick} (${newId})`); render();
+  saveDb();
+  showToast(`Đã tạo tài khoản ${nick} (${newId})`);
+  render();
 }
 
 function toggleOwnerRole(targetId) {
@@ -2813,21 +3339,24 @@ function toggleOwnerRole(targetId) {
   const target = db.users.find((x) => x.id === targetId);
   if (!actor || actor.id !== PRIMARY_OWNER_ID || !target || targetId === PRIMARY_OWNER_ID) return;
   target.role = target.role === "owner" ? "member" : "owner";
-  saveDb(); render();
+  saveDb();
+  render();
 }
 
 function toggleUserActive(id) {
   const target = db.users.find((x) => x.id === id);
   if (!target || id === PRIMARY_OWNER_ID) return;
   target.active = !target.active;
-  saveDb(); render();
+  saveDb();
+  render();
 }
 
 function deleteMemberAccount(id) {
   const target = db.users.find((x) => x.id === id);
   if (!target || id === PRIMARY_OWNER_ID || !confirm(`Xóa tài khoản ${target.nickname} (${id})?`)) return;
   db.users = db.users.filter((x) => x.id !== id);
-  saveDb(); render();
+  saveDb();
+  render();
 }
 
 function sendBroadcast() {
@@ -2845,46 +3374,45 @@ function sendBroadcast() {
 function addPenaltyRule() { const txt = (document.getElementById("new-penalty-text").value || "").trim(); if (txt) { db.penalties.unshift(txt); saveDb(); render(); } }
 function addChallengeRule() { const txt = (document.getElementById("new-challenge-text").value || "").trim(); if (txt) { db.challenges.unshift(txt); saveDb(); render(); } }
 function switchTab(tab) { if (tab === "social") return; db.activeTab = tab; saveDb(false); render(); }
-function hideModalOnly() { stopQrCameraScanner(); const v = document.getElementById("trim-preview-video"); if (v && !v.paused) v.pause(); document.getElementById("modal-backdrop").classList.remove("open"); }
+
+function hideModalOnly() {
+  stopQrCameraScanner();
+  cropState.dragMode = null;
+  cropState.startRect = null;
+  const v = document.getElementById("trim-preview-video");
+  if (v && !v.paused) v.pause();
+  document.getElementById("modal-backdrop").classList.remove("open");
+}
+
 function closeModal() { hideModalOnly(); render(); }
-function renderAvatarInner(u) { return u && u.avatar ? `<img src="${u.avatar}" alt="Avatar" />` : escapeHtml(((u && u.nickname) || "?").trim().charAt(0).toUpperCase() || "?"); }
-function escapeHtml(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-function escapeAttr(s) { return escapeHtml(s).replace(/'/g, "&#39;"); }
-function escapeJs(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"); }
+
+function renderAvatarInner(u) {
+  const safeAv = safeMediaSrc(u && u.avatar);
+  if (safeAv) return `<img src="${escapeAttr(safeAv)}" alt="Avatar" />`;
+  return escapeHtml(((u && u.nickname) || "?").trim().charAt(0).toUpperCase() || "?");
+}
+
+/* ==================== SỰ KIỆN HIỂN THỊ LẠI TRANG ==================== */
+function handleResumeCheck() {
+  const u = currentUser();
+  if (!u) return;
+  const settled = checkAndSettleFocusSessionForUser(u, true);
+  if (settled) {
+    saveDb();
+    if (!isAnyOverlayOpen()) {
+      render();
+      openProofModal();
+    }
+  } else {
+    syncFocusLockUi(u);
+  }
+}
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") {
-    const u = currentUser();
-    if (u) {
-      const settled = checkAndSettleFocusSessionForUser(u, true);
-      if (settled) {
-        saveDb();
-        if (!isAnyOverlayOpen()) {
-          render();
-          openProofModal();
-        }
-      } else {
-        syncFocusLockUi(u);
-      }
-    }
-  }
+  if (document.visibilityState === "visible") handleResumeCheck();
 });
 
-window.addEventListener("pageshow", () => {
-  const u = currentUser();
-  if (u) {
-    const settled = checkAndSettleFocusSessionForUser(u, true);
-    if (settled) {
-      saveDb();
-      if (!isAnyOverlayOpen()) {
-        render();
-        openProofModal();
-      }
-    } else {
-      syncFocusLockUi(u);
-    }
-  }
-});
+window.addEventListener("pageshow", handleResumeCheck);
 
 render();
 initFirebaseRealtimeSync();
