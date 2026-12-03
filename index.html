@@ -544,6 +544,58 @@ const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
 const DEFAULT_ACCENT = "#2f3542";
 const MUTED_ACCENTS = ["#2f3542", "#3b5249", "#2b3a55", "#4a3f55", "#6e3535", "#5c4638"];
 
+const FUNNY_NICKNAMES = [
+  "Cú Đêm Lạc Đề",
+  "Mèo Lười Hệ Mặt Trời",
+  "Thánh Quên Pass",
+  "Dưa Leo Phiên Bản Giới Hạn",
+  "Ông Trùm Nháp Bài",
+  "Bão Deadline Lúc 23h59",
+  "Cà Phê Đá Không Đường đời",
+  "Chuyên Gia Ngủ Gật",
+  "Sóc Bay Né Việc",
+  "Vua Suy Nghĩ Quá Mức",
+  "Bánh Tráng Trộn Triết Lý",
+  "Cún Con Chạy Đua Thời Gian",
+  "Rùa Bò Tốc Độ Ánh Sáng",
+  "Tí Nị Lòng Đầy Mộng Mơ",
+  "Gấu Trúc Thiếu Ngủ",
+  "Hiệp Sĩ Bàn Phím",
+  "Mì Gói Chữa Lành",
+  "Tinh Tú Lạc Lối",
+  "Cá Vàng Nhớ Được 3 Giây",
+  "Chú Ong Chăm Chỉ Bất Ngờ",
+  "Bơ Lạc Giữa Đời Thường",
+  "Siêu Nhân Trễ Giờ",
+  "Mây Trôi Không Cửa Sổ",
+  "Đậu Đỏ Lắm Chuyện",
+  "Sư Tử Phiên Bản Mèo Con",
+  "Trạm Dừng Chân Của Sự Lười",
+  "Kẻ Săn Mã Giảm Giá",
+  "Chanh Leo Đầy Năng Lượng",
+  "Chim Cánh Cụt Chống Nắng",
+  "Hạt Dẻ Cười Thầm"
+];
+
+let lastFunnyNickIndex = -1;
+
+function pickFunnyNickname(currentVal = "") {
+  const candidates = FUNNY_NICKNAMES.filter((name, idx) => idx !== lastFunnyNickIndex && name !== currentVal);
+  const pool = candidates.length ? candidates : FUNNY_NICKNAMES;
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  lastFunnyNickIndex = FUNNY_NICKNAMES.indexOf(chosen);
+  return chosen;
+}
+
+function fillFunnyNickname(inputId) {
+  const el = document.getElementById(inputId);
+  if (!el) return;
+  const nick = pickFunnyNickname(el.value.trim());
+  el.value = nick;
+  el.focus();
+  showToast(`Biệt danh mới: ${nick}`);
+}
+
 const DEFAULT_BRAND = {
   name: "Personal Study Hub",
   subtitle: "Học tập tiến bộ · Riêng tư tuyệt đối",
@@ -3151,12 +3203,15 @@ function renderProfileTab(u) {
 
       <hr style="border:none;border-top:1px solid var(--border);margin:10px 0 14px;" />
       <div style="font-weight:700;margin-bottom:8px;">Cấp tài khoản học sinh / sinh viên mới</div>
-      <div class="grid-2" style="margin-bottom:8px;">
-        <input id="new-user-nick" placeholder="Biệt danh" />
-        <select id="new-user-learner-type"><option value="Học sinh" selected>🎒 Học sinh</option><option value="Sinh viên">🎓 Sinh viên</option></select>
+      <div class="row" style="margin-bottom:8px;">
+        <input id="new-user-nick" placeholder="Biệt danh (tự nhập hoặc bấm 🎲)" />
+        <button type="button" class="small" title="Bốc ngẫu nhiên biệt danh vui nhộn" onclick="fillFunnyNickname('new-user-nick')">🎲 Biệt danh vui</button>
       </div>
       <div class="grid-2" style="margin-bottom:8px;">
+        <select id="new-user-learner-type"><option value="Học sinh" selected>🎒 Học sinh</option><option value="Sinh viên">🎓 Sinh viên</option></select>
         <input id="new-user-email" type="email" placeholder="Email đăng nhập" />
+      </div>
+      <div class="field-group" style="margin-bottom:8px;">
         <input id="new-user-pass" type="text" placeholder="Mật khẩu tạm thời" />
       </div>
       <button class="primary small" style="width:100%;margin-bottom:12px;" onclick="createMemberAccount()">Tạo ID</button>
@@ -3233,7 +3288,13 @@ function renderProfileTab(u) {
           </div>
         </div>
       </div>
-      <div class="field-group"><label class="field-label">Biệt danh</label><input id="prof-nick" value="${escapeAttr(u.nickname)}" /></div>
+      <div class="field-group">
+        <label class="field-label">Biệt danh</label>
+        <div class="row" style="gap:6px;">
+          <input id="prof-nick" value="${escapeAttr(u.nickname)}" />
+          <button type="button" class="small" title="Bốc ngẫu nhiên biệt danh vui nhộn" onclick="fillFunnyNickname('prof-nick')">🎲 Biệt danh vui</button>
+        </div>
+      </div>
       <div class="field-group">
         <label class="field-label">Vai trò học tập</label>
         <select id="prof-learner-type" onchange="changeLearnerType(this.value)">
@@ -3399,7 +3460,8 @@ function saveBrandSettings() {
 function createMemberAccount() {
   const u = currentUser();
   if (!u || u.role !== "owner") return;
-  const nick = (document.getElementById("new-user-nick").value || "").trim() || "Thành viên mới";
+  const rawNick = (document.getElementById("new-user-nick").value || "").trim();
+  const nick = rawNick || pickFunnyNickname("");
   const learnerType = normalizeLearnerType(document.getElementById("new-user-learner-type")?.value);
   const email = (document.getElementById("new-user-email").value || "").trim();
   const pass = (document.getElementById("new-user-pass").value || "").trim();
