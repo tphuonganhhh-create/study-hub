@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Personal Study Hub" />
   <title>Personal Study Hub</title>
   <link id="dynamic-favicon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232563eb'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>📚</text></svg>" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232563eb'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>📚</text></svg>" />
   <style>
     :root {
       --primary: #2563eb;
@@ -345,28 +348,25 @@
       margin: 18px 0;
     }
 
-    .hero-banner-card {
-      padding: 12px;
-    }
-
-    .hero-banner-img {
-      width: 100%;
-      max-height: 250px;
-      object-fit: cover;
+    .logo-square {
+      width: 56px;
+      height: 56px;
       border-radius: 14px;
-      display: block;
-      cursor: zoom-in;
-      border: 1px solid var(--border);
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1.5px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 24px;
+      overflow: hidden;
+      flex-shrink: 0;
     }
 
-    .hero-banner-preview {
+    .logo-square img {
       width: 100%;
-      max-height: 170px;
+      height: 100%;
       object-fit: cover;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      display: block;
-      margin-bottom: 10px;
     }
 
     .journal-item {
@@ -624,8 +624,10 @@
   <div class="container">
     <!-- Đăng nhập / Đăng ký -->
     <section id="authSection" class="card auth-box">
-      <div class="badge-pill" id="authBrandBadge">Personal Study Hub</div>
-      <img id="authHeroBanner" class="hero-banner-preview hidden" alt="Hình ảnh chính của web" onclick="openLightbox(this.src)" style="cursor: zoom-in;" />
+      <div class="row" style="margin-bottom: 10px;">
+        <div class="logo-square" id="authLogoBox">📚</div>
+        <span class="badge-pill" id="authBrandBadge" style="margin-bottom: 0;">Personal Study Hub</span>
+      </div>
       <h1 id="authHeading">Chào mừng trở lại</h1>
       <p>Đăng nhập tài khoản học tập để giữ chuỗi phiên học, ảnh minh chứng, kỳ thi và nhật ký ảnh/video.</p>
 
@@ -674,15 +676,6 @@
         <div class="row">
           <button type="button" class="secondary small" onclick="refreshAllData()">Làm mới</button>
           <button type="button" class="danger small" onclick="handleSignOut()">Đăng xuất</button>
-        </div>
-      </div>
-
-      <!-- Hình ảnh chính của web (Hero Banner) -->
-      <div id="mainHeroBannerCard" class="card hero-banner-card hidden">
-        <img id="mainHeroBannerImg" class="hero-banner-img" alt="Hình ảnh chính của web" onclick="openLightbox(this.src)" />
-        <div class="between" style="margin-top: 8px;">
-          <span style="font-size: 12px; color: var(--muted);">🖼 Hình ảnh chính của web</span>
-          <button type="button" class="secondary small" onclick="toggleHeroBannerVisible()">Ẩn ảnh chính</button>
         </div>
       </div>
 
@@ -853,17 +846,14 @@
 
       <!-- Tab 5: Giao diện & Cá nhân -->
       <div id="settingsTab" class="card hidden">
-        <h3>Hình ảnh chính của web (Ảnh bìa trang)</h3>
-        <img id="settingsHeroPreview" class="hero-banner-preview hidden" alt="Xem trước hình ảnh chính" />
-        <div class="row" style="margin-bottom: 14px;">
-          <div style="flex: 1; min-width: 220px;">
-            <label for="heroImageFileInput">Tải ảnh chính mới (hỗ trợ cắt khung qua Cloudinary)</label>
-            <input id="heroImageFileInput" type="file" accept="image/*" onchange="handleHeroImageUpload(event)" />
+        <h3>Logo web (Favicon & Icon ghim màn hình)</h3>
+        <div class="row" style="margin-bottom: 14px; gap: 14px;">
+          <div class="logo-square" id="settingsLogoPreview">📚</div>
+          <div style="flex: 1; min-width: 210px;">
+            <label for="siteLogoFileInput">Chọn ảnh làm logo web (cắt khung vuông 1:1 qua Cloudinary)</label>
+            <input id="siteLogoFileInput" type="file" accept="image/*" onchange="handleSiteLogoUpload(event)" />
           </div>
-          <div class="row" style="align-self: flex-end;">
-            <button type="button" class="secondary small" onclick="toggleHeroBannerVisible()">Hiện / Ẩn ảnh chính</button>
-            <button type="button" class="danger small" onclick="clearHeroImage()">Xóa ảnh chính</button>
-          </div>
+          <button type="button" class="secondary small" onclick="resetSiteLogo()">Mặc định</button>
         </div>
 
         <hr class="divider" />
@@ -981,6 +971,7 @@
     };
 
     const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
+    const DEFAULT_LOGO_SVG = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232563eb'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>📚</text></svg>";
     const DEFAULT_SHARED_SUBJECTS = [
       { name: "Toán học", code: "TOAN-01" },
       { name: "Tiếng Anh", code: "ANH-02" },
@@ -1073,106 +1064,96 @@
     let publicConfig = {
       brandName: "Personal Study Hub",
       brandSub: "Học tập đều đặn · Đồng bộ đám mây",
-      heroImageUrl: "",
+      siteLogoUrl: "",
       sharedSubjects: DEFAULT_SHARED_SUBJECTS.slice(),
       penalties: DEFAULT_PENALTIES.slice(),
       challenges: DEFAULT_CHALLENGES.slice()
     };
 
-    let userState = {
-      displayName: "",
-      avatarUrl: "",
-      heroImageUrl: "",
-      showHeroBanner: true,
-      learnerType: "",
-      checkinMethod: "",
-      themeColor: "#2563eb",
-      anonymousBoard: false,
-      totalMinutes: 0,
-      completedSessions: 0,
-      streak: 0,
-      streakRestores: 0,
-      restoredDays: [],
-      awardedWeeks: [],
-      studyLogs: [],
-      pendingProofs: [],
-      penaltyHistory: [],
-      completedChallenges: [],
-      personalSubjects: [],
-      exams: [],
-      journals: [],
-      timer: {
-        running: false,
-        endAt: null,
-        remainingSec: 25 * 60,
-        durationMin: 25,
-        subject: ""
-      }
-    };
-    let timerInterval = null;
-
-    function renderHeroBanners() {
-      const effectiveUrl = (userState.heroImageUrl || publicConfig.heroImageUrl || "").trim();
-      const isVisible = Boolean(effectiveUrl) && (userState.showHeroBanner !== false);
-
-      const mainCard = document.getElementById("mainHeroBannerCard");
-      const mainImg = document.getElementById("mainHeroBannerImg");
-      const authImg = document.getElementById("authHeroBanner");
-      const prevImg = document.getElementById("settingsHeroPreview");
-
-      if (mainCard && mainImg) {
-        mainCard.classList.toggle("hidden", !isVisible);
-        if (isVisible) mainImg.src = effectiveUrl;
-      }
-      if (authImg) {
-        authImg.classList.toggle("hidden", !effectiveUrl);
-        if (effectiveUrl) authImg.src = effectiveUrl;
-      }
-      if (prevImg) {
-        prevImg.classList.toggle("hidden", !effectiveUrl);
-        if (effectiveUrl) prevImg.src = effectiveUrl;
-      }
+    function createFreshUserState() {
+      return {
+        displayName: "",
+        avatarUrl: "",
+        siteLogoUrl: "",
+        learnerType: "",
+        checkinMethod: "",
+        themeColor: "#2563eb",
+        anonymousBoard: false,
+        totalMinutes: 0,
+        completedSessions: 0,
+        streak: 0,
+        streakRestores: 0,
+        restoredDays: [],
+        awardedWeeks: [],
+        studyLogs: [],
+        pendingProofs: [],
+        penaltyHistory: [],
+        completedChallenges: [],
+        personalSubjects: [],
+        exams: [],
+        journals: [],
+        timer: {
+          running: false,
+          endAt: null,
+          remainingSec: 25 * 60,
+          durationMin: 25,
+          subject: ""
+        }
+      };
     }
 
-    async function handleHeroImageUpload(ev) {
+    let userState = createFreshUserState();
+    let timerInterval = null;
+
+    /* ==================== LOGO WEB ==================== */
+    function renderSiteLogo() {
+      const url = (userState.siteLogoUrl || publicConfig.siteLogoUrl || "").trim();
+      const effectiveUrl = url || DEFAULT_LOGO_SVG;
+
+      const fav = document.getElementById("dynamic-favicon");
+      const apple = document.getElementById("dynamic-apple-icon");
+      if (fav) fav.href = effectiveUrl;
+      if (apple) apple.href = effectiveUrl;
+
+      const authBox = document.getElementById("authLogoBox");
+      const settingsBox = document.getElementById("settingsLogoPreview");
+      const htmlContent = url ? `<img src="${escapeHtml(url)}" alt="Logo web" />` : "📚";
+      if (authBox) authBox.innerHTML = htmlContent;
+      if (settingsBox) settingsBox.innerHTML = htmlContent;
+    }
+
+    async function handleSiteLogoUpload(ev) {
       const rawFile = ev.target.files && ev.target.files[0];
       if (!rawFile) return;
       const statusEl = document.getElementById("settingsStatus");
       try {
-        const editedFile = await openMediaCropTrimModal(rawFile, "image");
+        const editedFile = await openMediaCropTrimModal(rawFile, "image", 1);
         const finalFile = editedFile || rawFile;
-        statusEl.textContent = "Đang tải hình ảnh chính lên Cloudinary...";
+        statusEl.textContent = "Đang tải ảnh logo web lên Cloudinary...";
         const url = await uploadMediaToCloudinary(finalFile, "image");
-        userState.heroImageUrl = url;
-        userState.showHeroBanner = true;
+        userState.siteLogoUrl = url;
         if (isOwnerAccount(currentUser)) {
-          publicConfig.heroImageUrl = url;
+          publicConfig.siteLogoUrl = url;
           await db.ref("psh_v2_public").set(publicConfig);
         }
-        renderHeroBanners();
+        renderSiteLogo();
         await saveUserData();
         ev.target.value = "";
-        statusEl.textContent = "Đã cập nhật hình ảnh chính của web!";
+        statusEl.textContent = "Đã cập nhật ảnh logo web!";
       } catch (err) {
-        statusEl.textContent = "Lỗi tải hình ảnh chính: " + err.message;
+        statusEl.textContent = "Lỗi tải logo: " + err.message;
       }
     }
 
-    async function toggleHeroBannerVisible() {
-      userState.showHeroBanner = !(userState.showHeroBanner !== false);
-      renderHeroBanners();
-      await saveUserData();
-    }
-
-    async function clearHeroImage() {
-      userState.heroImageUrl = "";
+    async function resetSiteLogo() {
+      userState.siteLogoUrl = "";
       if (isOwnerAccount(currentUser)) {
-        publicConfig.heroImageUrl = "";
+        publicConfig.siteLogoUrl = "";
         await db.ref("psh_v2_public").set(publicConfig);
       }
-      renderHeroBanners();
+      renderSiteLogo();
       await saveUserData();
-      document.getElementById("settingsStatus").textContent = "Đã xóa hình ảnh chính.";
+      document.getElementById("settingsStatus").textContent = "Đã khôi phục logo mặc định.";
     }
 
     function openLightbox(url) {
@@ -1202,7 +1183,7 @@
     }
 
     /* ==================== CẮT KHUNG ẢNH / CẮT ĐỘ DÀI & KHUNG VIDEO ==================== */
-    function openMediaCropTrimModal(file, kind) {
+    function openMediaCropTrimModal(file, kind, initialRatio = null) {
       return new Promise(resolve => {
         activeMediaEditorResolver = resolve;
         const objectUrl = URL.createObjectURL(file);
@@ -1267,7 +1248,7 @@
         const handle = document.getElementById("cropHandle");
 
         let boxRect = { x: 10, y: 10, w: 120, h: 120 };
-        let currentRatio = null;
+        let currentRatio = initialRatio;
         let dragMode = null;
         let startPt = { x: 0, y: 0 };
         let startBox = { ...boxRect };
@@ -1316,6 +1297,11 @@
           paintBox();
         };
 
+        function applyInitialCrop() {
+          if (currentRatio) window.setCropRatio(currentRatio);
+          else window.resetCropBox();
+        }
+
         function onPointerDown(e) {
           e.preventDefault();
           const pt = e.touches ? e.touches[0] : e;
@@ -1354,7 +1340,7 @@
         let stopAtTimer = null;
 
         if (!isVideo) {
-          mediaEl.onload = () => resetCropBox();
+          mediaEl.onload = () => applyInitialCrop();
         } else {
           mediaEl.onloadedmetadata = () => {
             videoDuration = Number.isFinite(mediaEl.duration) && mediaEl.duration > 0 ? mediaEl.duration : 10;
@@ -1366,7 +1352,7 @@
               endInp.value = Math.min(videoDuration, Math.max(0.5, Number(endInp.value) || videoDuration)).toFixed(1);
             }
             updateTrimLabel();
-            resetCropBox();
+            applyInitialCrop();
           };
           mediaEl.ontimeupdate = () => {
             const endSec = Number(document.getElementById("trimEndInput")?.value || videoDuration);
@@ -1610,7 +1596,7 @@
       if (tabId === "examsTab") renderExams();
       if (tabId === "settingsTab") {
         renderSubjectQrCards();
-        renderHeroBanners();
+        renderSiteLogo();
       }
     }
 
@@ -1945,7 +1931,7 @@
           publicConfig = {
             brandName: val.brandName || "Personal Study Hub",
             brandSub: val.brandSub || "Học tập đều đặn · Đồng bộ đám mây",
-            heroImageUrl: val.heroImageUrl || "",
+            siteLogoUrl: val.siteLogoUrl || "",
             sharedSubjects: Array.isArray(val.sharedSubjects) ? val.sharedSubjects : DEFAULT_SHARED_SUBJECTS.slice(),
             penalties: Array.isArray(val.penalties) ? val.penalties : DEFAULT_PENALTIES.slice(),
             challenges: Array.isArray(val.challenges) ? val.challenges : DEFAULT_CHALLENGES.slice()
@@ -1953,8 +1939,10 @@
         }
       } catch (e) {}
       document.title = publicConfig.brandName;
+      const appleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+      if (appleMeta) appleMeta.content = publicConfig.brandName;
       document.getElementById("authBrandBadge").textContent = publicConfig.brandName;
-      renderHeroBanners();
+      renderSiteLogo();
     }
 
     async function saveUserData() {
@@ -1982,6 +1970,7 @@
 
     async function loadUserData(uid) {
       await loadPublicConfig();
+      userState = createFreshUserState();
 
       const cached = localStorage.getItem(getLocalCacheKey(uid));
       if (cached) {
@@ -2021,7 +2010,7 @@
 
       renderAvatarBadge(document.getElementById("headerAvatar"), userState.displayName, userState.avatarUrl);
       renderAvatarBadge(document.getElementById("settingsAvatar"), userState.displayName, userState.avatarUrl);
-      renderHeroBanners();
+      renderSiteLogo();
 
       document.documentElement.style.setProperty("--blur-amount", userState.anonymousBoard ? "6px" : "0px");
       applyThemeColor(userState.themeColor || "#2563eb");
@@ -2047,8 +2036,9 @@
         if (isSignUpMode) {
           const nick = document.getElementById("authNickname").value.trim() || email.split("@")[0];
           const cred = await auth.createUserWithEmailAndPassword(email, password);
-          userState.displayName = nick;
-          await db.ref(`psh_v2_users/${cred.user.uid}`).set({ ...userState, displayName: nick });
+          const fresh = createFreshUserState();
+          fresh.displayName = nick;
+          await db.ref(`psh_v2_users/${cred.user.uid}`).set(fresh);
         } else {
           await auth.signInWithEmailAndPassword(email, password);
         }
@@ -2071,22 +2061,44 @@
       await auth.signOut();
     }
 
+    function clearAllLocalStorageForUid(uid) {
+      try {
+        if (uid) localStorage.removeItem(getLocalCacheKey(uid));
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && (k.startsWith("psh_cache_") || k.startsWith("psh_local_"))) {
+            keys.push(k);
+          }
+        }
+        keys.forEach(k => localStorage.removeItem(k));
+      } catch (e) {}
+    }
+
     async function handleDeleteAccount() {
       if (!currentUser) return;
-      const confirmWord = prompt('Nhập chính xác chữ "XOA" để xóa vĩnh viễn tài khoản và dữ liệu:');
+      const statusEl = document.getElementById("settingsStatus");
+      const confirmWord = prompt('Nhập chính xác chữ "XOA" để xóa tài khoản và dữ liệu:');
       if (confirmWord !== "XOA") return;
-      const pass = prompt("Nhập lại mật khẩu hiện tại để xác nhận:");
+
+      const pass = prompt("Nhập mật khẩu hiện tại để xác nhận xóa tài khoản:");
       if (!pass) return;
+
       try {
+        if (statusEl) statusEl.textContent = "Đang xác thực và xóa tài khoản...";
         const cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, pass);
         await currentUser.reauthenticateWithCredential(cred);
+
         const uid = currentUser.uid;
         await db.ref(`psh_v2_leaderboard/${uid}`).remove().catch(() => {});
         await db.ref(`psh_v2_users/${uid}`).remove().catch(() => {});
-        localStorage.removeItem(getLocalCacheKey(uid));
+        clearAllLocalStorageForUid(uid);
+        userState = createFreshUserState();
+
         await currentUser.delete();
-        alert("Đã xóa tài khoản thành công.");
+        await auth.signOut().catch(() => {});
       } catch (err) {
+        if (statusEl) statusEl.textContent = "Lỗi xóa tài khoản: " + err.message;
         alert("Không thể xóa tài khoản: " + err.message);
       }
     }
@@ -2622,7 +2634,7 @@
       if (!rawFile) return;
       const statusEl = document.getElementById("settingsStatus");
       try {
-        const editedFile = await openMediaCropTrimModal(rawFile, "image");
+        const editedFile = await openMediaCropTrimModal(rawFile, "image", 1);
         const finalFile = editedFile || rawFile;
         statusEl.textContent = "Đang tải ảnh đại diện lên Cloudinary...";
         const url = await uploadMediaToCloudinary(finalFile, "image");
@@ -2646,7 +2658,7 @@
       document.getElementById("welcomeTitle").textContent = `Xin chào, ${userState.displayName}`;
       renderAvatarBadge(document.getElementById("headerAvatar"), userState.displayName, userState.avatarUrl);
       renderAvatarBadge(document.getElementById("settingsAvatar"), userState.displayName, userState.avatarUrl);
-      renderHeroBanners();
+      renderSiteLogo();
       syncOnboardingAndSubjects();
 
       statusEl.textContent = "Đang lưu cài đặt...";
@@ -2737,6 +2749,8 @@
       publicConfig.brandSub = (document.getElementById("brandSubInput").value || "").trim() || "Học tập đều đặn";
       await db.ref("psh_v2_public").set(publicConfig);
       document.title = publicConfig.brandName;
+      const appleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+      if (appleMeta) appleMeta.content = publicConfig.brandName;
       document.getElementById("settingsStatus").textContent = "Đã lưu thông tin thương hiệu!";
     }
 
@@ -2790,6 +2804,7 @@
         document.getElementById("appSection").classList.remove("hidden");
         await loadUserData(user.uid);
       } else {
+        userState = createFreshUserState();
         await loadPublicConfig();
         document.getElementById("authSection").classList.remove("hidden");
         document.getElementById("appSection").classList.add("hidden");
