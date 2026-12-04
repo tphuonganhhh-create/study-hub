@@ -558,6 +558,7 @@ const USERS_PATH = "psh_v2_users";
 const STORAGE_KEY = "PSH_WEB_V2_DATA";
 const PRIMARY_OWNER_ID = "ID-0001";
 const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
+const EXCLUDED_NICKS = new Set(["echdepzaiiu", "echdepzaii"]);
 const DEFAULT_ACCENT = "#2f3542";
 const MUTED_ACCENTS = ["#2f3542", "#3b5249", "#2b3a55", "#4a3f55", "#6e3535", "#5c4638"];
 
@@ -597,6 +598,30 @@ const FUNNY_NICKNAMES = [
 let lastFunnyNickIndex = -1;
 let authMode = "login";
 let publicRemoteData = null;
+
+function isExcludedAccount(usr, fbUser) {
+  if (!usr) return false;
+  const nick = String(usr.nickname || "").trim().toLowerCase();
+  const email = String(usr.email || "").trim().toLowerCase();
+  const isCurrentAuthUser = Boolean(fbUser && (usr.id === fbUser.uid || (fbUser.email && email === fbUser.email.toLowerCase())));
+  if (isCurrentAuthUser) return false;
+  return EXCLUDED_NICKS.has(nick) || email.startsWith("echdepzaii");
+}
+
+function formatDisplayId(usr) {
+  if (!usr) return "ID-0001";
+  if (usr.role === "owner" || String(usr.email || "").toLowerCase() === PRIMARY_OWNER_EMAIL.toLowerCase()) {
+    return PRIMARY_OWNER_ID;
+  }
+  const raw = String(usr.id || "").trim();
+  if (/^ID-\d{4,}$/i.test(raw)) return raw.toUpperCase();
+  let hash = 0;
+  for (let i = 0; i < raw.length; i++) {
+    hash = (hash * 31 + raw.charCodeAt(i)) % 9000;
+  }
+  const num = 1000 + Math.abs(hash);
+  return `USR-${num}`;
+}
 
 function pickFunnyNickname(currentVal = "") {
   const candidates = FUNNY_NICKNAMES.filter((name, idx) => idx !== lastFunnyNickIndex && name !== currentVal);
@@ -1095,6 +1120,7 @@ function normalizeSingleUser(usr, fallbackUid = "") {
 
 function mergeParsedDb(parsed) {
   const base = createDefaultDb();
+  const activeFbUser = (typeof auth !== "undefined" && auth.currentUser) ? auth.currentUser : null;
   const rawUsers = (parsed && Array.isArray(parsed.users) && parsed.users.length) ? parsed.users : base.users;
 
   const hasExplicitShared = parsed && Array.isArray(parsed.sharedSubjects);
@@ -1113,7 +1139,8 @@ function mergeParsedDb(parsed) {
 
   const normalizedUsers = rawUsers
     .filter((usr) => usr && typeof usr === "object" && (usr.id || usr.email))
-    .map((usr) => normalizeSingleUser(usr));
+    .map((usr) => normalizeSingleUser(usr))
+    .filter((usr) => !isExcludedAccount(usr, activeFbUser));
 
   const safeTab = (parsed && parsed.activeTab && parsed.activeTab !== "social") ? parsed.activeTab : "home";
   const rawBrand = (parsed && parsed.brand) || {};
@@ -1270,7 +1297,12 @@ function initFirebaseRealtimeSync() {
       if (rawMap && typeof rawMap === "object") {
         Object.entries(rawMap).forEach(([uidKey, uObj]) => {
           if (uObj && typeof uObj === "object") {
-            remoteUsers.push(normalizeSingleUser({ ...uObj, id: uObj.id || uidKey }, uidKey));
+            const normU = normalizeSingleUser({ ...uObj, id: uObj.id || uidKey }, uidKey);
+            if (!isExcludedAccount(normU, fbUser)) {
+              remoteUsers.push(normU);
+            } else {
+              rtdb.ref(`${USERS_PATH}/${uidKey}`).remove().catch(() => {});
+            }
           }
         });
       }
@@ -1555,8 +1587,9 @@ function render() {
 
   const activeSess = getActiveFocusSession(u);
   const pendingCount = (u.privateData.pendingProofs || []).length;
+  const displayId = formatDisplayId(u);
   headerActions.innerHTML = `
-    <span class="badge">${escapeHtml(u.id)}</span>
+    <span class="badge">${escapeHtml(displayId)}</span>
     ${activeSess ? `<button class="primary small" onclick="restoreFocusOverlay()">⏱️ ${formatRemainingSec(getFocusRemainingSeconds(activeSess))}</button>` : ""}
     ${pendingCount > 0 ? `<button class="danger small" onclick="openProofModal()">📸 ${pendingCount}</button>` : ""}
     <button class="ghost small" onclick="logoutUser()">Thoát</button>
@@ -3230,6 +3263,7 @@ async function refreshLeaderboardFromFirebase() {
     render();
     return;
   }
+  const fbUser = auth.currentUser;
   try {
     const snap = await rtdb.ref(USERS_PATH).get();
     const rawMap = snap.val();
@@ -3237,7 +3271,12 @@ async function refreshLeaderboardFromFirebase() {
     if (rawMap && typeof rawMap === "object") {
       Object.entries(rawMap).forEach(([uidKey, uObj]) => {
         if (uObj && typeof uObj === "object") {
-          freshUsers.push(normalizeSingleUser({ ...uObj, id: uObj.id || uidKey }, uidKey));
+          const normU = normalizeSingleUser({ ...uObj, id: uObj.id || uidKey }, uidKey);
+          if (!isExcludedAccount(normU, fbUser)) {
+            freshUsers.push(normU);
+          } else {
+            rtdb.ref(`${USERS_PATH}/${uidKey}`).remove().catch(() => {});
+          }
         }
       });
     }
@@ -3246,8 +3285,8 @@ async function refreshLeaderboardFromFirebase() {
       db.users = freshUsers;
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
       isApplyingRemoteDb = false;
-    } else if (auth.currentUser) {
-      const me = normalizeSingleUser(buildDefaultUserProfile(auth.currentUser.uid, auth.currentUser.email || ""), auth.currentUser.uid);
+    } else if (fbUser) {
+      const me = normalizeSingleUser(buildDefaultUserProfile(fbUser.uid, fbUser.email || ""), fbUser.uid);
       db.users = [me];
       saveDb(true);
     }
@@ -3281,7 +3320,8 @@ function renderProgressTab(u) {
   const subjectBreakdown = Object.entries(subjectMap).sort((a, b) => b[1] - a[1]);
   const topSubjectMin = subjectBreakdown.length ? subjectBreakdown[0][1] : 1;
 
-  const validUsers = (db.users || []).filter((p) => p && p.id && p.active !== false);
+  const activeFbUser = (typeof auth !== "undefined" && auth.currentUser) ? auth.currentUser : null;
+  const validUsers = (db.users || []).filter((p) => p && p.id && p.active !== false && !isExcludedAccount(p, activeFbUser));
   const boardRows = validUsers
     .map((p) => ({
       id: p.id,
@@ -3629,6 +3669,7 @@ function renderProfileTab(u) {
   const emojis = ["📚", "🎓", "⚡", "🖤", "🏛️", "🎯", "✨", "🦉"];
   const currentAccent = (u.accent || DEFAULT_ACCENT).toLowerCase();
   const currentLearnerType = normalizeLearnerType(u.learnerType);
+  const displayId = formatDisplayId(u);
 
   const ownerSection = u.role === "owner" ? `
     <div class="card" style="border-color:var(--accent);grid-column:1 / -1;">
@@ -3679,7 +3720,7 @@ function renderProfileTab(u) {
             <strong style="font-size:17px;">${escapeHtml(u.nickname)}</strong>
             ${u.role === "owner" ? `<span class="badge owner">👑 CHỦ</span>` : `<span class="badge">${escapeHtml(currentLearnerType)}</span>`}
           </div>
-          <div class="muted">ID: ${escapeHtml(u.id)} · ${escapeHtml(u.email)}</div>
+          <div class="muted">ID: ${escapeHtml(displayId)} · ${escapeHtml(u.email)}</div>
           <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap;">
             <label class="small" style="display:inline-block;border:1px solid var(--border);padding:5px 10px;border-radius:10px;cursor:pointer;">
               🖼️ Bộ sưu tập <input type="file" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
