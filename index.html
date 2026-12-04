@@ -345,6 +345,30 @@
       margin: 18px 0;
     }
 
+    .hero-banner-card {
+      padding: 12px;
+    }
+
+    .hero-banner-img {
+      width: 100%;
+      max-height: 250px;
+      object-fit: cover;
+      border-radius: 14px;
+      display: block;
+      cursor: zoom-in;
+      border: 1px solid var(--border);
+    }
+
+    .hero-banner-preview {
+      width: 100%;
+      max-height: 170px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+      margin-bottom: 10px;
+    }
+
     .journal-item {
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -486,6 +510,44 @@
       margin-top: 8px;
     }
 
+    /* Cắt khung ảnh / video */
+    .crop-stage {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      background: #090d16;
+      border-radius: 12px;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .crop-stage img,
+    .crop-stage video {
+      display: block;
+      max-width: 100%;
+      max-height: 300px;
+    }
+
+    .crop-box {
+      position: absolute;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.52);
+      cursor: move;
+    }
+
+    .crop-handle {
+      position: absolute;
+      right: -6px;
+      bottom: -6px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid #fff;
+      cursor: nwse-resize;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -541,8 +603,8 @@
 
     .modal-panel {
       width: 100%;
-      max-width: 520px;
-      max-height: 88vh;
+      max-width: 560px;
+      max-height: 90vh;
       overflow-y: auto;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -563,6 +625,7 @@
     <!-- Đăng nhập / Đăng ký -->
     <section id="authSection" class="card auth-box">
       <div class="badge-pill" id="authBrandBadge">Personal Study Hub</div>
+      <img id="authHeroBanner" class="hero-banner-preview hidden" alt="Hình ảnh chính của web" onclick="openLightbox(this.src)" style="cursor: zoom-in;" />
       <h1 id="authHeading">Chào mừng trở lại</h1>
       <p>Đăng nhập tài khoản học tập để giữ chuỗi phiên học, ảnh minh chứng, kỳ thi và nhật ký ảnh/video.</p>
 
@@ -611,6 +674,15 @@
         <div class="row">
           <button type="button" class="secondary small" onclick="refreshAllData()">Làm mới</button>
           <button type="button" class="danger small" onclick="handleSignOut()">Đăng xuất</button>
+        </div>
+      </div>
+
+      <!-- Hình ảnh chính của web (Hero Banner) -->
+      <div id="mainHeroBannerCard" class="card hero-banner-card hidden">
+        <img id="mainHeroBannerImg" class="hero-banner-img" alt="Hình ảnh chính của web" onclick="openLightbox(this.src)" />
+        <div class="between" style="margin-top: 8px;">
+          <span style="font-size: 12px; color: var(--muted);">🖼 Hình ảnh chính của web</span>
+          <button type="button" class="secondary small" onclick="toggleHeroBannerVisible()">Ẩn ảnh chính</button>
         </div>
       </div>
 
@@ -706,11 +778,11 @@
 
         <hr class="divider" />
 
-        <h3>Thử thách & Hình phạt học tập</h3>
+        <h3>Thử thách & Hình phạt học tập (Yêu cầu ảnh minh chứng)</h3>
         <div id="challengesList"></div>
         <div class="row" style="margin-top: 10px;">
           <button type="button" class="secondary small" onclick="spinPenaltyNow()">🎲 Quay thử hình phạt</button>
-          <button type="button" class="secondary small" onclick="openPenaltyListModal()">⚖️ Xem lịch sử phạt</button>
+          <button type="button" class="secondary small" onclick="openPenaltyListModal()">⚖️ Xem & nộp minh chứng phạt</button>
         </div>
       </div>
 
@@ -737,11 +809,11 @@
         <textarea id="journalContentInput" placeholder="Viết cảm nghĩ, bài học hoặc khoảnh khắc đáng nhớ..." style="margin-bottom: 10px;"></textarea>
         <div class="row" style="margin-bottom: 12px;">
           <div style="flex: 1; min-width: 210px;">
-            <label for="journalPhotoInput">Ảnh nhật ký (giữ độ nét đầy đủ)</label>
+            <label for="journalPhotoInput">Ảnh nhật ký (hỗ trợ cắt khung ảnh)</label>
             <input id="journalPhotoInput" type="file" accept="image/*" />
           </div>
           <div style="flex: 1; min-width: 210px;">
-            <label for="journalVideoInput">Video nhật ký (lưu qua Cloudinary)</label>
+            <label for="journalVideoInput">Video nhật ký (hỗ trợ cắt độ dài & khung)</label>
             <input id="journalVideoInput" type="file" accept="video/*" />
           </div>
         </div>
@@ -781,6 +853,21 @@
 
       <!-- Tab 5: Giao diện & Cá nhân -->
       <div id="settingsTab" class="card hidden">
+        <h3>Hình ảnh chính của web (Ảnh bìa trang)</h3>
+        <img id="settingsHeroPreview" class="hero-banner-preview hidden" alt="Xem trước hình ảnh chính" />
+        <div class="row" style="margin-bottom: 14px;">
+          <div style="flex: 1; min-width: 220px;">
+            <label for="heroImageFileInput">Tải ảnh chính mới (hỗ trợ cắt khung qua Cloudinary)</label>
+            <input id="heroImageFileInput" type="file" accept="image/*" onchange="handleHeroImageUpload(event)" />
+          </div>
+          <div class="row" style="align-self: flex-end;">
+            <button type="button" class="secondary small" onclick="toggleHeroBannerVisible()">Hiện / Ẩn ảnh chính</button>
+            <button type="button" class="danger small" onclick="clearHeroImage()">Xóa ảnh chính</button>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
         <h3>Thông tin hiển thị & Màu chủ đạo</h3>
         <div class="row" style="margin-bottom: 14px; gap: 14px;">
           <div class="avatar-circle lg" id="settingsAvatar">📚</div>
@@ -980,10 +1067,13 @@
     let onboardingRole = "Học sinh";
     let qrStream = null;
     let qrRaf = null;
+    let activeMediaEditorResolver = null;
+    let activeMediaEditorCleanup = null;
 
     let publicConfig = {
       brandName: "Personal Study Hub",
       brandSub: "Học tập đều đặn · Đồng bộ đám mây",
+      heroImageUrl: "",
       sharedSubjects: DEFAULT_SHARED_SUBJECTS.slice(),
       penalties: DEFAULT_PENALTIES.slice(),
       challenges: DEFAULT_CHALLENGES.slice()
@@ -992,6 +1082,8 @@
     let userState = {
       displayName: "",
       avatarUrl: "",
+      heroImageUrl: "",
+      showHeroBanner: true,
       learnerType: "",
       checkinMethod: "",
       themeColor: "#2563eb",
@@ -1019,6 +1111,70 @@
     };
     let timerInterval = null;
 
+    function renderHeroBanners() {
+      const effectiveUrl = (userState.heroImageUrl || publicConfig.heroImageUrl || "").trim();
+      const isVisible = Boolean(effectiveUrl) && (userState.showHeroBanner !== false);
+
+      const mainCard = document.getElementById("mainHeroBannerCard");
+      const mainImg = document.getElementById("mainHeroBannerImg");
+      const authImg = document.getElementById("authHeroBanner");
+      const prevImg = document.getElementById("settingsHeroPreview");
+
+      if (mainCard && mainImg) {
+        mainCard.classList.toggle("hidden", !isVisible);
+        if (isVisible) mainImg.src = effectiveUrl;
+      }
+      if (authImg) {
+        authImg.classList.toggle("hidden", !effectiveUrl);
+        if (effectiveUrl) authImg.src = effectiveUrl;
+      }
+      if (prevImg) {
+        prevImg.classList.toggle("hidden", !effectiveUrl);
+        if (effectiveUrl) prevImg.src = effectiveUrl;
+      }
+    }
+
+    async function handleHeroImageUpload(ev) {
+      const rawFile = ev.target.files && ev.target.files[0];
+      if (!rawFile) return;
+      const statusEl = document.getElementById("settingsStatus");
+      try {
+        const editedFile = await openMediaCropTrimModal(rawFile, "image");
+        const finalFile = editedFile || rawFile;
+        statusEl.textContent = "Đang tải hình ảnh chính lên Cloudinary...";
+        const url = await uploadMediaToCloudinary(finalFile, "image");
+        userState.heroImageUrl = url;
+        userState.showHeroBanner = true;
+        if (isOwnerAccount(currentUser)) {
+          publicConfig.heroImageUrl = url;
+          await db.ref("psh_v2_public").set(publicConfig);
+        }
+        renderHeroBanners();
+        await saveUserData();
+        ev.target.value = "";
+        statusEl.textContent = "Đã cập nhật hình ảnh chính của web!";
+      } catch (err) {
+        statusEl.textContent = "Lỗi tải hình ảnh chính: " + err.message;
+      }
+    }
+
+    async function toggleHeroBannerVisible() {
+      userState.showHeroBanner = !(userState.showHeroBanner !== false);
+      renderHeroBanners();
+      await saveUserData();
+    }
+
+    async function clearHeroImage() {
+      userState.heroImageUrl = "";
+      if (isOwnerAccount(currentUser)) {
+        publicConfig.heroImageUrl = "";
+        await db.ref("psh_v2_public").set(publicConfig);
+      }
+      renderHeroBanners();
+      await saveUserData();
+      document.getElementById("settingsStatus").textContent = "Đã xóa hình ảnh chính.";
+    }
+
     function openLightbox(url) {
       if (!url) return;
       document.getElementById("lightboxImg").src = url;
@@ -1032,8 +1188,346 @@
 
     function closeSubModal() {
       stopQrCamera();
+      if (typeof activeMediaEditorCleanup === "function") {
+        activeMediaEditorCleanup();
+        activeMediaEditorCleanup = null;
+      }
+      if (typeof activeMediaEditorResolver === "function") {
+        const res = activeMediaEditorResolver;
+        activeMediaEditorResolver = null;
+        res(null);
+      }
       document.getElementById("subModal").classList.add("hidden");
       document.getElementById("subModalContent").innerHTML = "";
+    }
+
+    /* ==================== CẮT KHUNG ẢNH / CẮT ĐỘ DÀI & KHUNG VIDEO ==================== */
+    function openMediaCropTrimModal(file, kind) {
+      return new Promise(resolve => {
+        activeMediaEditorResolver = resolve;
+        const objectUrl = URL.createObjectURL(file);
+        const isVideo = kind === "video";
+
+        document.getElementById("subModalContent").innerHTML = `
+          <div class="between" style="margin-bottom: 10px;">
+            <h3 style="margin: 0;">${isVideo ? "✂️ Cắt độ dài & khung video" : "✂️ Cắt xén khung ảnh"}</h3>
+            <button type="button" class="secondary small" onclick="closeSubModal()">Hủy</button>
+          </div>
+          <p style="margin-bottom: 10px;">Kéo khung trắng để chọn vùng cắt, kéo chấm xanh góc dưới phải để đổi kích thước.${isVideo ? " Đặt mốc bắt đầu/kết thúc để cắt độ dài tùy chỉnh." : ""}</p>
+
+          <div class="row" style="margin-bottom: 10px;">
+            <button type="button" class="secondary small" onclick="setCropRatio(null)">Tự do</button>
+            <button type="button" class="secondary small" onclick="setCropRatio(1)">1:1</button>
+            <button type="button" class="secondary small" onclick="setCropRatio(4/3)">4:3</button>
+            <button type="button" class="secondary small" onclick="setCropRatio(16/9)">16:9</button>
+            <button type="button" class="secondary small" onclick="resetCropBox()">Toàn khung</button>
+          </div>
+
+          <div style="text-align: center; margin-bottom: 12px;">
+            <div class="crop-stage" id="cropStage">
+              ${isVideo
+                ? `<video id="cropMediaEl" src="${objectUrl}" playsinline muted preload="metadata"></video>`
+                : `<img id="cropMediaEl" src="${objectUrl}" alt="Xem trước cắt ảnh" />`
+              }
+              <div class="crop-box" id="cropBox"><div class="crop-handle" id="cropHandle"></div></div>
+            </div>
+          </div>
+
+          ${isVideo ? `
+            <div id="videoTrimBox" style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px;">
+              <div class="between" style="margin-bottom: 8px;">
+                <strong style="font-size: 13px;">⏱ Cắt độ dài video</strong>
+                <span id="trimDurationLabel" style="font-size: 12px; color: var(--muted);">Đang tải thời lượng...</span>
+              </div>
+              <div class="row" style="margin-bottom: 8px;">
+                <div style="flex: 1; min-width: 120px;">
+                  <label for="trimStartInput">Bắt đầu (giây)</label>
+                  <input id="trimStartInput" type="number" min="0" step="0.1" value="0" oninput="syncTrimInputs()" />
+                </div>
+                <div style="flex: 1; min-width: 120px;">
+                  <label for="trimEndInput">Kết thúc (giây)</label>
+                  <input id="trimEndInput" type="number" min="0.1" step="0.1" value="5" oninput="syncTrimInputs()" />
+                </div>
+              </div>
+              <button type="button" class="secondary small" onclick="previewTrimSegment()">▶ Xem thử đoạn cắt</button>
+            </div>
+          ` : ""}
+
+          <div id="editorProgressStatus" class="status-msg" style="margin-bottom: 10px;"></div>
+          <div class="row">
+            <button type="button" id="applyCropTrimBtn" onclick="applyCropAndTrim()">Áp dụng & Tải lên</button>
+            <button type="button" class="secondary" onclick="keepOriginalMedia()">Giữ tệp gốc</button>
+          </div>
+        `;
+        document.getElementById("subModal").classList.remove("hidden");
+
+        const stage = document.getElementById("cropStage");
+        const mediaEl = document.getElementById("cropMediaEl");
+        const box = document.getElementById("cropBox");
+        const handle = document.getElementById("cropHandle");
+
+        let boxRect = { x: 10, y: 10, w: 120, h: 120 };
+        let currentRatio = null;
+        let dragMode = null;
+        let startPt = { x: 0, y: 0 };
+        let startBox = { ...boxRect };
+
+        function paintBox() {
+          const sw = stage.clientWidth || 100;
+          const sh = stage.clientHeight || 100;
+          boxRect.w = Math.max(32, Math.min(boxRect.w, sw));
+          boxRect.h = Math.max(32, Math.min(boxRect.h, sh));
+          boxRect.x = Math.max(0, Math.min(boxRect.x, sw - boxRect.w));
+          boxRect.y = Math.max(0, Math.min(boxRect.y, sh - boxRect.h));
+
+          box.style.left = boxRect.x + "px";
+          box.style.top = boxRect.y + "px";
+          box.style.width = boxRect.w + "px";
+          box.style.height = boxRect.h + "px";
+        }
+
+        window.resetCropBox = function () {
+          const sw = stage.clientWidth || 240;
+          const sh = stage.clientHeight || 180;
+          boxRect = { x: 0, y: 0, w: sw, h: sh };
+          paintBox();
+        };
+
+        window.setCropRatio = function (ratio) {
+          currentRatio = ratio;
+          const sw = stage.clientWidth || 240;
+          const sh = stage.clientHeight || 180;
+          if (!ratio) {
+            paintBox();
+            return;
+          }
+          let w = Math.min(sw * 0.85, sh * 0.85 * ratio);
+          let h = w / ratio;
+          if (h > sh * 0.85) {
+            h = sh * 0.85;
+            w = h * ratio;
+          }
+          boxRect = {
+            x: (sw - w) / 2,
+            y: (sh - h) / 2,
+            w,
+            h
+          };
+          paintBox();
+        };
+
+        function onPointerDown(e) {
+          e.preventDefault();
+          const pt = e.touches ? e.touches[0] : e;
+          dragMode = (e.target === handle) ? "resize" : "move";
+          startPt = { x: pt.clientX, y: pt.clientY };
+          startBox = { ...boxRect };
+        }
+
+        function onPointerMove(e) {
+          if (!dragMode) return;
+          const pt = e.touches ? e.touches[0] : e;
+          const dx = pt.clientX - startPt.x;
+          const dy = pt.clientY - startPt.y;
+          if (dragMode === "move") {
+            boxRect.x = startBox.x + dx;
+            boxRect.y = startBox.y + dy;
+          } else if (dragMode === "resize") {
+            boxRect.w = startBox.w + dx;
+            boxRect.h = currentRatio ? (startBox.w + dx) / currentRatio : (startBox.h + dy);
+          }
+          paintBox();
+        }
+
+        function onPointerUp() {
+          dragMode = null;
+        }
+
+        box.addEventListener("mousedown", onPointerDown);
+        box.addEventListener("touchstart", onPointerDown, { passive: false });
+        window.addEventListener("mousemove", onPointerMove);
+        window.addEventListener("touchmove", onPointerMove, { passive: false });
+        window.addEventListener("mouseup", onPointerUp);
+        window.addEventListener("touchend", onPointerUp);
+
+        let videoDuration = 0;
+        let stopAtTimer = null;
+
+        if (!isVideo) {
+          mediaEl.onload = () => resetCropBox();
+        } else {
+          mediaEl.onloadedmetadata = () => {
+            videoDuration = Number.isFinite(mediaEl.duration) && mediaEl.duration > 0 ? mediaEl.duration : 10;
+            const endInp = document.getElementById("trimEndInput");
+            const startInp = document.getElementById("trimStartInput");
+            if (startInp) startInp.max = videoDuration.toFixed(1);
+            if (endInp) {
+              endInp.max = videoDuration.toFixed(1);
+              endInp.value = Math.min(videoDuration, Math.max(0.5, Number(endInp.value) || videoDuration)).toFixed(1);
+            }
+            updateTrimLabel();
+            resetCropBox();
+          };
+          mediaEl.ontimeupdate = () => {
+            const endSec = Number(document.getElementById("trimEndInput")?.value || videoDuration);
+            if (mediaEl.currentTime >= endSec) {
+              mediaEl.pause();
+            }
+          };
+        }
+
+        function updateTrimLabel() {
+          const s = Math.max(0, Number(document.getElementById("trimStartInput")?.value || 0));
+          const e = Math.max(s + 0.2, Number(document.getElementById("trimEndInput")?.value || videoDuration));
+          const lbl = document.getElementById("trimDurationLabel");
+          if (lbl) lbl.textContent = `Độ dài cắt: ${(e - s).toFixed(1)}s / Tổng ${videoDuration.toFixed(1)}s`;
+        }
+
+        window.syncTrimInputs = function () {
+          const startInp = document.getElementById("trimStartInput");
+          const endInp = document.getElementById("trimEndInput");
+          if (!startInp || !endInp) return;
+          let s = Math.max(0, Math.min(Number(startInp.value) || 0, videoDuration));
+          let e = Math.max(s + 0.2, Math.min(Number(endInp.value) || videoDuration, videoDuration));
+          startInp.value = s.toFixed(1);
+          endInp.value = e.toFixed(1);
+          updateTrimLabel();
+          mediaEl.currentTime = s;
+        };
+
+        window.previewTrimSegment = function () {
+          const s = Math.max(0, Number(document.getElementById("trimStartInput")?.value || 0));
+          const e = Math.max(s + 0.2, Number(document.getElementById("trimEndInput")?.value || videoDuration));
+          clearTimeout(stopAtTimer);
+          mediaEl.currentTime = s;
+          mediaEl.play().catch(() => {});
+          stopAtTimer = setTimeout(() => mediaEl.pause(), Math.max(200, (e - s) * 1000));
+        };
+
+        function finishWithFile(resultFile) {
+          if (typeof activeMediaEditorCleanup === "function") {
+            activeMediaEditorCleanup();
+            activeMediaEditorCleanup = null;
+          }
+          const fn = activeMediaEditorResolver;
+          activeMediaEditorResolver = null;
+          document.getElementById("subModal").classList.add("hidden");
+          document.getElementById("subModalContent").innerHTML = "";
+          if (fn) fn(resultFile);
+        }
+
+        activeMediaEditorCleanup = () => {
+          clearTimeout(stopAtTimer);
+          window.removeEventListener("mousemove", onPointerMove);
+          window.removeEventListener("touchmove", onPointerMove);
+          window.removeEventListener("mouseup", onPointerUp);
+          window.removeEventListener("touchend", onPointerUp);
+          URL.revokeObjectURL(objectUrl);
+        };
+
+        window.keepOriginalMedia = function () {
+          finishWithFile(file);
+        };
+
+        window.applyCropAndTrim = async function () {
+          const statusEl = document.getElementById("editorProgressStatus");
+          const applyBtn = document.getElementById("applyCropTrimBtn");
+          const sw = stage.clientWidth || 1;
+          const sh = stage.clientHeight || 1;
+
+          const nx = Math.max(0, Math.min(1, boxRect.x / sw));
+          const ny = Math.max(0, Math.min(1, boxRect.y / sh));
+          const nw = Math.max(0.05, Math.min(1 - nx, boxRect.w / sw));
+          const nh = Math.max(0.05, Math.min(1 - ny, boxRect.h / sh));
+
+          if (!isVideo) {
+            const natW = mediaEl.naturalWidth || sw;
+            const natH = mediaEl.naturalHeight || sh;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(nw * natW));
+            canvas.height = Math.max(1, Math.round(nh * natH));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(mediaEl, nx * natW, ny * natH, nw * natW, nh * natH, 0, 0, canvas.width, canvas.height);
+
+            canvas.toBlob(blob => {
+              if (!blob) {
+                finishWithFile(file);
+                return;
+              }
+              const croppedFile = new File([blob], file.name.replace(/(\.[^.]+)?$/, "_cropped.png"), { type: "image/png" });
+              finishWithFile(croppedFile);
+            }, "image/png", 0.96);
+            return;
+          }
+
+          if (typeof MediaRecorder === "undefined") {
+            if (statusEl) statusEl.textContent = "Trình duyệt không hỗ trợ ghi cắt video, sẽ giữ tệp gốc.";
+            finishWithFile(file);
+            return;
+          }
+
+          const startSec = Math.max(0, Number(document.getElementById("trimStartInput")?.value || 0));
+          const endSec = Math.max(startSec + 0.3, Number(document.getElementById("trimEndInput")?.value || videoDuration));
+          const trimMs = Math.round((endSec - startSec) * 1000);
+
+          const vidW = mediaEl.videoWidth || sw;
+          const vidH = mediaEl.videoHeight || sh;
+          const outW = Math.max(64, Math.min(1280, Math.round(nw * vidW)));
+          const outH = Math.max(64, Math.min(720, Math.round(nh * vidH)));
+
+          const vCanvas = document.createElement("canvas");
+          vCanvas.width = outW;
+          vCanvas.height = outH;
+          const vCtx = vCanvas.getContext("2d");
+
+          const canvasStream = vCanvas.captureStream(30);
+          let mimeType = "video/webm;codecs=vp8";
+          if (!MediaRecorder.isTypeSupported(mimeType)) {
+            mimeType = MediaRecorder.isTypeSupported("video/webm") ? "video/webm" : "";
+          }
+          const recorder = mimeType ? new MediaRecorder(canvasStream, { mimeType }) : new MediaRecorder(canvasStream);
+          const chunks = [];
+          recorder.ondataavailable = e => {
+            if (e.data && e.data.size > 0) chunks.push(e.data);
+          };
+
+          applyBtn.disabled = true;
+          if (statusEl) statusEl.textContent = `Đang cắt đoạn ${startSec.toFixed(1)}s - ${endSec.toFixed(1)}s...`;
+
+          mediaEl.currentTime = startSec;
+          await new Promise(r => {
+            const onSeek = () => {
+              mediaEl.removeEventListener("seeked", onSeek);
+              r();
+            };
+            mediaEl.addEventListener("seeked", onSeek);
+          });
+
+          recorder.start();
+          let rafId = 0;
+          const drawFrame = () => {
+            vCtx.drawImage(mediaEl, nx * vidW, ny * vidH, nw * vidW, nh * vidH, 0, 0, outW, outH);
+            if (!mediaEl.paused && !mediaEl.ended && mediaEl.currentTime <= endSec) {
+              rafId = requestAnimationFrame(drawFrame);
+            }
+          };
+
+          await mediaEl.play().catch(() => {});
+          rafId = requestAnimationFrame(drawFrame);
+
+          setTimeout(() => {
+            mediaEl.pause();
+            cancelAnimationFrame(rafId);
+            if (recorder.state !== "inactive") recorder.stop();
+          }, trimMs);
+
+          recorder.onstop = () => {
+            const outBlob = new Blob(chunks, { type: chunks[0]?.type || "video/webm" });
+            const trimmedFile = new File([outBlob], file.name.replace(/(\.[^.]+)?$/, "_trimmed.webm"), { type: outBlob.type });
+            finishWithFile(trimmedFile);
+          };
+        };
+      });
     }
 
     function togglePasswordVisibility(inputId, btn) {
@@ -1114,7 +1608,10 @@
       if (btn) btn.classList.add("active");
       if (tabId === "boardTab") loadLeaderboard();
       if (tabId === "examsTab") renderExams();
-      if (tabId === "settingsTab") renderSubjectQrCards();
+      if (tabId === "settingsTab") {
+        renderSubjectQrCards();
+        renderHeroBanners();
+      }
     }
 
     function applyThemeColor(color) {
@@ -1167,7 +1664,8 @@
             reason: `Quá 24h chưa nộp ảnh minh chứng (${p.subject || "Phiên học"})`,
             penalty: pickRandomPenaltyText(),
             createdAt: new Date().toLocaleString("vi-VN"),
-            completed: false
+            completed: false,
+            proofUrl: ""
           });
         } else {
           keptProofs.push(p);
@@ -1223,7 +1721,8 @@
           reason: `Ngày ${yesterday} không có phiên học nào`,
           penalty: pickRandomPenaltyText(),
           createdAt: new Date().toLocaleString("vi-VN"),
-          completed: false
+          completed: false,
+          proofUrl: ""
         });
       }
 
@@ -1238,7 +1737,8 @@
             reason: `Chưa hoàn thành phạt từ ngày ${baseDay} (trễ ${ovdDays} ngày)`,
             penalty: pickRandomPenaltyText(),
             createdAt: new Date().toLocaleString("vi-VN"),
-            completed: false
+            completed: false,
+            proofUrl: ""
           });
         }
       }
@@ -1249,6 +1749,85 @@
         ? publicConfig.penalties
         : DEFAULT_PENALTIES;
       return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    /* ==================== ẢNH MINH CHỨNG CHO THỬ THÁCH & HÌNH PHẠT ==================== */
+    function triggerProofPicker(onPhotoUploaded) {
+      const picker = document.createElement("input");
+      picker.type = "file";
+      picker.accept = "image/*";
+      picker.onchange = async () => {
+        const rawFile = picker.files && picker.files[0];
+        if (!rawFile) return;
+        const editedFile = await openMediaCropTrimModal(rawFile, "image");
+        const finalFile = editedFile || rawFile;
+        document.getElementById("syncStatus").textContent = "Đang tải ảnh minh chứng lên Cloudinary...";
+        const photoUrl = await uploadMediaToCloudinary(finalFile, "image");
+        if (!photoUrl) {
+          alert("Không lấy được link ảnh minh chứng.");
+          return;
+        }
+        await onPhotoUploaded(photoUrl);
+      };
+      picker.click();
+    }
+
+    function completeChallengeWithProof(chText) {
+      triggerProofPicker(async photoUrl => {
+        if (!Array.isArray(userState.completedChallenges)) userState.completedChallenges = [];
+        const existing = userState.completedChallenges.find(c => (typeof c === "string" ? c : c.text) === chText);
+        if (!existing) {
+          userState.completedChallenges.push({
+            text: chText,
+            proofUrl: photoUrl,
+            completedAt: new Date().toLocaleString("vi-VN")
+          });
+        } else if (typeof existing === "object") {
+          existing.proofUrl = photoUrl;
+          existing.completedAt = new Date().toLocaleString("vi-VN");
+        }
+        userState.journals.unshift({
+          id: "ch_proof_" + Date.now(),
+          title: `Minh chứng thử thách`,
+          content: `${chText}\nĐã nộp ảnh minh chứng hoàn thành thử thách.`,
+          photoUrl,
+          videoUrl: "",
+          createdAt: new Date().toLocaleString("vi-VN")
+        });
+        userState.totalMinutes = Number(userState.totalMinutes || 0) + 15;
+        userState.studyLogs.push({ dayKey: todayKey(0), minutes: 15, subject: "Thử thách" });
+        recalculateStreakAndPenalties();
+        await saveUserData();
+        renderJournals();
+        alert("Đã lưu ảnh minh chứng và hoàn thành thử thách (+15 phút)!");
+      });
+    }
+
+    function finishPenaltyItemWithProof(penId) {
+      const item = (userState.penaltyHistory || []).find(x => x.id === penId);
+      if (!item) return;
+      triggerProofPicker(async photoUrl => {
+        item.completed = true;
+        item.proofUrl = photoUrl;
+        item.completedAt = new Date().toLocaleString("vi-VN");
+        userState.journals.unshift({
+          id: "pen_proof_" + Date.now(),
+          title: `Minh chứng hình phạt`,
+          content: `Hình phạt: ${item.penalty}\nLý do: ${item.reason || "Hình phạt học tập"}`,
+          photoUrl,
+          videoUrl: "",
+          createdAt: new Date().toLocaleString("vi-VN")
+        });
+        userState.totalMinutes = Number(userState.totalMinutes || 0) + 20;
+        userState.studyLogs.push({ dayKey: todayKey(0), minutes: 20, subject: "Hoàn thành phạt" });
+        recalculateStreakAndPenalties();
+        await saveUserData();
+        renderJournals();
+        if (!document.getElementById("subModal").classList.contains("hidden")) {
+          openPenaltyListModal();
+        }
+        alert("Đã nộp ảnh minh chứng hoàn tất hình phạt (+20 phút)!");
+      });
     }
 
     function updateStatsUI() {
@@ -1282,28 +1861,27 @@
       const chEl = document.getElementById("challengesList");
       if (chEl) {
         const list = Array.isArray(publicConfig.challenges) ? publicConfig.challenges : [];
-        const doneSet = new Set(userState.completedChallenges || []);
+        const completedArr = Array.isArray(userState.completedChallenges) ? userState.completedChallenges : [];
+        const doneMap = new Map();
+        completedArr.forEach(c => {
+          if (typeof c === "string") doneMap.set(c, "");
+          else if (c && c.text) doneMap.set(c.text, c.proofUrl || "");
+        });
+
         chEl.innerHTML = list.length ? list.map((ch, i) => {
-          const isDone = doneSet.has(ch);
+          const isDone = doneMap.has(ch);
+          const proofUrl = doneMap.get(ch) || "";
           return `
-            <div class="between" style="padding: 8px 0; border-bottom: 1px solid var(--border);">
-              <span style="font-size: 14px;"><strong>#${i + 1}</strong> ${escapeHtml(ch)}</span>
-              <button type="button" class="small ${isDone ? "secondary" : ""}" onclick="completeChallenge('${escapeJs(ch)}')">${isDone ? "✅ Đã xong" : "Hoàn thành (+15p)"}</button>
+            <div style="padding: 10px 0; border-bottom: 1px solid var(--border);">
+              <div class="between">
+                <span style="font-size: 14px;"><strong>#${i + 1}</strong> ${escapeHtml(ch)}</span>
+                <button type="button" class="small ${isDone ? "secondary" : ""}" onclick="completeChallengeWithProof('${escapeJs(ch)}')">${isDone ? "📸 Cập nhật minh chứng" : "📸 Minh chứng & Xong (+15p)"}</button>
+              </div>
+              ${proofUrl ? `<div class="media-preview"><img src="${escapeHtml(proofUrl)}" alt="Ảnh minh chứng thử thách" loading="lazy" onclick="openLightbox('${escapeHtml(proofUrl)}')" /></div>` : ""}
             </div>
           `;
         }).join("") : "<p>Chưa có thử thách nào.</p>";
       }
-    }
-
-    async function completeChallenge(chText) {
-      if (!Array.isArray(userState.completedChallenges)) userState.completedChallenges = [];
-      if (!userState.completedChallenges.includes(chText)) {
-        userState.completedChallenges.push(chText);
-      }
-      userState.totalMinutes = Number(userState.totalMinutes || 0) + 15;
-      userState.studyLogs.push({ dayKey: todayKey(0), minutes: 15, subject: "Thử thách" });
-      recalculateStreakAndPenalties();
-      await saveUserData();
     }
 
     async function spinPenaltyNow() {
@@ -1313,7 +1891,8 @@
         reason: "Quay hình phạt học tập",
         penalty: pickRandomPenaltyText(),
         createdAt: new Date().toLocaleString("vi-VN"),
-        completed: false
+        completed: false,
+        proofUrl: ""
       });
       await saveUserData();
       openPenaltyListModal();
@@ -1323,35 +1902,28 @@
       const list = userState.penaltyHistory || [];
       document.getElementById("subModalContent").innerHTML = `
         <div class="between" style="margin-bottom: 12px;">
-          <h3 style="margin: 0;">⚖️ Lịch sử hình phạt</h3>
+          <h3 style="margin: 0;">⚖️ Lịch sử & Ảnh minh chứng hình phạt</h3>
           <button type="button" class="secondary small" onclick="closeSubModal()">Đóng</button>
         </div>
         ${list.length ? list.map(p => `
           <div class="journal-item" style="margin-top: 8px;">
             <div class="between">
               <strong>${escapeHtml(p.reason || "Hình phạt")}</strong>
-              <span class="badge-pill" style="margin: 0;">${p.completed ? "✅ Đã xong" : "⏳ Chưa xong"}</span>
+              <span class="badge-pill" style="margin: 0;">${p.completed ? "✅ Đã có minh chứng" : "⏳ Chờ minh chứng"}</span>
             </div>
             <p style="margin: 6px 0; color: var(--text);">${escapeHtml(p.penalty)}</p>
-            <div class="between">
+            ${p.proofUrl ? `<div class="media-preview"><img src="${escapeHtml(p.proofUrl)}" alt="Ảnh minh chứng phạt" loading="lazy" onclick="openLightbox('${escapeHtml(p.proofUrl)}')" /></div>` : ""}
+            <div class="between" style="margin-top: 8px;">
               <span style="font-size: 12px; color: var(--muted);">${escapeHtml(p.createdAt || "")}</span>
-              ${!p.completed ? `<button type="button" class="small" onclick="finishPenaltyItem('${escapeJs(p.id)}')">Xong phạt (+20p)</button>` : ""}
+              ${!p.completed
+                ? `<button type="button" class="small" onclick="finishPenaltyItemWithProof('${escapeJs(p.id)}')">📸 Minh chứng & Xong (+20p)</button>`
+                : `<button type="button" class="secondary small" onclick="finishPenaltyItemWithProof('${escapeJs(p.id)}')">📸 Đổi ảnh</button>`
+              }
             </div>
           </div>
         `).join("") : "<p>Không có hình phạt nào. Làm tốt lắm!</p>"}
       `;
       document.getElementById("subModal").classList.remove("hidden");
-    }
-
-    async function finishPenaltyItem(penId) {
-      const item = (userState.penaltyHistory || []).find(x => x.id === penId);
-      if (!item) return;
-      item.completed = true;
-      userState.totalMinutes = Number(userState.totalMinutes || 0) + 20;
-      userState.studyLogs.push({ dayKey: todayKey(0), minutes: 20, subject: "Hoàn thành phạt" });
-      recalculateStreakAndPenalties();
-      await saveUserData();
-      openPenaltyListModal();
     }
 
     function getLocalCacheKey(uid) {
@@ -1373,6 +1945,7 @@
           publicConfig = {
             brandName: val.brandName || "Personal Study Hub",
             brandSub: val.brandSub || "Học tập đều đặn · Đồng bộ đám mây",
+            heroImageUrl: val.heroImageUrl || "",
             sharedSubjects: Array.isArray(val.sharedSubjects) ? val.sharedSubjects : DEFAULT_SHARED_SUBJECTS.slice(),
             penalties: Array.isArray(val.penalties) ? val.penalties : DEFAULT_PENALTIES.slice(),
             challenges: Array.isArray(val.challenges) ? val.challenges : DEFAULT_CHALLENGES.slice()
@@ -1381,6 +1954,7 @@
       } catch (e) {}
       document.title = publicConfig.brandName;
       document.getElementById("authBrandBadge").textContent = publicConfig.brandName;
+      renderHeroBanners();
     }
 
     async function saveUserData() {
@@ -1447,6 +2021,7 @@
 
       renderAvatarBadge(document.getElementById("headerAvatar"), userState.displayName, userState.avatarUrl);
       renderAvatarBadge(document.getElementById("settingsAvatar"), userState.displayName, userState.avatarUrl);
+      renderHeroBanners();
 
       document.documentElement.style.setProperty("--blur-amount", userState.anonymousBoard ? "6px" : "0px");
       applyThemeColor(userState.themeColor || "#2563eb");
@@ -1721,17 +2296,19 @@
       const note = document.getElementById("proofNoteInput").value.trim();
       const statusEl = document.getElementById("proofStatus");
       const btn = document.getElementById("submitProofBtn");
-      const file = fileInput.files && fileInput.files[0];
+      const rawFile = fileInput.files && fileInput.files[0];
 
-      if (!file) {
+      if (!rawFile) {
         statusEl.textContent = "Hãy chọn hoặc chụp một ảnh minh chứng trước.";
         return;
       }
 
       btn.disabled = true;
-      statusEl.textContent = "Đang tải ảnh minh chứng lên Cloudinary...";
       try {
-        const photoUrl = await uploadMediaToCloudinary(file, "image");
+        const editedFile = await openMediaCropTrimModal(rawFile, "image");
+        const finalFile = editedFile || rawFile;
+        statusEl.textContent = "Đang tải ảnh minh chứng lên Cloudinary...";
+        const photoUrl = await uploadMediaToCloudinary(finalFile, "image");
         const firstPending = (userState.pendingProofs || []).shift();
         const subject = (firstPending && firstPending.subject) || document.getElementById("subjectInput").value.trim() || "Phiên học";
         userState.journals.unshift({
@@ -1866,17 +2443,20 @@
       const statusEl = document.getElementById("journalStatus");
       const btn = document.getElementById("addJournalBtn");
 
-      const photoFile = photoInput.files && photoInput.files[0];
-      const videoFile = videoInput.files && videoInput.files[0];
+      const rawPhoto = photoInput.files && photoInput.files[0];
+      const rawVideo = videoInput.files && videoInput.files[0];
 
-      if (!content && !photoFile && !videoFile) {
+      if (!content && !rawPhoto && !rawVideo) {
         statusEl.textContent = "Hãy nhập nội dung hoặc chọn ảnh/video trước khi lưu.";
         return;
       }
 
       btn.disabled = true;
-      statusEl.textContent = "Đang tải tệp lên Cloudinary...";
       try {
+        const photoFile = rawPhoto ? ((await openMediaCropTrimModal(rawPhoto, "image")) || rawPhoto) : null;
+        const videoFile = rawVideo ? ((await openMediaCropTrimModal(rawVideo, "video")) || rawVideo) : null;
+
+        statusEl.textContent = "Đang tải tệp lên Cloudinary...";
         const photoUrl = photoFile ? await uploadMediaToCloudinary(photoFile, "image") : "";
         const videoUrl = videoFile ? await uploadMediaToCloudinary(videoFile, "video") : "";
 
@@ -2038,12 +2618,14 @@
 
     /* ==================== CÀI ĐẶT, AVATAR & MÃ QR ==================== */
     async function handleAvatarUpload(ev) {
-      const file = ev.target.files && ev.target.files[0];
-      if (!file) return;
+      const rawFile = ev.target.files && ev.target.files[0];
+      if (!rawFile) return;
       const statusEl = document.getElementById("settingsStatus");
-      statusEl.textContent = "Đang tải ảnh đại diện lên Cloudinary...";
       try {
-        const url = await uploadMediaToCloudinary(file, "image");
+        const editedFile = await openMediaCropTrimModal(rawFile, "image");
+        const finalFile = editedFile || rawFile;
+        statusEl.textContent = "Đang tải ảnh đại diện lên Cloudinary...";
+        const url = await uploadMediaToCloudinary(finalFile, "image");
         userState.avatarUrl = url;
         renderAvatarBadge(document.getElementById("headerAvatar"), userState.displayName, url);
         renderAvatarBadge(document.getElementById("settingsAvatar"), userState.displayName, url);
@@ -2064,6 +2646,7 @@
       document.getElementById("welcomeTitle").textContent = `Xin chào, ${userState.displayName}`;
       renderAvatarBadge(document.getElementById("headerAvatar"), userState.displayName, userState.avatarUrl);
       renderAvatarBadge(document.getElementById("settingsAvatar"), userState.displayName, userState.avatarUrl);
+      renderHeroBanners();
       syncOnboardingAndSubjects();
 
       statusEl.textContent = "Đang lưu cài đặt...";
@@ -2207,6 +2790,7 @@
         document.getElementById("appSection").classList.remove("hidden");
         await loadUserData(user.uid);
       } else {
+        await loadPublicConfig();
         document.getElementById("authSection").classList.remove("hidden");
         document.getElementById("appSection").classList.add("hidden");
       }
