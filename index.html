@@ -533,6 +533,7 @@
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -550,8 +551,10 @@ const firebaseConfig = {
 };
 
 firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
 const rtdb = firebase.database();
-const RTDB_PATH = "psh_v2_db";
+const PUBLIC_PATH = "psh_v2_public";
+const USERS_PATH = "psh_v2_users";
 const STORAGE_KEY = "PSH_WEB_V2_DATA";
 const PRIMARY_OWNER_ID = "ID-0001";
 const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
@@ -594,6 +597,8 @@ const FUNNY_NICKNAMES = [
 const SIM_TRAITS = ["ngoan", "bình thường", "hư"];
 
 let lastFunnyNickIndex = -1;
+let authMode = "login";
+let publicRemoteData = null;
 
 function pickFunnyNickname(currentVal = "") {
   const candidates = FUNNY_NICKNAMES.filter((name, idx) => idx !== lastFunnyNickIndex && name !== currentVal);
@@ -639,7 +644,7 @@ const DEFAULT_CHALLENGES = [
   "Hoàn thành 5 buổi điểm danh môn học và viết 3 trang nhật ký."
 ];
 
-/* ==================== MÔ PHỎNG 30 TÀI KHOẢN (NGOAN / BÌNH THƯỜNG / HƯ) ==================== */
+/* ==================== MÔ PHỎNG 30 TÀI KHOẢN ==================== */
 function hashStringSeed(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
@@ -744,7 +749,7 @@ function refreshSimulatedPeersNow() {
   const salt = Math.floor(Math.random() * 9000) + 2;
   db.simulatedPeers = createInitialSimulatedPeers(salt);
   saveDb(true);
-  showToast("Đã cập nhật nhịp hoạt động mới cho 30 bạn học (ngoan / bình thường / hư)!");
+  showToast("Đã cập nhật nhịp hoạt động mới cho 30 bạn học!");
   render();
 }
 
@@ -790,7 +795,7 @@ let cropState = {
   startRect: null
 };
 
-/* ==================== TIỆN ÍCH CHUNG & AN TOÀN DỮ LIỆU ==================== */
+/* ==================== TIỆN ÍCH CHUNG ==================== */
 function todayKey(offsetDays = 0) {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
@@ -873,7 +878,7 @@ function showToast(msg) {
   }
 }
 
-/* ==================== TRÌNH PHÁT CLIP KHUNG HÌNH THEO TỈ LỆ GỐC ==================== */
+/* ==================== TRÌNH PHÁT CLIP ==================== */
 window._clipPlayerTimers = window._clipPlayerTimers || {};
 
 function stopAllClipPlayers() {
@@ -973,7 +978,7 @@ function renderVideoTag(src, extraStyle = "", idAttr = "") {
   return `<video${idPart} src="${escapeAttr(safe)}" controls playsinline preload="metadata" class="media-frame"${stylePart}></video>`;
 }
 
-/* ==================== LIGHTBOX XEM ẢNH / VIDEO & TẢI TỆP ==================== */
+/* ==================== LIGHTBOX XEM ẢNH / VIDEO ==================== */
 function downloadMediaDataUrl(src, filenameBase = "anh-minh-chung") {
   const safeSrc = safeMediaSrc(src);
   if (!safeSrc) { showToast("Không có dữ liệu tệp hợp lệ để tải."); return; }
@@ -1065,6 +1070,45 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* ==================== KHỞI TẠO & LƯU TRỮ DỮ LIỆU ==================== */
+function buildDefaultUserProfile(uid = "", email = "") {
+  const isOwnerEmail = String(email || "").trim().toLowerCase() === PRIMARY_OWNER_EMAIL.toLowerCase();
+  const cleanId = uid || (isOwnerEmail ? PRIMARY_OWNER_ID : `USR-${Math.floor(1000 + Math.random() * 8999)}`);
+  return {
+    id: cleanId,
+    email: email || (isOwnerEmail ? PRIMARY_OWNER_EMAIL : ""),
+    role: isOwnerEmail ? "owner" : "member",
+    learnerType: "Học sinh",
+    active: true,
+    nickname: isOwnerEmail ? "Chủ" : ((email || "Học viên").split("@")[0] || "Học viên"),
+    gender: "Nữ",
+    birthDate: "",
+    avatar: "",
+    theme: "light",
+    accent: DEFAULT_ACCENT,
+    leaderboardAnonymous: false,
+    checkinMethod: null,
+    subjectPoolMode: "all",
+    focusMinutes: 25,
+    pomodoroEnabled: true,
+    pomodoroBreakMinutes: 5,
+    customSubjects: [],
+    privateData: {
+      streak: 0,
+      streakRestores: 0,
+      restoredDays: [],
+      awardedWeekMilestones: [],
+      clearedPenaltyDays: [],
+      activeFocusSession: null,
+      studyLogs: [],
+      pendingProofs: [],
+      penaltyHistory: [],
+      completedChallenges: [],
+      journals: [],
+      exams: []
+    }
+  };
+}
+
 function createDefaultDb() {
   return {
     sessionUserId: null,
@@ -1074,43 +1118,7 @@ function createDefaultDb() {
     penalties: [...DEFAULT_PENALTIES],
     challenges: [...DEFAULT_CHALLENGES],
     simulatedPeers: createInitialSimulatedPeers(1),
-    users: [
-      {
-        id: PRIMARY_OWNER_ID,
-        email: PRIMARY_OWNER_EMAIL,
-        passwordHash: btoa("MatKhauChuGoc@2026"),
-        role: "owner",
-        learnerType: "Học sinh",
-        active: true,
-        nickname: "Chủ",
-        gender: "Nữ",
-        birthDate: "2008-01-01",
-        avatar: "",
-        theme: "light",
-        accent: DEFAULT_ACCENT,
-        leaderboardAnonymous: false,
-        checkinMethod: null,
-        subjectPoolMode: "all",
-        focusMinutes: 25,
-        pomodoroEnabled: true,
-        pomodoroBreakMinutes: 5,
-        customSubjects: [],
-        privateData: {
-          streak: 0,
-          streakRestores: 0,
-          restoredDays: [],
-          awardedWeekMilestones: [],
-          clearedPenaltyDays: [],
-          activeFocusSession: null,
-          studyLogs: [],
-          pendingProofs: [],
-          penaltyHistory: [],
-          completedChallenges: [],
-          journals: [],
-          exams: []
-        }
-      }
-    ]
+    users: [buildDefaultUserProfile(PRIMARY_OWNER_ID, PRIMARY_OWNER_EMAIL)]
   };
 }
 
@@ -1170,9 +1178,66 @@ function normalizeSimulatedPeers(rawPeers) {
   });
 }
 
+function normalizeSingleUser(usr, fallbackUid = "") {
+  const uid = String((usr && usr.id) || fallbackUid || "").trim();
+  const email = String((usr && usr.email) || "").trim();
+  const isOwner = uid === PRIMARY_OWNER_ID || email.toLowerCase() === PRIMARY_OWNER_EMAIL.toLowerCase() || (usr && usr.role === "owner");
+  const pd = (usr && usr.privateData) || {};
+  const { passwordHash, ...cleanUsr } = (usr || {});
+
+  return {
+    ...cleanUsr,
+    id: uid || (isOwner ? PRIMARY_OWNER_ID : "USR-0000"),
+    email,
+    role: isOwner ? "owner" : "member",
+    learnerType: normalizeLearnerType(usr && usr.learnerType),
+    active: isOwner ? true : (usr ? usr.active !== false : true),
+    nickname: String((usr && usr.nickname) || (isOwner ? "Chủ" : (email.split("@")[0] || "Học viên"))).trim(),
+    gender: (usr && usr.gender) || "Nữ",
+    birthDate: (usr && usr.birthDate) || "",
+    avatar: safeMediaSrc(usr && usr.avatar),
+    theme: (usr && usr.theme) === "dark" ? "dark" : "light",
+    accent: (usr && usr.accent) || DEFAULT_ACCENT,
+    leaderboardAnonymous: Boolean(usr && usr.leaderboardAnonymous),
+    checkinMethod: (usr && usr.checkinMethod) || null,
+    subjectPoolMode: (usr && usr.subjectPoolMode) || "all",
+    focusMinutes: Math.max(1, parseInt(usr && usr.focusMinutes, 10) || 25),
+    pomodoroEnabled: usr && typeof usr.pomodoroEnabled === "boolean" ? usr.pomodoroEnabled : true,
+    pomodoroBreakMinutes: Math.max(1, parseInt(usr && usr.pomodoroBreakMinutes, 10) || 5),
+    customSubjects: (Array.isArray(usr && usr.customSubjects) ? usr.customSubjects : []).map((s) => normalizeSubjectItem(s, "personal")).filter(Boolean),
+    privateData: {
+      streak: typeof pd.streak === "number" ? pd.streak : 0,
+      streakRestores: typeof pd.streakRestores === "number" ? pd.streakRestores : 0,
+      restoredDays: Array.isArray(pd.restoredDays) ? pd.restoredDays : [],
+      awardedWeekMilestones: Array.isArray(pd.awardedWeekMilestones) ? pd.awardedWeekMilestones : [],
+      clearedPenaltyDays: Array.isArray(pd.clearedPenaltyDays) ? pd.clearedPenaltyDays : [],
+      activeFocusSession: normalizeActiveFocusSession(pd.activeFocusSession),
+      studyLogs: Array.isArray(pd.studyLogs) ? pd.studyLogs : [],
+      pendingProofs: Array.isArray(pd.pendingProofs) ? pd.pendingProofs : [],
+      penaltyHistory: (Array.isArray(pd.penaltyHistory) ? pd.penaltyHistory : []).map((p) => ({
+        ...p,
+        proofPhoto: safeMediaSrc(p && p.proofPhoto)
+      })),
+      completedChallenges: Array.isArray(pd.completedChallenges) ? pd.completedChallenges : [],
+      journals: (Array.isArray(pd.journals) ? pd.journals : []).map((j) => ({
+        ...j,
+        photo: safeMediaSrc(j && j.photo),
+        video: safeMediaSrc(j && j.video)
+      })),
+      exams: (Array.isArray(pd.exams) ? pd.exams : []).map((ex) => ({
+        ...ex,
+        mistakes: Array.isArray(ex && ex.mistakes) ? ex.mistakes : [],
+        subjects: (Array.isArray(ex && ex.subjects) ? ex.subjects : []).map((s) => ({
+          ...s,
+          score: typeof s.score === "number" ? s.score : parseFloat(String(s.score || "").replace(",", "."))
+        }))
+      }))
+    }
+  };
+}
+
 function mergeParsedDb(parsed) {
   const base = createDefaultDb();
-  const primaryTemplate = base.users[0];
   const rawUsers = (parsed && Array.isArray(parsed.users) && parsed.users.length) ? parsed.users : base.users;
 
   const hasExplicitShared = parsed && Array.isArray(parsed.sharedSubjects);
@@ -1192,56 +1257,7 @@ function mergeParsedDb(parsed) {
   const normalizedPeers = normalizeSimulatedPeers(parsed && parsed.simulatedPeers);
   advanceSimulatedPeersToToday(normalizedPeers);
 
-  const normalizedUsers = rawUsers.map((usr) => {
-    const isPrimary = usr && usr.id === PRIMARY_OWNER_ID;
-    const pd = (usr && usr.privateData) || {};
-    return {
-      ...usr,
-      id: isPrimary ? PRIMARY_OWNER_ID : usr.id,
-      email: (usr && usr.email) || (isPrimary ? primaryTemplate.email : ""),
-      passwordHash: (usr && usr.passwordHash) || (isPrimary ? primaryTemplate.passwordHash : ""),
-      role: isPrimary ? "owner" : (usr && usr.role === "owner" ? "owner" : "member"),
-      learnerType: normalizeLearnerType(usr && usr.learnerType),
-      active: isPrimary ? true : (usr.active !== false),
-      avatar: safeMediaSrc(usr && usr.avatar),
-      accent: (usr && usr.accent) || DEFAULT_ACCENT,
-      leaderboardAnonymous: Boolean(usr && usr.leaderboardAnonymous),
-      subjectPoolMode: (usr && usr.subjectPoolMode) || "all",
-      pomodoroEnabled: usr && typeof usr.pomodoroEnabled === "boolean" ? usr.pomodoroEnabled : true,
-      pomodoroBreakMinutes: Math.max(1, parseInt(usr && usr.pomodoroBreakMinutes, 10) || 5),
-      customSubjects: (Array.isArray(usr && usr.customSubjects) ? usr.customSubjects : []).map((s) => normalizeSubjectItem(s, "personal")).filter(Boolean),
-      privateData: {
-        streak: typeof pd.streak === "number" ? pd.streak : 0,
-        streakRestores: typeof pd.streakRestores === "number" ? pd.streakRestores : 0,
-        restoredDays: Array.isArray(pd.restoredDays) ? pd.restoredDays : [],
-        awardedWeekMilestones: Array.isArray(pd.awardedWeekMilestones) ? pd.awardedWeekMilestones : [],
-        clearedPenaltyDays: Array.isArray(pd.clearedPenaltyDays) ? pd.clearedPenaltyDays : [],
-        activeFocusSession: normalizeActiveFocusSession(pd.activeFocusSession),
-        studyLogs: Array.isArray(pd.studyLogs) ? pd.studyLogs : [],
-        pendingProofs: Array.isArray(pd.pendingProofs) ? pd.pendingProofs : [],
-        penaltyHistory: (Array.isArray(pd.penaltyHistory) ? pd.penaltyHistory : []).map((p) => ({
-          ...p,
-          proofPhoto: safeMediaSrc(p && p.proofPhoto)
-        })),
-        completedChallenges: Array.isArray(pd.completedChallenges) ? pd.completedChallenges : [],
-        journals: (Array.isArray(pd.journals) ? pd.journals : []).map((j) => ({
-          ...j,
-          photo: safeMediaSrc(j && j.photo),
-          video: safeMediaSrc(j && j.video)
-        })),
-        exams: (Array.isArray(pd.exams) ? pd.exams : []).map((ex) => ({
-          ...ex,
-          mistakes: Array.isArray(ex && ex.mistakes) ? ex.mistakes : [],
-          subjects: (Array.isArray(ex && ex.subjects) ? ex.subjects : []).map((s) => ({
-            ...s,
-            score: typeof s.score === "number" ? s.score : parseFloat(String(s.score || "").replace(",", "."))
-          }))
-        }))
-      }
-    };
-  });
-
-  if (!normalizedUsers.some((u) => u.id === PRIMARY_OWNER_ID)) normalizedUsers.unshift(primaryTemplate);
+  const normalizedUsers = rawUsers.map((usr) => normalizeSingleUser(usr));
   const safeTab = (parsed && parsed.activeTab && parsed.activeTab !== "social") ? parsed.activeTab : "home";
   const rawBrand = (parsed && parsed.brand) || {};
   const mergedBrand = {
@@ -1281,52 +1297,127 @@ function loadDb() {
 
 let db = loadDb();
 
-function getSharedPayload() {
-  const { sessionUserId, activeTab, ...sharedData } = db;
-  return sharedData;
+function getPublicPayload() {
+  return {
+    brand: db.brand || DEFAULT_BRAND,
+    sharedSubjects: db.sharedSubjects || [],
+    penalties: db.penalties || [],
+    challenges: db.challenges || [],
+    simulatedPeers: normalizeSimulatedPeers(db.simulatedPeers)
+  };
 }
 
 function syncToFirebase() {
-  if (isApplyingRemoteDb || typeof rtdb === "undefined" || !hasLoadedInitialRemote) return true;
-  try {
-    const payload = getSharedPayload();
-    lastRemoteSignature = buildSharedSignature(payload);
-    rtdb.ref(RTDB_PATH).set(payload).catch(() => {
-      showToast("Dữ liệu lớn nên lưu cục bộ trên máy; hãy cắt đoạn video ngắn hơn nếu cần đồng bộ cloud.");
-    });
-    return true;
-  } catch (e) {
-    return false;
+  if (isApplyingRemoteDb || typeof rtdb === "undefined" || typeof auth === "undefined") return true;
+  const fbUser = auth.currentUser;
+  if (!fbUser) return false;
+
+  const pubObj = getPublicPayload();
+  const me = db.users.find((u) => u.id === fbUser.uid) || normalizeSingleUser(buildDefaultUserProfile(fbUser.uid, fbUser.email || ""), fbUser.uid);
+
+  const sigObj = { public: pubObj, self: me };
+  const nextSig = buildSharedSignature(sigObj);
+  if (nextSig === lastRemoteSignature) return true;
+  lastRemoteSignature = nextSig;
+
+  rtdb.ref(PUBLIC_PATH).set(pubObj).catch(() => {});
+  rtdb.ref(`${USERS_PATH}/${fbUser.uid}`).set(me).catch(() => {
+    showToast("Dữ liệu lớn nên lưu trên máy; hãy dùng ảnh/video ngắn hơn nếu cần đồng bộ cloud.");
+  });
+  return true;
+}
+
+async function ensureUserProfileLoaded(fbUser) {
+  if (!fbUser || typeof rtdb === "undefined") return null;
+  const uid = fbUser.uid;
+  const snap = await rtdb.ref(`${USERS_PATH}/${uid}`).get();
+  let profile = snap.val();
+
+  if (!profile) {
+    const localMatch = db.users.find((u) => u.id === uid || (fbUser.email && u.email && u.email.toLowerCase() === fbUser.email.toLowerCase()));
+    profile = normalizeSingleUser(
+      localMatch ? { ...localMatch, id: uid, email: fbUser.email || localMatch.email } : buildDefaultUserProfile(uid, fbUser.email || ""),
+      uid
+    );
+    await rtdb.ref(`${USERS_PATH}/${uid}`).set(profile).catch(() => {});
+  } else {
+    profile = normalizeSingleUser({ ...profile, id: uid, email: fbUser.email || profile.email }, uid);
+  }
+
+  const idx = db.users.findIndex((u) => u.id === uid);
+  if (idx >= 0) db.users[idx] = profile;
+  else db.users.push(profile);
+  db.sessionUserId = uid;
+  return profile;
+}
+
+let publicListenerRef = null;
+let userListenerRef = null;
+
+function detachRealtimeListeners() {
+  if (publicListenerRef) {
+    publicListenerRef.off();
+    publicListenerRef = null;
+  }
+  if (userListenerRef) {
+    userListenerRef.off();
+    userListenerRef = null;
   }
 }
 
 function initFirebaseRealtimeSync() {
-  if (typeof rtdb === "undefined") { hasLoadedInitialRemote = true; return; }
-  rtdb.ref(RTDB_PATH).on("value", (snapshot) => {
-    const remoteVal = snapshot.val();
-    const localUsersLen = Array.isArray(db.users) ? db.users.length : 0;
+  if (typeof rtdb === "undefined" || typeof auth === "undefined") {
+    hasLoadedInitialRemote = true;
+    return;
+  }
 
-    if (!remoteVal) {
+  auth.onAuthStateChanged(async (fbUser) => {
+    detachRealtimeListeners();
+
+    if (!fbUser) {
       hasLoadedInitialRemote = true;
-      if (localUsersLen > 1) syncToFirebase();
+      db.sessionUserId = null;
+      saveDb(false);
+      render();
       return;
     }
 
-    const merged = mergeParsedDb({ ...remoteVal, sessionUserId: db.sessionUserId, activeTab: db.activeTab });
-    const nextSig = buildSharedSignature(getSharedPayload());
-    const mergedSig = buildSharedSignature(
-      (() => { const { sessionUserId, activeTab, ...s } = merged; return s; })()
-    );
+    await ensureUserProfileLoaded(fbUser);
     hasLoadedInitialRemote = true;
+    saveDb(false);
+    render();
 
-    if (mergedSig === lastRemoteSignature || mergedSig === nextSig) return;
-    lastRemoteSignature = mergedSig;
+    publicListenerRef = rtdb.ref(PUBLIC_PATH);
+    publicListenerRef.on("value", (snapshot) => {
+      const pubVal = snapshot.val();
+      if (!pubVal) return;
+      publicRemoteData = pubVal;
+      isApplyingRemoteDb = true;
+      db = mergeParsedDb({
+        ...db,
+        ...pubVal,
+        sessionUserId: fbUser.uid,
+        users: db.users
+      });
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+      if (!isAnyOverlayOpen()) render();
+      isApplyingRemoteDb = false;
+    });
 
-    isApplyingRemoteDb = true;
-    db = merged;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
-    if (!isAnyOverlayOpen()) render();
-    isApplyingRemoteDb = false;
+    userListenerRef = rtdb.ref(`${USERS_PATH}/${fbUser.uid}`);
+    userListenerRef.on("value", (snapshot) => {
+      const uVal = snapshot.val();
+      if (!uVal) return;
+      const normalized = normalizeSingleUser({ ...uVal, id: fbUser.uid, email: fbUser.email || uVal.email }, fbUser.uid);
+      isApplyingRemoteDb = true;
+      const idx = db.users.findIndex((x) => x.id === fbUser.uid);
+      if (idx >= 0) db.users[idx] = normalized;
+      else db.users.push(normalized);
+      db.sessionUserId = fbUser.uid;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+      if (!isAnyOverlayOpen()) render();
+      isApplyingRemoteDb = false;
+    });
   });
 }
 
@@ -1577,7 +1668,7 @@ function render() {
   if (!u) {
     bottomNav.style.display = "none";
     document.getElementById("focus-lock-screen").classList.remove("open");
-    headerActions.innerHTML = `<span class="badge">Riêng tư</span>`;
+    headerActions.innerHTML = `<span class="badge">Firebase Auth</span>`;
     renderLoginView();
     return;
   }
@@ -1933,7 +2024,7 @@ function applyCroppedPhoto() {
   }
 }
 
-/* ==================== CẮT VIDEO (3–10 GIÂY) + CẮT KHUNG / NGUYÊN KHUNG GỐC ==================== */
+/* ==================== CẮT VIDEO (3–10 GIÂY) ==================== */
 function onJournalVideoSelected(ev, target = "new") {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
@@ -2279,11 +2370,28 @@ function exportTrimmedVideo() {
   captureNext();
 }
 
-/* ==================== ĐĂNG NHẬP & THIẾT LẬP LẦN ĐẦU ==================== */
+/* ==================== ĐĂNG NHẬP / ĐĂNG KÝ FIREBASE AUTH ==================== */
 function renderLoginView() {
+  const isRegister = authMode === "register";
   document.getElementById("main-content").innerHTML = `
     <div class="card">
-      <div class="card-title">Đăng nhập tài khoản cá nhân</div>
+      <div class="card-title">
+        <span>${isRegister ? "Đăng ký tài khoản mới" : "Đăng nhập tài khoản cá nhân"}</span>
+        <span class="badge">Auth</span>
+      </div>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <button type="button" class="${!isRegister ? "primary" : ""}" onclick="authMode='login';render()">Đăng nhập</button>
+        <button type="button" class="${isRegister ? "primary" : ""}" onclick="authMode='register';render()">Đăng ký</button>
+      </div>
+      ${isRegister ? `
+        <div class="field-group">
+          <label class="field-label">Biệt danh</label>
+          <div class="row" style="gap:6px;">
+            <input id="reg-nick" placeholder="Tên hiển thị của bạn" />
+            <button type="button" class="small" onclick="fillFunnyNickname('reg-nick')">🎲</button>
+          </div>
+        </div>
+      ` : ""}
       <div class="field-group">
         <label class="field-label">Email</label>
         <input id="login-email" type="email" placeholder="nhapemail@vidu.com" autocomplete="username" />
@@ -2291,19 +2399,21 @@ function renderLoginView() {
       <div class="field-group">
         <label class="field-label">Mật khẩu</label>
         <div class="row" style="gap:6px;">
-          <input id="login-pass" type="password" placeholder="••••••••" autocomplete="current-password" />
+          <input id="login-pass" type="password" placeholder="${isRegister ? "Ít nhất 6 ký tự" : "••••••••"}" autocomplete="${isRegister ? "new-password" : "current-password"}" />
           <button type="button" id="toggle-login-pass-btn" class="small" onclick="togglePasswordVisibility('login-pass', 'toggle-login-pass-btn')">👁️</button>
         </div>
       </div>
-      <button class="primary" style="width:100%;margin-top:4px;" onclick="handleLogin()">Đăng nhập</button>
+      <button class="primary" style="width:100%;margin-top:4px;" id="auth-submit-btn" onclick="${isRegister ? "handleRegister()" : "handleLogin()"}">
+        ${isRegister ? "Tạo tài khoản & Vào app" : "Đăng nhập"}
+      </button>
     </div>
 
     <div class="card">
       <div class="card-title">Quy luật học tập tiến bộ</div>
       <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px;">
         <li>Điểm danh môn học bằng quét mã QR thật hoặc bấm trực tiếp, sau đó học theo thời gian cài đặt.</li>
-        <li>Phiên học tính theo mốc thời gian thực nên vẫn duy trì liên tục kể cả khi thoát tab hoặc chuyển ứng dụng cho đến khi bấm hoàn thành hoặc hết giờ.</li>
-        <li>Hết giờ học cần nộp ảnh minh chứng (chọn từ bộ sưu tập hoặc chụp ảnh) trong vòng <strong>24 giờ</strong>; quá 24h chưa nộp sẽ kích hoạt hình phạt học tập ngẫu nhiên.</li>
+        <li>Phiên học tính theo mốc thời gian thực nên vẫn duy trì liên tục kể cả khi thoát tab hoặc chuyển ứng dụng.</li>
+        <li>Hết giờ học cần nộp ảnh minh chứng trong vòng <strong>24 giờ</strong>; quá 24h chưa nộp sẽ kích hoạt hình phạt học tập ngẫu nhiên.</li>
         <li>Chuỗi học liên tiếp sẽ reset nếu bỏ ngày; học tròn 7 ngày nhận thêm <strong>+2 lần khôi phục chuỗi</strong> cho tuần kế tiếp.</li>
       </ul>
     </div>
@@ -2319,21 +2429,78 @@ function togglePasswordVisibility(inputId, btnId) {
   if (btnEl) btnEl.textContent = isHidden ? "🙈" : "👁️";
 }
 
-function handleLogin() {
-  const email = (document.getElementById("login-email").value || "").trim().toLowerCase();
-  const pass = document.getElementById("login-pass").value || "";
-  const found = db.users.find((u) => u.email.toLowerCase() === email && u.passwordHash === btoa(pass));
-  if (!found) { showToast("Email hoặc mật khẩu chưa chính xác."); return; }
-  if (!found.active && found.id !== PRIMARY_OWNER_ID) { showToast("Tài khoản hiện đang bị khóa truy cập."); return; }
-  db.sessionUserId = found.id;
-  db.activeTab = "home";
-  pendingOnboardingLearnerType = normalizeLearnerType(found.learnerType);
-  saveDb(false);
-  showToast(`Chào mừng ${found.nickname}!`);
-  render();
+function formatAuthErrorVi(err) {
+  const code = (err && err.code) || "";
+  if (code === "auth/email-already-in-use") return "Email này đã được đăng ký. Hãy chuyển sang tab Đăng nhập.";
+  if (code === "auth/invalid-email") return "Định dạng email không hợp lệ.";
+  if (code === "auth/weak-password") return "Mật khẩu cần ít nhất 6 ký tự.";
+  if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+    return "Email hoặc mật khẩu chưa đúng.";
+  }
+  return (err && err.message) || "Không thể xác thực tài khoản.";
 }
 
-function logoutUser() {
+async function handleLogin() {
+  const email = (document.getElementById("login-email").value || "").trim();
+  const pass = document.getElementById("login-pass").value || "";
+  if (!email || !pass) { showToast("Vui lòng nhập đầy đủ email và mật khẩu."); return; }
+
+  const btn = document.getElementById("auth-submit-btn");
+  if (btn) { btn.disabled = true; btn.textContent = "Đang đăng nhập..."; }
+
+  try {
+    const cred = await auth.signInWithEmailAndPassword(email, pass);
+    const profile = await ensureUserProfileLoaded(cred.user);
+    if (profile && profile.active === false && profile.id !== PRIMARY_OWNER_ID) {
+      await auth.signOut();
+      showToast("Tài khoản hiện đang bị khóa truy cập.");
+      return;
+    }
+    db.activeTab = "home";
+    pendingOnboardingLearnerType = normalizeLearnerType(profile && profile.learnerType);
+    saveDb(false);
+    showToast(`Chào mừng ${profile ? profile.nickname : cred.user.email}!`);
+  } catch (err) {
+    showToast(formatAuthErrorVi(err));
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Đăng nhập"; }
+  }
+}
+
+async function handleRegister() {
+  const nickInput = (document.getElementById("reg-nick")?.value || "").trim();
+  const email = (document.getElementById("login-email").value || "").trim();
+  const pass = document.getElementById("login-pass").value || "";
+  if (!email || !pass) { showToast("Vui lòng nhập đầy đủ email và mật khẩu."); return; }
+  if (pass.length < 6) { showToast("Mật khẩu cần tối thiểu 6 ký tự."); return; }
+
+  const btn = document.getElementById("auth-submit-btn");
+  if (btn) { btn.disabled = true; btn.textContent = "Đang tạo tài khoản..."; }
+
+  try {
+    const cred = await auth.createUserWithEmailAndPassword(email, pass);
+    const baseProf = buildDefaultUserProfile(cred.user.uid, cred.user.email || email);
+    if (nickInput) baseProf.nickname = nickInput;
+    const norm = normalizeSingleUser(baseProf, cred.user.uid);
+    await rtdb.ref(`${USERS_PATH}/${cred.user.uid}`).set(norm);
+    const idx = db.users.findIndex((u) => u.id === cred.user.uid);
+    if (idx >= 0) db.users[idx] = norm;
+    else db.users.push(norm);
+    db.sessionUserId = cred.user.uid;
+    db.activeTab = "home";
+    saveDb(false);
+    showToast(`Đã tạo tài khoản ${norm.nickname}!`);
+  } catch (err) {
+    showToast(formatAuthErrorVi(err));
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Tạo tài khoản & Vào app"; }
+  }
+}
+
+async function logoutUser() {
+  try {
+    await auth.signOut();
+  } catch (e) {}
   db.sessionUserId = null;
   saveDb(false);
   render();
@@ -2611,9 +2778,9 @@ function renderHomeTab(u) {
           <div style="min-width:0;">
             <div class="row" style="gap:6px;flex-wrap:wrap;">
               <strong style="font-size:16px;">${escapeHtml(u.nickname)}</strong>
-              ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 CHỦ</span>` : `<span class="badge">${escapeHtml(normalizeLearnerType(u.learnerType))}</span>`)}
+              ${u.role === "owner" ? `<span class="badge owner">👑 CHỦ</span>` : `<span class="badge">${escapeHtml(normalizeLearnerType(u.learnerType))}</span>`}
             </div>
-            <div class="muted">${escapeHtml(normalizeLearnerType(u.learnerType))} · ID: ${escapeHtml(u.id)} · 🛡️ Khôi phục: ${restoresLeft}</div>
+            <div class="muted">${escapeHtml(normalizeLearnerType(u.learnerType))} · 🛡️ Khôi phục: ${restoresLeft}</div>
           </div>
         </div>
         <div class="stat-box" style="padding:8px 12px;">
@@ -3189,7 +3356,7 @@ function deleteExamMistake(examId, mistakeId) {
   render();
 }
 
-/* ==================== TAB TIẾN ĐỘ + THỐNG KÊ THEO MÔN + BÁO CÁO TUẦN ==================== */
+/* ==================== TAB TIẾN ĐỘ ==================== */
 function toggleLeaderboardAnonymous() {
   const u = currentUser();
   if (!u) return;
@@ -3353,7 +3520,7 @@ function renderProgressTab(u) {
   `;
 }
 
-/* ==================== TAB NHẬT KÝ (ẢNH + VIDEO) ==================== */
+/* ==================== TAB NHẬT KÝ ==================== */
 function onNewJournalPhotoSelected(ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
@@ -3626,7 +3793,6 @@ function renderProfileTab(u) {
   const emojis = ["📚", "🎓", "⚡", "🖤", "🏛️", "🎯", "✨", "🦉"];
   const currentAccent = (u.accent || DEFAULT_ACCENT).toLowerCase();
   const currentLearnerType = normalizeLearnerType(u.learnerType);
-  const isPrimaryActor = u.id === PRIMARY_OWNER_ID;
 
   const ownerSection = u.role === "owner" ? `
     <div class="card" style="border-color:var(--accent);grid-column:1 / -1;">
@@ -3639,45 +3805,6 @@ function renderProfileTab(u) {
         <input type="file" accept="image/*" onchange="handleBrandImageUpload(event)" />
       </div>
       <button class="primary small" style="margin-bottom:14px;" onclick="saveBrandSettings()">Lưu Tên & Biểu tượng</button>
-
-      <hr style="border:none;border-top:1px solid var(--border);margin:10px 0 14px;" />
-      <div style="font-weight:700;margin-bottom:8px;">Cấp tài khoản học sinh / sinh viên mới</div>
-      <div class="row" style="margin-bottom:8px;">
-        <input id="new-user-nick" placeholder="Biệt danh (tự nhập hoặc bấm 🎲)" />
-        <button type="button" class="small" title="Bốc ngẫu nhiên biệt danh vui nhộn" onclick="fillFunnyNickname('new-user-nick')">🎲 Biệt danh vui</button>
-      </div>
-      <div class="grid-2" style="margin-bottom:8px;">
-        <select id="new-user-learner-type"><option value="Học sinh" selected>🎒 Học sinh</option><option value="Sinh viên">🎓 Sinh viên</option></select>
-        <input id="new-user-email" type="email" placeholder="Email đăng nhập" />
-      </div>
-      <div class="field-group" style="margin-bottom:8px;">
-        <input id="new-user-pass" type="text" placeholder="Mật khẩu tạm thời" />
-      </div>
-      <button class="primary small" style="width:100%;margin-bottom:12px;" onclick="createMemberAccount()">Tạo ID</button>
-
-      <div style="font-weight:700;margin-bottom:8px;">Danh sách tài khoản (${db.users.length})</div>
-      ${db.users.map((mem) => {
-        const isPrimaryTarget = mem.id === PRIMARY_OWNER_ID;
-        const memPenalties = (mem.privateData && mem.privateData.penaltyHistory) || [];
-        return `
-          <div class="list-item">
-            <div class="between" style="align-items:flex-start;">
-              <div>
-                <div class="row" style="gap:6px;flex-wrap:wrap;">
-                  <strong>${escapeHtml(mem.nickname)}</strong> <span class="badge">${escapeHtml(mem.id)}</span>
-                  ${isPrimaryTarget ? `<span class="badge owner">👑 CHỦ GỐC</span>` : mem.role === "owner" ? `<span class="badge owner">👑 CHỦ</span>` : `<span class="badge">${escapeHtml(normalizeLearnerType(mem.learnerType))}</span>`}
-                </div>
-                <div class="muted">${escapeHtml(mem.email)} · ${memPenalties.length} phạt</div>
-              </div>
-              <div class="row" style="gap:4px;flex-wrap:wrap;">
-                ${(isPrimaryActor && !isPrimaryTarget) ? `<button class="small ${mem.role === "owner" ? "" : "primary"}" onclick="toggleOwnerRole('${escapeJs(mem.id)}')">${mem.role === "owner" ? "Gỡ chủ" : "👑 Cấp chủ"}</button>` : ""}
-                ${(!isPrimaryTarget && mem.id !== u.id) ? `<button class="small ${mem.active ? "danger" : "primary"}" onclick="toggleUserActive('${escapeJs(mem.id)}')">${mem.active ? "Khóa" : "Mở"}</button><button class="small danger" onclick="deleteMemberAccount('${escapeJs(mem.id)}')">Xóa</button>` : ""}
-              </div>
-            </div>
-            ${memPenalties.map((pen) => `<div class="between" style="font-size:12px;margin-top:6px;padding-left:8px;border-left:2px solid var(--border);"><span class="muted">${escapeHtml(pen.penalty)}</span><button class="danger small" onclick="deletePenaltyForUser('${escapeJs(mem.id)}', '${escapeJs(pen.id)}')">Xóa phạt</button></div>`).join("")}
-          </div>
-        `;
-      }).join("")}
 
       <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
       <div style="font-weight:700;margin-bottom:8px;">Nội dung hình phạt (${penaltiesList.length})</div>
@@ -3714,7 +3841,7 @@ function renderProfileTab(u) {
         <div>
           <div class="row" style="gap:6px;flex-wrap:wrap;">
             <strong style="font-size:17px;">${escapeHtml(u.nickname)}</strong>
-            ${u.id === PRIMARY_OWNER_ID ? `<span class="badge owner">👑 CHỦ GỐC</span>` : (u.role === "owner" ? `<span class="badge owner">👑 CHỦ</span>` : `<span class="badge">${escapeHtml(currentLearnerType)}</span>`)}
+            ${u.role === "owner" ? `<span class="badge owner">👑 CHỦ</span>` : `<span class="badge">${escapeHtml(currentLearnerType)}</span>`}
           </div>
           <div class="muted">ID: ${escapeHtml(u.id)} · ${escapeHtml(u.email)}</div>
           <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap;">
@@ -3745,14 +3872,11 @@ function renderProfileTab(u) {
         <div><label class="field-label">Giới tính</label><select id="prof-gender"><option value="Nam" ${u.gender === "Nam" ? "selected" : ""}>Nam</option><option value="Nữ" ${u.gender === "Nữ" ? "selected" : ""}>Nữ</option><option value="Khác" ${u.gender === "Khác" ? "selected" : ""}>Khác</option></select></div>
         <div><label class="field-label">Ngày sinh</label><input id="prof-bday" type="date" value="${escapeAttr(u.birthDate || "")}" /></div>
       </div>
-      <div class="grid-2" style="margin-bottom:10px;">
-        <div><label class="field-label">Email đăng nhập</label><input id="prof-email" type="email" value="${escapeAttr(u.email)}" /></div>
-        <div>
-          <label class="field-label">Mật khẩu mới</label>
-          <div class="row" style="gap:6px;">
-            <input id="prof-pass" type="password" placeholder="Để trống nếu giữ cũ" autocomplete="new-password" />
-            <button type="button" id="toggle-prof-pass-btn" class="small" onclick="togglePasswordVisibility('prof-pass', 'toggle-prof-pass-btn')">👁️</button>
-          </div>
+      <div class="field-group">
+        <label class="field-label">Mật khẩu mới (Firebase Auth)</label>
+        <div class="row" style="gap:6px;">
+          <input id="prof-pass" type="password" placeholder="Để trống nếu giữ mật khẩu hiện tại" autocomplete="new-password" />
+          <button type="button" id="toggle-prof-pass-btn" class="small" onclick="togglePasswordVisibility('prof-pass', 'toggle-prof-pass-btn')">👁️</button>
         </div>
       </div>
       <button class="primary" style="width:100%;" onclick="saveProfileInfo()">Lưu thông tin cá nhân</button>
@@ -3826,20 +3950,27 @@ function handleAvatarUpload(ev) {
   openPhotoEditor(file, 1, (url) => { const u = currentUser(); if (!u) return; u.avatar = url; saveDb(); showToast("Đã cập nhật avatar!"); render(); });
 }
 
-function saveProfileInfo() {
+async function saveProfileInfo() {
   const u = currentUser();
   if (!u) return;
   const nick = (document.getElementById("prof-nick").value || "").trim();
-  const email = (document.getElementById("prof-email").value || "").trim();
   const newPass = (document.getElementById("prof-pass").value || "").trim();
-  if (!nick || !email) { showToast("Biệt danh và email không được trống."); return; }
+  if (!nick) { showToast("Biệt danh không được trống."); return; }
   u.nickname = nick;
   u.learnerType = normalizeLearnerType(document.getElementById("prof-learner-type")?.value);
   u.gender = document.getElementById("prof-gender").value;
   u.birthDate = document.getElementById("prof-bday").value;
-  u.email = email;
-  if (newPass) u.passwordHash = btoa(newPass);
-  saveDb();
+
+  if (newPass && auth.currentUser) {
+    try {
+      await auth.currentUser.updatePassword(newPass);
+      showToast("Đã cập nhật mật khẩu mới!");
+    } catch (err) {
+      showToast("Đổi mật khẩu cần đăng nhập lại gần đây; hồ sơ vẫn đã được lưu.");
+    }
+  }
+
+  saveDb(true);
   showToast("Đã lưu thông tin cá nhân!");
   render();
 }
@@ -3905,83 +4036,6 @@ function saveBrandSettings() {
   db.brand.subtitle = (document.getElementById("brand-sub-input").value || "").trim() || DEFAULT_BRAND.subtitle;
   saveDb();
   showToast("Đã lưu thông tin Web!");
-  render();
-}
-
-function createMemberAccount() {
-  const u = currentUser();
-  if (!u || u.role !== "owner") return;
-  const rawNick = (document.getElementById("new-user-nick").value || "").trim();
-  const nick = rawNick || pickFunnyNickname("");
-  const learnerType = normalizeLearnerType(document.getElementById("new-user-learner-type")?.value);
-  const email = (document.getElementById("new-user-email").value || "").trim();
-  const pass = (document.getElementById("new-user-pass").value || "").trim();
-  if (!email || !pass) { showToast("Nhập đủ email và mật khẩu."); return; }
-  if (db.users.some((x) => x.email.toLowerCase() === email.toLowerCase())) { showToast("Email này đã tồn tại."); return; }
-
-  const newId = "ID-" + Math.floor(1003 + Math.random() * 8996);
-  db.users.push({
-    id: newId,
-    email,
-    passwordHash: btoa(pass),
-    role: "member",
-    learnerType,
-    active: true,
-    nickname: nick,
-    gender: "Khác",
-    birthDate: "",
-    avatar: "",
-    theme: "light",
-    accent: DEFAULT_ACCENT,
-    leaderboardAnonymous: false,
-    checkinMethod: null,
-    subjectPoolMode: "all",
-    focusMinutes: 25,
-    pomodoroEnabled: true,
-    pomodoroBreakMinutes: 5,
-    customSubjects: [],
-    privateData: {
-      streak: 0,
-      streakRestores: 0,
-      restoredDays: [],
-      awardedWeekMilestones: [],
-      clearedPenaltyDays: [],
-      activeFocusSession: null,
-      studyLogs: [],
-      pendingProofs: [],
-      penaltyHistory: [],
-      completedChallenges: [],
-      journals: [],
-      exams: []
-    }
-  });
-  saveDb();
-  showToast(`Đã tạo tài khoản ${nick} (${newId})`);
-  render();
-}
-
-function toggleOwnerRole(targetId) {
-  const actor = currentUser();
-  const target = db.users.find((x) => x.id === targetId);
-  if (!actor || actor.id !== PRIMARY_OWNER_ID || !target || targetId === PRIMARY_OWNER_ID) return;
-  target.role = target.role === "owner" ? "member" : "owner";
-  saveDb();
-  render();
-}
-
-function toggleUserActive(id) {
-  const target = db.users.find((x) => x.id === id);
-  if (!target || id === PRIMARY_OWNER_ID) return;
-  target.active = !target.active;
-  saveDb();
-  render();
-}
-
-function deleteMemberAccount(id) {
-  const target = db.users.find((x) => x.id === id);
-  if (!target || id === PRIMARY_OWNER_ID || !confirm(`Xóa tài khoản ${target.nickname} (${id})?`)) return;
-  db.users = db.users.filter((x) => x.id !== id);
-  saveDb();
   render();
 }
 
