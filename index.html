@@ -44,17 +44,106 @@
     body {
       margin: 0;
       font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background:
-        radial-gradient(circle at top left, var(--primary-soft), transparent 42%),
-        radial-gradient(circle at bottom right, rgba(99, 102, 241, 0.09), transparent 45%),
-        var(--bg);
+      background: var(--bg);
       color: var(--text);
       line-height: 1.55;
       min-height: 100vh;
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    /* Lớp khối ánh sáng trôi mềm */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(72px);
+      opacity: 0.42;
+      will-change: transform;
+    }
+
+    [data-theme="dark"] .ambient-orb {
+      opacity: 0.28;
+    }
+
+    .orb-1 {
+      width: 340px;
+      height: 340px;
+      top: -80px;
+      left: -70px;
+      background: var(--primary);
+      animation: driftOrbOne 14s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 300px;
+      height: 300px;
+      top: 32%;
+      right: -90px;
+      background: #38bdf8;
+      animation: driftOrbTwo 18s ease-in-out infinite alternate;
+    }
+
+    .orb-3 {
+      width: 320px;
+      height: 320px;
+      bottom: -95px;
+      left: 22%;
+      background: #818cf8;
+      animation: driftOrbThree 22s ease-in-out infinite alternate;
+    }
+
+    @keyframes driftOrbOne {
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      50% {
+        transform: translate3d(90px, 55px, 0) scale(1.12);
+      }
+      100% {
+        transform: translate3d(35px, 115px, 0) scale(0.95);
+      }
+    }
+
+    @keyframes driftOrbTwo {
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      50% {
+        transform: translate3d(-85px, -45px, 0) scale(1.15);
+      }
+      100% {
+        transform: translate3d(-45px, 65px, 0) scale(0.92);
+      }
+    }
+
+    @keyframes driftOrbThree {
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      50% {
+        transform: translate3d(70px, -75px, 0) scale(1.1);
+      }
+      100% {
+        transform: translate3d(-60px, -35px, 0) scale(0.96);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-orb {
+        animation: none !important;
+      }
+    }
+
     .container {
+      position: relative;
+      z-index: 1;
       max-width: 940px;
       margin: 0 auto;
       padding: 18px 14px 56px;
@@ -634,6 +723,12 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="ambient-orb orb-1"></span>
+    <span class="ambient-orb orb-2"></span>
+    <span class="ambient-orb orb-3"></span>
+  </div>
+
   <div class="container">
     <!-- Đăng nhập / Đăng ký -->
     <section id="authSection" class="card auth-box">
