@@ -555,6 +555,7 @@ const auth = firebase.auth();
 const rtdb = firebase.database();
 const PUBLIC_PATH = "psh_v2_public";
 const USERS_PATH = "psh_v2_users";
+const LEADERBOARD_PATH = "psh_v2_leaderboard";
 const STORAGE_KEY = "PSH_WEB_V2_DATA";
 const PRIMARY_OWNER_ID = "ID-0001";
 const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
@@ -604,6 +605,7 @@ const FUNNY_NICKNAMES = [
 let lastFunnyNickIndex = -1;
 let authMode = "login";
 let publicRemoteData = null;
+let remoteLeaderboardRows = [];
 
 function isExcludedAccount(usr, fbUser) {
   if (!usr) return false;
@@ -1210,6 +1212,22 @@ function getPublicPayload() {
   };
 }
 
+function buildLeaderboardEntry(usr) {
+  const safeAv = safeMediaSrc(usr && usr.avatar);
+  const compactAv = safeAv && safeAv.length < 180000 ? safeAv : "";
+  return {
+    id: usr.id,
+    nickname: String(usr.nickname || "Học viên").trim() || "Học viên",
+    learnerType: normalizeLearnerType(usr.learnerType),
+    active: usr.active !== false,
+    streak: (usr.privateData && usr.privateData.streak) || 0,
+    mins: (((usr.privateData && usr.privateData.studyLogs) || [])).reduce((a, b) => a + (b.minutes || 0), 0),
+    leaderboardAnonymous: Boolean(usr.leaderboardAnonymous),
+    avatar: compactAv,
+    updatedAt: nowIso()
+  };
+}
+
 function syncToFirebase() {
   if (isApplyingRemoteDb || typeof rtdb === "undefined" || typeof auth === "undefined") return true;
   const fbUser = auth.currentUser;
@@ -1217,15 +1235,17 @@ function syncToFirebase() {
 
   const pubObj = getPublicPayload();
   const me = db.users.find((u) => u.id === fbUser.uid) || normalizeSingleUser(buildDefaultUserProfile(fbUser.uid, fbUser.email || ""), fbUser.uid);
+  const lbEntry = buildLeaderboardEntry(me);
 
-  const sigObj = { public: pubObj, self: me };
+  const sigObj = { public: pubObj, self: me, lb: lbEntry };
   const nextSig = buildSharedSignature(sigObj);
   if (nextSig === lastRemoteSignature) return true;
   lastRemoteSignature = nextSig;
 
   rtdb.ref(PUBLIC_PATH).set(pubObj).catch(() => {});
+  rtdb.ref(`${LEADERBOARD_PATH}/${fbUser.uid}`).set(lbEntry).catch(() => {});
   rtdb.ref(`${USERS_PATH}/${fbUser.uid}`).set(me).catch(() => {
-    showToast("Dữ liệu lớn nên lưu trên máy; hãy dùng ảnh/video ngắn hơn nếu cần đồng bộ cloud.");
+    showToast("Dữ liệu lớn nên lưu trên máy; hãy dùng ảnh/video gọn hơn nếu cần đồng bộ cloud.");
   });
   return true;
 }
@@ -1233,8 +1253,13 @@ function syncToFirebase() {
 async function ensureUserProfileLoaded(fbUser) {
   if (!fbUser || typeof rtdb === "undefined") return null;
   const uid = fbUser.uid;
-  const snap = await rtdb.ref(`${USERS_PATH}/${uid}`).get();
-  let profile = snap.val();
+  let profile = null;
+  try {
+    const snap = await rtdb.ref(`${USERS_PATH}/${uid}`).get();
+    profile = snap.val();
+  } catch (e) {
+    profile = null;
+  }
 
   if (!profile) {
     const localMatch = db.users.find((u) => u.id === uid || (fbUser.email && u.email && u.email.toLowerCase() === fbUser.email.toLowerCase()));
@@ -1242,10 +1267,12 @@ async function ensureUserProfileLoaded(fbUser) {
       localMatch ? { ...localMatch, id: uid, email: fbUser.email || localMatch.email } : buildDefaultUserProfile(uid, fbUser.email || ""),
       uid
     );
-    await rtdb.ref(`${USERS_PATH}/${uid}`).set(profile).catch(() => {});
+    rtdb.ref(`${USERS_PATH}/${uid}`).set(profile).catch(() => {});
   } else {
     profile = normalizeSingleUser({ ...profile, id: uid, email: fbUser.email || profile.email }, uid);
   }
+
+  rtdb.ref(`${LEADERBOARD_PATH}/${uid}`).set(buildLeaderboardEntry(profile)).catch(() => {});
 
   const idx = db.users.findIndex((u) => u.id === uid);
   if (idx >= 0) db.users[idx] = profile;
@@ -1255,17 +1282,41 @@ async function ensureUserProfileLoaded(fbUser) {
 }
 
 let publicListenerRef = null;
-let usersCollectionListenerRef = null;
+let leaderboardListenerRef = null;
 
 function detachRealtimeListeners() {
   if (publicListenerRef) {
     publicListenerRef.off();
     publicListenerRef = null;
   }
-  if (usersCollectionListenerRef) {
-    usersCollectionListenerRef.off();
-    usersCollectionListenerRef = null;
+  if (leaderboardListenerRef) {
+    leaderboardListenerRef.off();
+    leaderboardListenerRef = null;
   }
+}
+
+function parseLeaderboardMapToRows(rawMap, fbUser) {
+  const rows = [];
+  if (rawMap && typeof rawMap === "object") {
+    Object.entries(rawMap).forEach(([uidKey, item]) => {
+      if (item && typeof item === "object") {
+        const candidate = {
+          id: item.id || uidKey,
+          nickname: item.nickname || "Học viên",
+          learnerType: normalizeLearnerType(item.learnerType),
+          active: item.active !== false,
+          streak: Number(item.streak) || 0,
+          mins: Number(item.mins) || 0,
+          leaderboardAnonymous: Boolean(item.leaderboardAnonymous),
+          avatar: safeMediaSrc(item.avatar)
+        };
+        if (candidate.active !== false && !isExcludedAccount(candidate, fbUser)) {
+          rows.push(candidate);
+        }
+      }
+    });
+  }
+  return rows;
 }
 
 function initFirebaseRealtimeSync() {
@@ -1279,6 +1330,7 @@ function initFirebaseRealtimeSync() {
 
     if (!fbUser) {
       hasLoadedInitialRemote = true;
+      remoteLeaderboardRows = [];
       db.sessionUserId = null;
       saveDb(false);
       render();
@@ -1305,41 +1357,13 @@ function initFirebaseRealtimeSync() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
       if (!isAnyOverlayOpen()) render();
       isApplyingRemoteDb = false;
-    });
+    }, () => {});
 
-    usersCollectionListenerRef = rtdb.ref(USERS_PATH);
-    usersCollectionListenerRef.on("value", (snapshot) => {
-      const rawMap = snapshot.val();
-      isApplyingRemoteDb = true;
-
-      const remoteUsers = [];
-      if (rawMap && typeof rawMap === "object") {
-        Object.entries(rawMap).forEach(([uidKey, uObj]) => {
-          if (uObj && typeof uObj === "object") {
-            const normU = normalizeSingleUser({ ...uObj, id: uObj.id || uidKey }, uidKey);
-            if (!isExcludedAccount(normU, fbUser)) {
-              remoteUsers.push(normU);
-            } else if (!EXCLUDED_USER_IDS.has(normU.id)) {
-              rtdb.ref(`${USERS_PATH}/${uidKey}`).remove().catch(() => {});
-            }
-          }
-        });
-      }
-
-      const activeCurrent = remoteUsers.find((u) => u.id === fbUser.uid);
-      if (activeCurrent) {
-        db.users = remoteUsers;
-        db.sessionUserId = fbUser.uid;
-      } else {
-        const localSelf = db.users.find((u) => u.id === fbUser.uid) || normalizeSingleUser(buildDefaultUserProfile(fbUser.uid, fbUser.email || ""), fbUser.uid);
-        db.users = [localSelf];
-        db.sessionUserId = fbUser.uid;
-      }
-
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
-      if (!isAnyOverlayOpen()) render();
-      isApplyingRemoteDb = false;
-    });
+    leaderboardListenerRef = rtdb.ref(LEADERBOARD_PATH);
+    leaderboardListenerRef.on("value", (snapshot) => {
+      remoteLeaderboardRows = parseLeaderboardMapToRows(snapshot.val(), fbUser);
+      if (!isAnyOverlayOpen() && db.activeTab === "progress") render();
+    }, () => {});
   });
 }
 
@@ -1727,12 +1751,49 @@ function stopQrCameraScanner() {
   if (qrCameraStream) { qrCameraStream.getTracks().forEach((tr) => tr.stop()); qrCameraStream = null; }
 }
 
-/* ==================== CẮT XÉN & CHỈNH ẢNH RÕ NÉT ==================== */
+/* ==================== CẮT XÉN & CHỈNH ẢNH RÕ NÉT, GỌN NHẸ ==================== */
 function clearCanvasDragListeners() {
   window.removeEventListener("mousemove", handleCropWindowMove);
   window.removeEventListener("mouseup", handleCropWindowUp);
   window.removeEventListener("mousemove", handleVideoCropWindowMove);
   window.removeEventListener("mouseup", handleVideoCropWindowUp);
+}
+
+function encodeCanvasCompactDataUrl(sourceCanvas, maxSide = 1120, quality = 0.78, maxChars = 420000) {
+  let side = Math.max(240, maxSide);
+  let q = Math.min(0.9, Math.max(0.55, quality));
+
+  const renderOnce = (targetSide, targetQ) => {
+    const sw = sourceCanvas.width;
+    const sh = sourceCanvas.height;
+    const scale = Math.min(1, targetSide / Math.max(sw, sh));
+    const dw = Math.max(40, Math.round(sw * scale));
+    const dh = Math.max(40, Math.round(sh * scale));
+
+    const c = document.createElement("canvas");
+    c.width = dw;
+    c.height = dh;
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(sourceCanvas, 0, 0, dw, dh);
+
+    const webp = c.toDataURL("image/webp", targetQ);
+    if (webp && webp.startsWith("data:image/webp")) {
+      return webp;
+    }
+    return c.toDataURL("image/jpeg", targetQ);
+  };
+
+  let out = renderOnce(side, q);
+  let attempts = 0;
+  while (out.length > maxChars && attempts < 4) {
+    attempts += 1;
+    side = Math.max(480, Math.round(side * 0.8));
+    q = Math.max(0.62, Number((q - 0.06).toFixed(2)));
+    out = renderOnce(side, q);
+  }
+  return out;
 }
 
 function openPhotoEditor(fileOrDataUrl, aspectRatio, onDone, onCancel) {
@@ -1910,7 +1971,11 @@ function applyCroppedPhoto() {
     const swap = cropState.rotation === 90 || cropState.rotation === 270;
     const rawW = swap ? cropState.img.height : cropState.img.width;
     const rawH = swap ? cropState.img.width : cropState.img.height;
-    const maxExportSide = 1400;
+    const isSquareSmall = Math.abs(cropState.aspect - 1) < 0.01;
+    const maxExportSide = isSquareSmall ? 512 : 1120;
+    const baseQuality = isSquareSmall ? 0.8 : 0.78;
+    const maxChars = isSquareSmall ? 180000 : 420000;
+
     const ratio = Math.min(maxExportSide / Math.max(rawW, rawH), 1);
     fullCanvas.width = Math.max(120, Math.round(rawW * ratio));
     fullCanvas.height = Math.max(120, Math.round(rawH * ratio));
@@ -1935,7 +2000,7 @@ function applyCroppedPhoto() {
       outCanvas.height
     );
 
-    const dataUrl = outCanvas.toDataURL("image/jpeg", 0.85);
+    const dataUrl = encodeCanvasCompactDataUrl(outCanvas, maxExportSide, baseQuality, maxChars);
     const cb = cropState.onDone;
     hideModalOnly();
     if (typeof cb === "function") cb(dataUrl);
@@ -2264,7 +2329,7 @@ function exportTrimmedVideo() {
     const grabFrame = () => {
       try {
         outCtx.drawImage(vid, sx, sy, sw, sh, 0, 0, outW, outH);
-        frames.push(outCanvas.toDataURL("image/jpeg", 0.75));
+        frames.push(outCanvas.toDataURL("image/jpeg", 0.72));
       } catch (e) {}
       frameIndex += 1;
       setTimeout(captureNext, 15);
@@ -2402,7 +2467,8 @@ async function handleRegister() {
     const baseProf = buildDefaultUserProfile(cred.user.uid, cred.user.email || email);
     if (nickInput) baseProf.nickname = nickInput;
     const norm = normalizeSingleUser(baseProf, cred.user.uid);
-    await rtdb.ref(`${USERS_PATH}/${cred.user.uid}`).set(norm);
+    rtdb.ref(`${USERS_PATH}/${cred.user.uid}`).set(norm).catch(() => {});
+    rtdb.ref(`${LEADERBOARD_PATH}/${cred.user.uid}`).set(buildLeaderboardEntry(norm)).catch(() => {});
     const idx = db.users.findIndex((u) => u.id === cred.user.uid);
     if (idx >= 0) db.users[idx] = norm;
     else db.users.push(norm);
@@ -2462,6 +2528,10 @@ async function handleDeleteAccount() {
     const uidToDelete = fbUser.uid;
     detachRealtimeListeners();
     isApplyingRemoteDb = true;
+
+    try {
+      await rtdb.ref(`${LEADERBOARD_PATH}/${uidToDelete}`).remove();
+    } catch (lbErr) {}
 
     try {
       await rtdb.ref(`${USERS_PATH}/${uidToDelete}`).remove();
@@ -2900,7 +2970,7 @@ function submitProofPhoto(proofId, ev) {
         createdAt: nowIso()
       });
       saveDb();
-      showToast("Đã lưu ảnh minh chứng rõ nét vào nhật ký!");
+      showToast("Đã lưu ảnh minh chứng gọn nét vào nhật ký!");
       render();
     }
   });
@@ -3278,42 +3348,22 @@ function copyWeeklyStudySummary(u) {
 }
 
 async function refreshLeaderboardFromFirebase() {
+  const u = currentUser();
+  if (!u) return;
+  rtdb.ref(`${LEADERBOARD_PATH}/${u.id}`).set(buildLeaderboardEntry(u)).catch(() => {});
   if (typeof rtdb === "undefined" || !auth.currentUser) {
     render();
     return;
   }
   const fbUser = auth.currentUser;
   try {
-    const snap = await rtdb.ref(USERS_PATH).get();
-    const rawMap = snap.val();
-    const freshUsers = [];
-    if (rawMap && typeof rawMap === "object") {
-      Object.entries(rawMap).forEach(([uidKey, uObj]) => {
-        if (uObj && typeof uObj === "object") {
-          const normU = normalizeSingleUser({ ...uObj, id: uObj.id || uidKey }, uidKey);
-          if (!isExcludedAccount(normU, fbUser)) {
-            freshUsers.push(normU);
-          } else if (!EXCLUDED_USER_IDS.has(normU.id)) {
-            rtdb.ref(`${USERS_PATH}/${uidKey}`).remove().catch(() => {});
-          }
-        }
-      });
-    }
-    const activeCurrent = freshUsers.find((u) => u.id === fbUser.uid);
-    if (activeCurrent) {
-      isApplyingRemoteDb = true;
-      db.users = freshUsers;
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
-      isApplyingRemoteDb = false;
-    } else {
-      const me = normalizeSingleUser(buildDefaultUserProfile(fbUser.uid, fbUser.email || ""), fbUser.uid);
-      db.users = [me];
-      saveDb(true);
-    }
-    showToast("Đã đồng bộ bảng xếp hạng mới nhất từ Firebase!");
+    const snap = await rtdb.ref(LEADERBOARD_PATH).get();
+    remoteLeaderboardRows = parseLeaderboardMapToRows(snap.val(), fbUser);
+    showToast("Đã đồng bộ bảng xếp hạng mới nhất!");
     render();
   } catch (e) {
-    showToast("Không thể làm mới dữ liệu lúc này.");
+    showToast("Không thể làm mới bảng xếp hạng lúc này.");
+    render();
   }
 }
 
@@ -3341,14 +3391,23 @@ function renderProgressTab(u) {
   const topSubjectMin = subjectBreakdown.length ? subjectBreakdown[0][1] : 1;
 
   const activeFbUser = (typeof auth !== "undefined" && auth.currentUser) ? auth.currentUser : null;
-  const validUsers = (db.users || []).filter((p) => p && p.id && p.active !== false && !isExcludedAccount(p, activeFbUser));
-  const boardRows = validUsers
+  const selfEntry = buildLeaderboardEntry(u);
+  const mergedMap = new Map();
+  mergedMap.set(selfEntry.id, selfEntry);
+  (remoteLeaderboardRows || []).forEach((row) => {
+    if (row && row.id && !isExcludedAccount(row, activeFbUser)) {
+      if (row.id === selfEntry.id) mergedMap.set(row.id, selfEntry);
+      else mergedMap.set(row.id, row);
+    }
+  });
+
+  const boardRows = Array.from(mergedMap.values())
     .map((p) => ({
       id: p.id,
       nickname: p.nickname,
       learnerType: normalizeLearnerType(p.learnerType),
-      streak: p.privateData?.streak || 0,
-      mins: ((p.privateData && p.privateData.studyLogs) || []).reduce((a, b) => a + (b.minutes || 0), 0),
+      streak: Number(p.streak) || 0,
+      mins: Number(p.mins) || 0,
       isSelf: p.id === u.id,
       isAnon: Boolean(p.leaderboardAnonymous),
       avatarHtml: renderAvatarInner(p)
@@ -3422,7 +3481,7 @@ function onNewJournalPhotoSelected(ev) {
   if (!file) return;
   openPhotoEditor(file, 0, (croppedUrl) => {
     pendingNewJournalPhoto = croppedUrl;
-    showToast("Đã thêm ảnh vào nhật ký mới!");
+    showToast("Đã thêm ảnh gọn nét vào nhật ký mới!");
     render();
   });
 }
