@@ -559,7 +559,12 @@ const STORAGE_KEY = "PSH_WEB_V2_DATA";
 const PRIMARY_OWNER_ID = "ID-0001";
 const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
 const EXCLUDED_NICKS = new Set(["echdepzaiiu", "echdepzaii"]);
-const EXCLUDED_USER_IDS = new Set(["F7hSeTUVsvbuPOeyfIBNmiNz9p63"]);
+const EXCLUDED_USER_IDS = new Set([
+  "F7hSeTUVsvbuPOeyfIBNmiNz9p63",
+  "0001",
+  "ID-0001",
+  "id-0001"
+]);
 const DEFAULT_ACCENT = "#2f3542";
 const MUTED_ACCENTS = ["#2f3542", "#3b5249", "#2b3a55", "#4a3f55", "#6e3535", "#5c4638"];
 
@@ -603,11 +608,23 @@ let publicRemoteData = null;
 function isExcludedAccount(usr, fbUser) {
   if (!usr) return false;
   const uid = String(usr.id || "").trim();
+  const uidLower = uid.toLowerCase();
   const nick = String(usr.nickname || "").trim().toLowerCase();
   const email = String(usr.email || "").trim().toLowerCase();
-  const isCurrentAuthUser = Boolean(fbUser && (uid === fbUser.uid || (fbUser.email && email === fbUser.email.toLowerCase())));
+
+  const isCurrentAuthUser = Boolean(
+    fbUser && (uid === fbUser.uid || (fbUser.email && email === fbUser.email.toLowerCase()))
+  );
   if (isCurrentAuthUser) return false;
-  return EXCLUDED_USER_IDS.has(uid) || EXCLUDED_NICKS.has(nick) || email.startsWith("echdepzaii");
+
+  return (
+    EXCLUDED_USER_IDS.has(uid) ||
+    EXCLUDED_USER_IDS.has(uidLower) ||
+    uidLower === "0001" ||
+    uidLower === "id-0001" ||
+    EXCLUDED_NICKS.has(nick) ||
+    email.startsWith("echdepzaii")
+  );
 }
 
 function formatDisplayId(usr) {
