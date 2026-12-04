@@ -29,7 +29,7 @@
       --primary-soft: color-mix(in srgb, var(--primary) 22%, #0f172a);
       --primary-hover: color-mix(in srgb, var(--primary) 85%, white);
       --bg: #0b1120;
-      --surface: rgba(15, 23, 42, 0.9);
+      --surface: rgba(15, 23, 42, 0.92);
       --surface-subtle: #131c31;
       --text: #f1f5f9;
       --muted: #94a3b8;
@@ -51,6 +51,7 @@
       color: var(--text);
       line-height: 1.55;
       min-height: 100vh;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .container {
@@ -63,7 +64,7 @@
       background: var(--surface);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border: 1px solid color-mix(in srgb, var(--border) 82%, white);
+      border: 1px solid color-mix(in srgb, var(--border) 82%, var(--surface));
       border-radius: 20px;
       padding: 20px;
       margin-bottom: 16px;
@@ -296,7 +297,7 @@
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      border: 3px solid #fff;
+      border: 3px solid var(--surface);
       box-shadow: 0 0 0 1.5px #cbd5e1;
       padding: 0;
     }
@@ -385,7 +386,7 @@
     }
 
     .journal-item:hover {
-      border-color: #cbd5e1;
+      border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
     }
 
     .media-preview {
@@ -434,6 +435,12 @@
       background: #fef2f2;
       border-color: #fecaca;
       color: #991b1b;
+    }
+
+    [data-theme="dark"] .notice-banner.danger {
+      background: rgba(127, 29, 29, 0.28);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: #fecaca;
     }
 
     .notice-banner.ok {
@@ -630,9 +637,12 @@
   <div class="container">
     <!-- Đăng nhập / Đăng ký -->
     <section id="authSection" class="card auth-box">
-      <div class="row" style="margin-bottom: 10px;">
-        <div class="logo-square" id="authLogoBox">📚</div>
-        <span class="badge-pill" id="authBrandBadge" style="margin-bottom: 0;">Personal Study Hub</span>
+      <div class="between" style="margin-bottom: 10px;">
+        <div class="row" style="margin-bottom: 0;">
+          <div class="logo-square" id="authLogoBox">📚</div>
+          <span class="badge-pill" id="authBrandBadge" style="margin-bottom: 0;">Personal Study Hub</span>
+        </div>
+        <button type="button" class="secondary small" id="authThemeQuickBtn" onclick="quickToggleThemeMode()">🌙 Tối</button>
       </div>
       <h1 id="authHeading">Chào mừng trở lại</h1>
       <p>Đăng nhập tài khoản học tập để giữ chuỗi phiên học, ảnh minh chứng, kỳ thi và nhật ký ảnh/video.</p>
@@ -680,6 +690,7 @@
           </div>
         </div>
         <div class="row">
+          <button type="button" class="secondary small" id="headerThemeQuickBtn" onclick="quickToggleThemeMode()">🌙 Tối</button>
           <button type="button" class="secondary small" onclick="refreshAllData()">Làm mới</button>
           <button type="button" class="danger small" onclick="handleSignOut()">Đăng xuất</button>
         </div>
@@ -853,7 +864,7 @@
 
       <!-- Tab 5: Giao diện & Cá nhân -->
       <div id="settingsTab" class="card hidden">
-        <h3>Thông tin hiển thị & Màu chủ đạo</h3>
+        <h3>Thông tin hiển thị, Chế độ sáng/tối & Màu chủ đạo</h3>
         <div class="row" style="margin-bottom: 14px; gap: 14px;">
           <div class="avatar-circle lg" id="settingsAvatar">📚</div>
           <div style="flex: 1; min-width: 200px;">
@@ -882,6 +893,14 @@
             <select id="checkinMethodSelect">
               <option value="direct">Chọn trực tiếp</option>
               <option value="qr">Kích hoạt môn học (qua QR)</option>
+            </select>
+          </div>
+          <div style="flex: 1; min-width: 155px;">
+            <label for="themeModeSelect">Chế độ sáng / tối</label>
+            <select id="themeModeSelect" onchange="previewThemeMode(this.value)">
+              <option value="light">☀️ Chế độ sáng</option>
+              <option value="dark">🌙 Chế độ tối</option>
+              <option value="system">💻 Theo hệ thống</option>
             </select>
           </div>
         </div>
@@ -978,6 +997,7 @@
     };
 
     const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
+    const THEME_PREF_STORAGE_KEY = "psh_theme_mode";
     const DEFAULT_LOGO_SVG = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232563eb'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>📚</text></svg>";
     const DEFAULT_SHARED_SUBJECTS = [
       { name: "Toán học", code: "TOAN-01" },
@@ -1004,6 +1024,63 @@
     }
     const auth = firebase.auth();
     const db = firebase.database();
+
+    function resolveEffectiveTheme(mode) {
+      if (mode === "dark") return "dark";
+      if (mode === "light") return "light";
+      return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+
+    function syncThemeButtonsAndSelect() {
+      const mode = userState.themeMode || localStorage.getItem(THEME_PREF_STORAGE_KEY) || "light";
+      const effective = resolveEffectiveTheme(mode);
+      const label = effective === "dark" ? "☀️ Sáng" : "🌙 Tối";
+
+      const authBtn = document.getElementById("authThemeQuickBtn");
+      const headerBtn = document.getElementById("headerThemeQuickBtn");
+      const sel = document.getElementById("themeModeSelect");
+
+      if (authBtn) authBtn.textContent = label;
+      if (headerBtn) headerBtn.textContent = label;
+      if (sel) sel.value = mode;
+    }
+
+    function applyThemeMode(mode) {
+      const normalized = ["light", "dark", "system"].includes(mode) ? mode : "light";
+      userState.themeMode = normalized;
+      try {
+        localStorage.setItem(THEME_PREF_STORAGE_KEY, normalized);
+      } catch (e) {}
+
+      const effective = resolveEffectiveTheme(normalized);
+      if (effective === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+      }
+      syncThemeButtonsAndSelect();
+    }
+
+    function previewThemeMode(mode) {
+      applyThemeMode(mode);
+    }
+
+    async function quickToggleThemeMode() {
+      const currentEffective = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      const nextMode = currentEffective === "dark" ? "light" : "dark";
+      applyThemeMode(nextMode);
+      if (currentUser) {
+        await saveUserData();
+      }
+    }
+
+    if (window.matchMedia) {
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+        if ((userState.themeMode || localStorage.getItem(THEME_PREF_STORAGE_KEY)) === "system") {
+          applyThemeMode("system");
+        }
+      });
+    }
 
     async function uploadMediaToCloudinary(source, resourceType = "auto") {
       if (!source) return "";
@@ -1084,6 +1161,7 @@
         learnerType: "",
         checkinMethod: "",
         themeColor: "#2563eb",
+        themeMode: localStorage.getItem(THEME_PREF_STORAGE_KEY) || "light",
         anonymousBoard: false,
         totalMinutes: 0,
         completedSessions: 0,
@@ -1110,6 +1188,7 @@
 
     let userState = createFreshUserState();
     let timerInterval = null;
+    applyThemeMode(userState.themeMode);
 
     /* ==================== LOGO WEB (CHỈ CHỦ CÀI ĐẶT) ==================== */
     function renderSiteLogo() {
@@ -1626,6 +1705,7 @@
       if (tabId === "settingsTab") {
         renderSubjectQrCards();
         renderSiteLogo();
+        syncThemeButtonsAndSelect();
       }
     }
 
@@ -2043,6 +2123,9 @@
       if (!userState.displayName) {
         userState.displayName = (currentUser.email || "Học viên").split("@")[0];
       }
+      if (!userState.themeMode) {
+        userState.themeMode = localStorage.getItem(THEME_PREF_STORAGE_KEY) || "light";
+      }
 
       recalculateStreakAndPenalties();
       syncOnboardingAndSubjects();
@@ -2063,6 +2146,7 @@
       renderSiteLogo();
 
       syncAnonymousUI();
+      applyThemeMode(userState.themeMode);
       applyThemeColor(userState.themeColor || "#2563eb");
 
       updateStatsUI();
@@ -2713,6 +2797,8 @@
       userState.displayName = name || (currentUser.email || "Học viên").split("@")[0];
       userState.learnerType = document.getElementById("learnerTypeSelect").value || "Học sinh";
       userState.checkinMethod = document.getElementById("checkinMethodSelect").value || "direct";
+      userState.themeMode = document.getElementById("themeModeSelect").value || "light";
+      applyThemeMode(userState.themeMode);
 
       document.getElementById("welcomeTitle").textContent = `Xin chào, ${userState.displayName}`;
       renderAvatarBadge(document.getElementById("headerAvatar"), userState.displayName, userState.avatarUrl);
@@ -2864,6 +2950,7 @@
         await loadUserData(user.uid);
       } else {
         userState = createFreshUserState();
+        applyThemeMode(userState.themeMode);
         await loadPublicConfig();
         document.getElementById("authSection").classList.remove("hidden");
         document.getElementById("appSection").classList.add("hidden");
