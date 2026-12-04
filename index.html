@@ -183,6 +183,12 @@
       background: var(--border);
     }
 
+    button.toggle-on {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+    }
+
     button.danger {
       background: #fee2e2;
       color: #b91c1c;
@@ -823,7 +829,7 @@
         <div class="between" style="margin-bottom: 8px;">
           <h3>Bảng xếp hạng phút học</h3>
           <div class="row">
-            <button type="button" class="secondary small" onclick="toggleAnonymousMode()">Ẩn / Hiện tên</button>
+            <button type="button" class="secondary small" id="toggleAnonBtn" onclick="toggleAnonymousMode()">Ẩn tên</button>
             <button type="button" class="secondary small" onclick="loadLeaderboard()">Làm mới</button>
           </div>
         </div>
@@ -831,6 +837,7 @@
         <div class="chart-7d" id="weeklyChart"></div>
 
         <div id="boardStatus" class="status-msg"></div>
+        <div id="anonModeHint" class="status-msg" style="margin-top: 2px;"></div>
         <table>
           <thead>
             <tr>
@@ -1611,7 +1618,10 @@
       document.getElementById(tabId).classList.remove("hidden");
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
-      if (tabId === "boardTab") loadLeaderboard();
+      if (tabId === "boardTab") {
+        syncAnonymousUI();
+        loadLeaderboard();
+      }
       if (tabId === "examsTab") renderExams();
       if (tabId === "settingsTab") {
         renderSubjectQrCards();
@@ -1636,10 +1646,31 @@
       if (btn) btn.classList.add("active");
     }
 
-    function toggleAnonymousMode() {
-      userState.anonymousBoard = !userState.anonymousBoard;
-      document.documentElement.style.setProperty("--blur-amount", userState.anonymousBoard ? "6px" : "0px");
-      saveUserData();
+    function syncAnonymousUI() {
+      const isAnon = Boolean(userState.anonymousBoard);
+      document.documentElement.style.setProperty("--blur-amount", isAnon ? "6px" : "0px");
+
+      const btn = document.getElementById("toggleAnonBtn");
+      const hint = document.getElementById("anonModeHint");
+
+      if (btn) {
+        btn.textContent = isAnon ? "Hiện tên" : "Ẩn tên";
+        btn.classList.toggle("toggle-on", isAnon);
+        btn.setAttribute("aria-pressed", String(isAnon));
+      }
+
+      if (hint) {
+        hint.textContent = isAnon
+          ? 'Đang ẩn tên: bấm "Hiện tên" để hiển thị rõ tên người học trên bảng xếp hạng.'
+          : 'Đang hiện tên: bấm "Ẩn tên" để làm mờ tên người học trên bảng xếp hạng.';
+      }
+    }
+
+    async function toggleAnonymousMode() {
+      userState.anonymousBoard = !Boolean(userState.anonymousBoard);
+      syncAnonymousUI();
+      await saveUserData();
+      await loadLeaderboard();
     }
 
     function renderAvatarBadge(el, name, avatarUrl) {
@@ -2031,7 +2062,7 @@
       renderAvatarBadge(document.getElementById("settingsAvatar"), userState.displayName, userState.avatarUrl);
       renderSiteLogo();
 
-      document.documentElement.style.setProperty("--blur-amount", userState.anonymousBoard ? "6px" : "0px");
+      syncAnonymousUI();
       applyThemeColor(userState.themeColor || "#2563eb");
 
       updateStatsUI();
@@ -2612,6 +2643,7 @@
     }
 
     async function loadLeaderboard() {
+      syncAnonymousUI();
       renderWeeklyChart();
       const bodyEl = document.getElementById("leaderboardBody");
       const statusEl = document.getElementById("boardStatus");
