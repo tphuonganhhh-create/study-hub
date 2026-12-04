@@ -500,15 +500,15 @@
 <div class="toast" id="toast"></div>
 
 <div class="lock-screen" id="focus-lock-screen">
-  <div style="font-size:44px;margin-bottom:8px;" id="lock-mode-icon">⏱️</div>
-  <div style="font-size:13px;opacity:0.75;margin-bottom:4px;" id="lock-mode-label">PHIÊN HỌC TẬP ĐANG HOẠT ĐỘNG LIÊN TỤC</div>
+  <div style="font-size:44px;margin-bottom:8px;">⏱️</div>
+  <div style="font-size:13px;opacity:0.75;margin-bottom:4px;">PHIÊN HỌC TẬP ĐANG HOẠT ĐỘNG LIÊN TỤC</div>
   <div id="lock-subject" style="font-size:22px;font-weight:800;margin-bottom:6px;">Môn học</div>
   <div id="lock-timer" style="font-size:46px;font-weight:900;letter-spacing:2px;margin:10px 0;">25:00</div>
-  <div id="lock-status-sub" style="font-size:12px;opacity:0.75;margin-bottom:10px;">Vẫn đếm liên tục kể cả khi thoát tab hoặc chuyển ứng dụng</div>
-  <p id="lock-mode-desc" style="max-width:340px;font-size:13px;opacity:0.8;margin:0 0 20px;">
+  <div style="font-size:12px;opacity:0.75;margin-bottom:10px;">Vẫn đếm liên tục kể cả khi thoát tab hoặc chuyển ứng dụng</div>
+  <p style="max-width:340px;font-size:13px;opacity:0.8;margin:0 0 20px;">
     Bạn có thể chuyển sang ứng dụng khác hoặc mở lại web bất cứ lúc nào. Chỉ khi bấm <strong>Hoàn tất phiên học</strong> (hoặc hết giờ) phiên mới chốt và yêu cầu ảnh minh chứng trong 24 giờ.
   </p>
-  <div class="row" style="gap:10px;flex-wrap:wrap;justify-content:center;" id="lock-action-buttons">
+  <div class="row" style="gap:10px;flex-wrap:wrap;justify-content:center;">
     <button class="primary" onclick="completeFocusSessionEarly()">Hoàn tất phiên học</button>
     <button onclick="minimizeFocusOverlay()">Thu nhỏ xem app</button>
     <button onclick="cancelFocusSession()">Hủy phiên</button>
@@ -594,8 +594,6 @@ const FUNNY_NICKNAMES = [
   "Hạt Dẻ Cười Thầm"
 ];
 
-const SIM_TRAITS = ["ngoan", "bình thường", "hư"];
-
 let lastFunnyNickIndex = -1;
 let authMode = "login";
 let publicRemoteData = null;
@@ -643,115 +641,6 @@ const DEFAULT_CHALLENGES = [
   "Tích lũy 120 phút học tập trong tuần này.",
   "Hoàn thành 5 buổi điểm danh môn học và viết 3 trang nhật ký."
 ];
-
-/* ==================== MÔ PHỎNG 30 TÀI KHOẢN ==================== */
-function hashStringSeed(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-function seededRand(seed) {
-  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
-  return x - Math.floor(x);
-}
-
-function createInitialSimulatedPeers(seedSalt = 1) {
-  const baseDay = todayKey(0);
-  return FUNNY_NICKNAMES.map((nickname, idx) => {
-    const s = hashStringSeed(`${nickname}-${idx}-${seedSalt}`);
-    const trait = SIM_TRAITS[Math.floor(seededRand(s + 1) * SIM_TRAITS.length)];
-    const learnerType = seededRand(s + 2) > 0.45 ? "Học sinh" : "Sinh viên";
-    const accent = MUTED_ACCENTS[idx % MUTED_ACCENTS.length];
-    const moodNote = trait === "ngoan"
-      ? "Chăm học đều, ít bỏ ngày"
-      : (trait === "hư" ? "Hay trễ nhịp, dễ bỏ ngày" : "Học nhịp vừa phải");
-
-    const baseMinutes = trait === "ngoan"
-      ? 240 + Math.floor(seededRand(s + 3) * 260)
-      : (trait === "bình thường"
-        ? 110 + Math.floor(seededRand(s + 3) * 160)
-        : 20 + Math.floor(seededRand(s + 3) * 95));
-
-    const streak = trait === "ngoan"
-      ? 4 + Math.floor(seededRand(s + 4) * 14)
-      : (trait === "bình thường"
-        ? 1 + Math.floor(seededRand(s + 4) * 5)
-        : Math.floor(seededRand(s + 4) * 2));
-
-    const studiedToday = trait === "ngoan"
-      ? seededRand(s + 5) > 0.15
-      : (trait === "bình thường" ? seededRand(s + 5) > 0.5 : seededRand(s + 5) > 0.82);
-
-    const todayMin = studiedToday
-      ? (trait === "ngoan"
-        ? 25 + Math.floor(seededRand(s + 6) * 45)
-        : (trait === "bình thường" ? 15 + Math.floor(seededRand(s + 6) * 25) : 10 + Math.floor(seededRand(s + 6) * 15)))
-      : 0;
-
-    return {
-      id: `SIM-${String(idx + 1).padStart(2, "0")}`,
-      nickname,
-      trait,
-      moodNote,
-      learnerType,
-      accent,
-      streak,
-      totalMinutes: baseMinutes + todayMin,
-      lastDayKey: baseDay,
-      seed: s
-    };
-  });
-}
-
-function advanceSimulatedPeersToToday(peers) {
-  const list = Array.isArray(peers) ? peers : [];
-  const today = todayKey(0);
-  let changed = false;
-
-  for (const p of list) {
-    if (!p || !p.id) continue;
-    if (!p.lastDayKey) {
-      p.lastDayKey = today;
-      changed = true;
-    }
-    const dayGap = Math.max(0, diffDaysBetweenKeys(today, p.lastDayKey));
-    if (dayGap > 0) {
-      for (let d = 1; d <= dayGap; d++) {
-        const stepKey = shiftDayKey(p.lastDayKey, d);
-        const r = seededRand(hashStringSeed(`${p.id}-${stepKey}-${p.seed || 1}`));
-        const showsUp = p.trait === "ngoan" ? r > 0.14 : (p.trait === "bình thường" ? r > 0.48 : r > 0.78);
-        if (showsUp) {
-          const gained = p.trait === "ngoan"
-            ? 25 + Math.floor(r * 40)
-            : (p.trait === "bình thường" ? 15 + Math.floor(r * 25) : 10 + Math.floor(r * 15));
-          p.totalMinutes = (p.totalMinutes || 0) + gained;
-          p.streak = (p.streak || 0) + 1;
-        } else {
-          if (p.trait === "ngoan" && (p.streak || 0) >= 7 && r > 0.45) {
-            p.totalMinutes = (p.totalMinutes || 0) + 10;
-          } else {
-            p.streak = 0;
-          }
-        }
-      }
-      p.lastDayKey = today;
-      changed = true;
-    }
-  }
-  return changed;
-}
-
-function refreshSimulatedPeersNow() {
-  const salt = Math.floor(Math.random() * 9000) + 2;
-  db.simulatedPeers = createInitialSimulatedPeers(salt);
-  saveDb(true);
-  showToast("Đã cập nhật nhịp hoạt động mới cho 30 bạn học!");
-  render();
-}
 
 let isApplyingRemoteDb = false;
 let hasLoadedInitialRemote = false;
@@ -1089,8 +978,6 @@ function buildDefaultUserProfile(uid = "", email = "") {
     checkinMethod: null,
     subjectPoolMode: "all",
     focusMinutes: 25,
-    pomodoroEnabled: true,
-    pomodoroBreakMinutes: 5,
     customSubjects: [],
     privateData: {
       streak: 0,
@@ -1117,7 +1004,6 @@ function createDefaultDb() {
     sharedSubjects: DEFAULT_SHARED_SUBJECTS.map((s) => ({ ...s })),
     penalties: [...DEFAULT_PENALTIES],
     challenges: [...DEFAULT_CHALLENGES],
-    simulatedPeers: createInitialSimulatedPeers(1),
     users: [buildDefaultUserProfile(PRIMARY_OWNER_ID, PRIMARY_OWNER_EMAIL)]
   };
 }
@@ -1140,42 +1026,15 @@ function normalizeActiveFocusSession(raw) {
   const startMs = Number(raw.startedAtMs) || 0;
   const minutes = Math.max(1, parseInt(raw.minutes, 10) || 25);
   const subject = String(raw.subject || "").trim();
-  const mode = raw.mode === "break" ? "break" : "focus";
   if (!subject || !endMs) return null;
   return {
     id: String(raw.id || `fs-${startMs || endMs}`),
     subject,
     minutes,
-    mode,
-    breakMinutes: Math.max(1, parseInt(raw.breakMinutes, 10) || 5),
-    autoBreak: raw.autoBreak !== false,
     startedAtMs: startMs || Math.max(0, endMs - minutes * 60000),
     endTimeMs: endMs,
     minimized: Boolean(raw.minimized)
   };
-}
-
-function normalizeSimulatedPeers(rawPeers) {
-  const fallback = createInitialSimulatedPeers(1);
-  if (!Array.isArray(rawPeers) || !rawPeers.length) return fallback;
-  return fallback.map((def, idx) => {
-    const found = rawPeers[idx] || rawPeers.find((x) => x && x.id === def.id) || {};
-    const trait = SIM_TRAITS.includes(found.trait) ? found.trait : def.trait;
-    return {
-      ...def,
-      ...found,
-      id: def.id,
-      nickname: String(found.nickname || def.nickname).trim() || def.nickname,
-      trait,
-      moodNote: String(found.moodNote || def.moodNote),
-      learnerType: normalizeLearnerType(found.learnerType || def.learnerType),
-      accent: found.accent || def.accent,
-      streak: Math.max(0, parseInt(found.streak, 10) || 0),
-      totalMinutes: Math.max(0, parseInt(found.totalMinutes, 10) || 0),
-      lastDayKey: found.lastDayKey || todayKey(0),
-      seed: Number(found.seed) || def.seed
-    };
-  });
 }
 
 function normalizeSingleUser(usr, fallbackUid = "") {
@@ -1183,7 +1042,7 @@ function normalizeSingleUser(usr, fallbackUid = "") {
   const email = String((usr && usr.email) || "").trim();
   const isOwner = uid === PRIMARY_OWNER_ID || email.toLowerCase() === PRIMARY_OWNER_EMAIL.toLowerCase() || (usr && usr.role === "owner");
   const pd = (usr && usr.privateData) || {};
-  const { passwordHash, ...cleanUsr } = (usr || {});
+  const { passwordHash, pomodoroEnabled, pomodoroBreakMinutes, ...cleanUsr } = (usr || {});
 
   return {
     ...cleanUsr,
@@ -1202,8 +1061,6 @@ function normalizeSingleUser(usr, fallbackUid = "") {
     checkinMethod: (usr && usr.checkinMethod) || null,
     subjectPoolMode: (usr && usr.subjectPoolMode) || "all",
     focusMinutes: Math.max(1, parseInt(usr && usr.focusMinutes, 10) || 25),
-    pomodoroEnabled: usr && typeof usr.pomodoroEnabled === "boolean" ? usr.pomodoroEnabled : true,
-    pomodoroBreakMinutes: Math.max(1, parseInt(usr && usr.pomodoroBreakMinutes, 10) || 5),
     customSubjects: (Array.isArray(usr && usr.customSubjects) ? usr.customSubjects : []).map((s) => normalizeSubjectItem(s, "personal")).filter(Boolean),
     privateData: {
       streak: typeof pd.streak === "number" ? pd.streak : 0,
@@ -1254,10 +1111,10 @@ function mergeParsedDb(parsed) {
     ? parsed.challenges.map((x) => String(x || "").trim()).filter(Boolean)
     : [...DEFAULT_CHALLENGES];
 
-  const normalizedPeers = normalizeSimulatedPeers(parsed && parsed.simulatedPeers);
-  advanceSimulatedPeersToToday(normalizedPeers);
+  const normalizedUsers = rawUsers
+    .filter((usr) => usr && typeof usr === "object" && (usr.id || usr.email))
+    .map((usr) => normalizeSingleUser(usr));
 
-  const normalizedUsers = rawUsers.map((usr) => normalizeSingleUser(usr));
   const safeTab = (parsed && parsed.activeTab && parsed.activeTab !== "social") ? parsed.activeTab : "home";
   const rawBrand = (parsed && parsed.brand) || {};
   const mergedBrand = {
@@ -1268,16 +1125,17 @@ function mergeParsedDb(parsed) {
     iconImage: safeMediaSrc(rawBrand.iconImage)
   };
 
+  const { simulatedPeers, ...restParsed } = (parsed || {});
+
   return {
     ...base,
-    ...(parsed || {}),
+    ...restParsed,
     activeTab: safeTab,
     brand: mergedBrand,
     sharedSubjects: normalizedSharedSubjects,
     penalties: normalizedPenalties,
     challenges: normalizedChallenges,
-    simulatedPeers: normalizedPeers,
-    users: normalizedUsers
+    users: normalizedUsers.length ? normalizedUsers : base.users
   };
 }
 
@@ -1302,8 +1160,7 @@ function getPublicPayload() {
     brand: db.brand || DEFAULT_BRAND,
     sharedSubjects: db.sharedSubjects || [],
     penalties: db.penalties || [],
-    challenges: db.challenges || [],
-    simulatedPeers: normalizeSimulatedPeers(db.simulatedPeers)
+    challenges: db.challenges || []
   };
 }
 
@@ -1352,16 +1209,16 @@ async function ensureUserProfileLoaded(fbUser) {
 }
 
 let publicListenerRef = null;
-let userListenerRef = null;
+let usersCollectionListenerRef = null;
 
 function detachRealtimeListeners() {
   if (publicListenerRef) {
     publicListenerRef.off();
     publicListenerRef = null;
   }
-  if (userListenerRef) {
-    userListenerRef.off();
-    userListenerRef = null;
+  if (usersCollectionListenerRef) {
+    usersCollectionListenerRef.off();
+    usersCollectionListenerRef = null;
   }
 }
 
@@ -1404,16 +1261,30 @@ function initFirebaseRealtimeSync() {
       isApplyingRemoteDb = false;
     });
 
-    userListenerRef = rtdb.ref(`${USERS_PATH}/${fbUser.uid}`);
-    userListenerRef.on("value", (snapshot) => {
-      const uVal = snapshot.val();
-      if (!uVal) return;
-      const normalized = normalizeSingleUser({ ...uVal, id: fbUser.uid, email: fbUser.email || uVal.email }, fbUser.uid);
+    usersCollectionListenerRef = rtdb.ref(USERS_PATH);
+    usersCollectionListenerRef.on("value", (snapshot) => {
+      const rawMap = snapshot.val();
       isApplyingRemoteDb = true;
-      const idx = db.users.findIndex((x) => x.id === fbUser.uid);
-      if (idx >= 0) db.users[idx] = normalized;
-      else db.users.push(normalized);
-      db.sessionUserId = fbUser.uid;
+
+      const remoteUsers = [];
+      if (rawMap && typeof rawMap === "object") {
+        Object.entries(rawMap).forEach(([uidKey, uObj]) => {
+          if (uObj && typeof uObj === "object") {
+            remoteUsers.push(normalizeSingleUser({ ...uObj, id: uObj.id || uidKey }, uidKey));
+          }
+        });
+      }
+
+      const activeCurrent = remoteUsers.find((u) => u.id === fbUser.uid);
+      if (activeCurrent) {
+        db.users = remoteUsers;
+        db.sessionUserId = fbUser.uid;
+      } else {
+        const localSelf = db.users.find((u) => u.id === fbUser.uid) || normalizeSingleUser(buildDefaultUserProfile(fbUser.uid, fbUser.email || ""), fbUser.uid);
+        db.users = [localSelf, ...remoteUsers];
+        db.sessionUserId = fbUser.uid;
+      }
+
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
       if (!isAnyOverlayOpen()) render();
       isApplyingRemoteDb = false;
@@ -1675,21 +1546,18 @@ function render() {
 
   if (db.activeTab === "social") db.activeTab = "home";
 
-  db.simulatedPeers = normalizeSimulatedPeers(db.simulatedPeers);
-  const peerStepChanged = advanceSimulatedPeersToToday(db.simulatedPeers);
   const sessionSettled = checkAndSettleFocusSessionForUser(u, false);
   const changed = enforceRulesForUser(u);
-  if (sessionSettled || changed || peerStepChanged) saveDb(true);
+  if (sessionSettled || changed) saveDb(true);
 
   bottomNav.style.display = "grid";
   document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === db.activeTab));
 
   const activeSess = getActiveFocusSession(u);
   const pendingCount = (u.privateData.pendingProofs || []).length;
-  const miniIcon = activeSess && activeSess.mode === "break" ? "☕" : "⏱️";
   headerActions.innerHTML = `
     <span class="badge">${escapeHtml(u.id)}</span>
-    ${activeSess ? `<button class="primary small" onclick="restoreFocusOverlay()">${miniIcon} ${formatRemainingSec(getFocusRemainingSeconds(activeSess))}</button>` : ""}
+    ${activeSess ? `<button class="primary small" onclick="restoreFocusOverlay()">⏱️ ${formatRemainingSec(getFocusRemainingSeconds(activeSess))}</button>` : ""}
     ${pendingCount > 0 ? `<button class="danger small" onclick="openProofModal()">📸 ${pendingCount}</button>` : ""}
     <button class="ghost small" onclick="logoutUser()">Thoát</button>
   `;
@@ -2506,6 +2374,79 @@ async function logoutUser() {
   render();
 }
 
+async function handleDeleteAccount() {
+  const fbUser = auth && auth.currentUser;
+  const prof = currentUser();
+  if (!fbUser || !prof) {
+    showToast("Bạn chưa đăng nhập tài khoản.");
+    return;
+  }
+
+  const confirmText = prompt(
+    `CẢNH BÁO: Hành động này sẽ xóa vĩnh viễn tài khoản "${prof.email || fbUser.email}" cùng toàn bộ phút học, kỳ thi và nhật ký.\n\nNhập chính xác chữ "XOA" để tiếp tục:`
+  );
+  if (confirmText !== "XOA") {
+    if (confirmText !== null) showToast('Bạn cần nhập đúng chữ "XOA" để xác nhận.');
+    return;
+  }
+
+  const password = prompt("Nhập mật khẩu hiện tại của bạn để xác nhận xóa tài khoản:");
+  if (password === null) return;
+  if (!password.trim()) {
+    showToast("Vui lòng nhập mật khẩu hiện tại.");
+    return;
+  }
+
+  const btn = document.getElementById("btnDeleteAccount");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ Đang xóa tài khoản...";
+  }
+
+  try {
+    const credential = firebase.auth.EmailAuthProvider.credential(fbUser.email, password);
+    await fbUser.reauthenticateWithCredential(credential);
+
+    const uidToDelete = fbUser.uid;
+    detachRealtimeListeners();
+    isApplyingRemoteDb = true;
+
+    try {
+      await rtdb.ref(`${USERS_PATH}/${uidToDelete}`).remove();
+    } catch (rtdbErr) {
+      console.warn("Không xóa được nhánh RTDB hoặc nhánh không tồn tại:", rtdbErr);
+    }
+
+    await fbUser.delete();
+
+    db.users = (db.users || []).filter((u) => u.id !== uidToDelete);
+    db.sessionUserId = null;
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {}
+
+    showToast("Đã xóa tài khoản vĩnh viễn!");
+    setTimeout(() => {
+      location.reload();
+    }, 500);
+  } catch (error) {
+    console.error(error);
+    isApplyingRemoteDb = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "🗑️ Xóa tài khoản vĩnh viễn";
+    }
+    const code = (error && error.code) || "";
+    if (code === "auth/wrong-password" || code === "auth/invalid-credential") {
+      alert("Sai mật khẩu! Không thể xóa tài khoản.");
+    } else if (code === "auth/requires-recent-login") {
+      alert("Phiên đăng nhập đã cũ. Hãy thoát ra, đăng nhập lại rồi thử xóa tài khoản.");
+    } else {
+      alert("Lỗi khi xóa tài khoản: " + ((error && error.message) || "Không xác định"));
+    }
+  }
+}
+
 function renderFirstLoginCheckinSetup(u) {
   const choice = pendingOnboardingLearnerType || normalizeLearnerType(u.learnerType);
   document.getElementById("main-content").innerHTML = `
@@ -2543,7 +2484,7 @@ function chooseFirstCheckin(method) {
   render();
 }
 
-/* ==================== TAB HỌC TẬP & PHIÊN HỌC BỀN BỈ + POMODORO ==================== */
+/* ==================== TAB HỌC TẬP & PHIÊN HỌC BỀN BỈ ==================== */
 function getActiveFocusSession(u) {
   if (!u || !u.privateData) return null;
   const sess = normalizeActiveFocusSession(u.privateData.activeFocusSession);
@@ -2575,26 +2516,8 @@ function syncFocusLockUi(u) {
   const sess = u ? getActiveFocusSession(u) : null;
   if (!sess) { lockEl.classList.remove("open"); return; }
 
-  const isBreak = sess.mode === "break";
-  const iconEl = document.getElementById("lock-mode-icon");
-  const labelEl = document.getElementById("lock-mode-label");
   const subjEl = document.getElementById("lock-subject");
-  const descEl = document.getElementById("lock-mode-desc");
-  const btnWrap = document.getElementById("lock-action-buttons");
-
-  if (iconEl) iconEl.textContent = isBreak ? "☕" : "⏱️";
-  if (labelEl) labelEl.textContent = isBreak ? "GIỜ NGHỈ POMODORO ĐANG ĐẾM NGƯỢC" : "PHIÊN HỌC TẬP ĐANG HOẠT ĐỘNG LIÊN TỤC";
-  if (subjEl) subjEl.textContent = isBreak ? `Nghỉ ngắn (${sess.subject})` : sess.subject;
-  if (descEl) {
-    descEl.innerHTML = isBreak
-      ? "Thư giãn mắt và nghỉ ngơi ngắn trước khi quay lại tập trung. Bạn có thể bỏ qua giờ nghỉ bất cứ lúc nào."
-      : "Bạn có thể chuyển sang ứng dụng khác hoặc mở lại web bất cứ lúc nào. Chỉ khi bấm <strong>Hoàn tất phiên học</strong> (hoặc hết giờ) phiên mới chốt và yêu cầu ảnh minh chứng trong 24 giờ.";
-  }
-  if (btnWrap) {
-    btnWrap.innerHTML = isBreak
-      ? `<button class="primary" onclick="skipBreakSession()">Bỏ qua nghỉ & Bắt đầu học tiếp</button><button onclick="minimizeFocusOverlay()">Thu nhỏ xem app</button>`
-      : `<button class="primary" onclick="completeFocusSessionEarly()">Hoàn tất phiên học</button><button onclick="minimizeFocusOverlay()">Thu nhỏ xem app</button><button onclick="cancelFocusSession()">Hủy phiên</button>`;
-  }
+  if (subjEl) subjEl.textContent = sess.subject;
 
   updateLockTimerLabel(getFocusRemainingSeconds(sess));
   lockEl.classList.toggle("open", !sess.minimized);
@@ -2619,28 +2542,6 @@ function restoreFocusOverlay() {
   render();
 }
 
-function skipBreakSession() {
-  const u = currentUser();
-  const sess = u ? getActiveFocusSession(u) : null;
-  if (!sess || sess.mode !== "break") return;
-  const nextMin = u.focusMinutes || 25;
-  const nowMs = Date.now();
-  u.privateData.activeFocusSession = {
-    id: "fs-" + nowMs,
-    subject: sess.subject,
-    minutes: nextMin,
-    mode: "focus",
-    breakMinutes: sess.breakMinutes || (u.pomodoroBreakMinutes || 5),
-    autoBreak: Boolean(u.pomodoroEnabled),
-    startedAtMs: nowMs,
-    endTimeMs: nowMs + nextMin * 60000,
-    minimized: false
-  };
-  saveDb();
-  showToast(`Bắt đầu phiên học tiếp theo: ${sess.subject} (${nextMin}p)`);
-  render();
-}
-
 function checkAndSettleFocusSessionForUser(u, updateLiveUi = true) {
   const sess = getActiveFocusSession(u);
   if (!sess) {
@@ -2653,21 +2554,9 @@ function checkAndSettleFocusSessionForUser(u, updateLiveUi = true) {
       const lockEl = document.getElementById("focus-lock-screen");
       if (lockEl && lockEl.classList.contains("open")) updateLockTimerLabel(remSec);
       const miniBtn = document.querySelector('#header-actions button[onclick="restoreFocusOverlay()"]');
-      if (miniBtn) {
-        const ico = sess.mode === "break" ? "☕" : "⏱️";
-        miniBtn.textContent = `${ico} ${formatRemainingSec(remSec)}`;
-      }
+      if (miniBtn) miniBtn.textContent = `⏱️ ${formatRemainingSec(remSec)}`;
     }
     return false;
-  }
-
-  if (sess.mode === "break") {
-    u.privateData.activeFocusSession = null;
-    if (updateLiveUi) {
-      document.getElementById("focus-lock-screen").classList.remove("open");
-      showToast("☕ Hết giờ nghỉ Pomodoro! Sẵn sàng cho phiên học mới nhé.");
-    }
-    return true;
   }
 
   const endDayKey = isoToDayKey(new Date(sess.endTimeMs).toISOString());
@@ -2679,30 +2568,11 @@ function checkAndSettleFocusSessionForUser(u, updateLiveUi = true) {
     deadlineOrCreatedAt: nowIso(),
     photoData: ""
   });
+  u.privateData.activeFocusSession = null;
 
-  if (sess.autoBreak && (sess.breakMinutes || 0) > 0) {
-    const bMin = Math.max(1, parseInt(sess.breakMinutes, 10) || 5);
-    const nowMs = Date.now();
-    u.privateData.activeFocusSession = {
-      id: "brk-" + nowMs,
-      subject: sess.subject,
-      minutes: bMin,
-      mode: "break",
-      breakMinutes: bMin,
-      autoBreak: true,
-      startedAtMs: nowMs,
-      endTimeMs: nowMs + bMin * 60000,
-      minimized: false
-    };
-    if (updateLiveUi) {
-      showToast(`Hoàn tất ${sess.minutes} phút học ${sess.subject}! Vào giờ nghỉ ${bMin}p & nộp ảnh minh chứng trong 24h.`);
-    }
-  } else {
-    u.privateData.activeFocusSession = null;
-    if (updateLiveUi) {
-      document.getElementById("focus-lock-screen").classList.remove("open");
-      showToast(`Hoàn tất ${sess.minutes} phút học ${sess.subject}! Nộp ảnh minh chứng trong 24h.`);
-    }
+  if (updateLiveUi) {
+    document.getElementById("focus-lock-screen").classList.remove("open");
+    showToast(`Hoàn tất ${sess.minutes} phút học ${sess.subject}! Nộp ảnh minh chứng trong 24h.`);
   }
   return true;
 }
@@ -2718,8 +2588,6 @@ function renderHomeTab(u) {
   const unfinishedPenalties = (u.privateData.penaltyHistory || []).filter((p) => !p.completed);
   const activeSess = getActiveFocusSession(u);
   const challengesList = db.challenges || [];
-  const pomoOn = u.pomodoroEnabled !== false;
-  const breakMin = u.pomodoroBreakMinutes || 5;
 
   const poolSelectorHtml = `
     <div class="field-group">
@@ -2728,15 +2596,6 @@ function renderHomeTab(u) {
         <button type="button" class="chip ${poolMode === "all" ? "selected" : ""}" onclick="setUserSubjectPoolMode('all')">Chung + Riêng</button>
         <button type="button" class="chip ${poolMode === "shared" ? "selected" : ""}" onclick="setUserSubjectPoolMode('shared')">Dùng chung (chủ)</button>
         <button type="button" class="chip ${poolMode === "personal" ? "selected" : ""}" onclick="setUserSubjectPoolMode('personal')">Riêng của tôi</button>
-      </div>
-    </div>
-  `;
-
-  const pomodoroToggleHtml = `
-    <div class="field-group">
-      <div class="between">
-        <label class="field-label" style="margin:0;">🍅 Pomodoro tự động nghỉ ${breakMin} phút</label>
-        <button type="button" class="chip ${pomoOn ? "selected" : ""}" onclick="togglePomodoroMode()">${pomoOn ? "Đang bật" : "Đang tắt"}</button>
       </div>
     </div>
   `;
@@ -2755,7 +2614,6 @@ function renderHomeTab(u) {
     </div>
     <div class="field-group"><label class="field-label">Mã QR môn học</label><input id="qr-code-input" placeholder="Ví dụ: TOAN-01" /></div>
     <div class="field-group"><label class="field-label">Thời gian học (phút)</label><input id="study-minutes-input" type="number" min="1" max="300" value="${u.focusMinutes || 25}" /></div>
-    ${pomodoroToggleHtml}
     <button class="primary" style="width:100%;" onclick="startStudyFromQr()">Xác nhận mã QR & Bắt đầu học</button>
   ` : `
     ${poolSelectorHtml}
@@ -2766,7 +2624,6 @@ function renderHomeTab(u) {
       </select>
     </div>
     <div class="field-group"><label class="field-label">Thời gian học (phút)</label><input id="study-minutes-input" type="number" min="1" max="300" value="${u.focusMinutes || 25}" /></div>
-    ${pomodoroToggleHtml}
     <button class="primary" style="width:100%;" onclick="startStudyDirect()">Điểm danh & Bắt đầu học</button>
   `;
 
@@ -2793,14 +2650,12 @@ function renderHomeTab(u) {
     ${activeSess ? `
       <div class="alert-box ok"><div class="between" style="gap:8px;flex-wrap:wrap;">
         <div>
-          <strong>${activeSess.mode === "break" ? "☕ Đang nghỉ Pomodoro" : "⏱️ Đang học"}: ${escapeHtml(activeSess.subject)} · Còn ${formatRemainingSec(getFocusRemainingSeconds(activeSess))}</strong>
+          <strong>⏱️ Đang học: ${escapeHtml(activeSess.subject)} · Còn ${formatRemainingSec(getFocusRemainingSeconds(activeSess))}</strong>
           <div style="font-size:12px;margin-top:2px;">Phiên vẫn tiếp tục chạy ngay cả khi bạn thoát web hoặc chuyển ứng dụng.</div>
         </div>
         <div class="row" style="gap:6px;">
           <button class="primary small" onclick="restoreFocusOverlay()">Mở đồng hồ</button>
-          ${activeSess.mode === "break"
-            ? `<button class="small" onclick="skipBreakSession()">Bỏ qua nghỉ</button>`
-            : `<button class="small" onclick="completeFocusSessionEarly()">Hoàn tất</button>`}
+          <button class="small" onclick="completeFocusSessionEarly()">Hoàn tất</button>
         </div>
       </div></div>` : ""}
 
@@ -2837,15 +2692,6 @@ function renderHomeTab(u) {
       }).join("") : `<div class="muted">Chưa có thử thách nào. Chủ có thể thêm trong tab Cá nhân.</div>`}
     </div>
   `;
-}
-
-function togglePomodoroMode() {
-  const u = currentUser();
-  if (!u) return;
-  u.pomodoroEnabled = !(u.pomodoroEnabled !== false);
-  saveDb();
-  showToast(u.pomodoroEnabled ? `Đã bật tự động nghỉ ${u.pomodoroBreakMinutes || 5} phút sau mỗi phiên học.` : "Đã tắt tự động nghỉ Pomodoro.");
-  render();
 }
 
 function setUserSubjectPoolMode(mode) { const u = currentUser(); if (!u) return; u.subjectPoolMode = mode; saveDb(); render(); }
@@ -2905,9 +2751,6 @@ function beginFocusLock(subjectName, minutes) {
     id: "fs-" + nowMs,
     subject: subjectName,
     minutes: safeMin,
-    mode: "focus",
-    breakMinutes: Math.max(1, parseInt(u.pomodoroBreakMinutes, 10) || 5),
-    autoBreak: u.pomodoroEnabled !== false,
     startedAtMs: nowMs,
     endTimeMs: nowMs + safeMin * 60000,
     minimized: false
@@ -3382,6 +3225,39 @@ function copyWeeklyStudySummary(u) {
   }
 }
 
+async function refreshLeaderboardFromFirebase() {
+  if (typeof rtdb === "undefined" || !auth.currentUser) {
+    render();
+    return;
+  }
+  try {
+    const snap = await rtdb.ref(USERS_PATH).get();
+    const rawMap = snap.val();
+    const freshUsers = [];
+    if (rawMap && typeof rawMap === "object") {
+      Object.entries(rawMap).forEach(([uidKey, uObj]) => {
+        if (uObj && typeof uObj === "object") {
+          freshUsers.push(normalizeSingleUser({ ...uObj, id: uObj.id || uidKey }, uidKey));
+        }
+      });
+    }
+    if (freshUsers.length) {
+      isApplyingRemoteDb = true;
+      db.users = freshUsers;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+      isApplyingRemoteDb = false;
+    } else if (auth.currentUser) {
+      const me = normalizeSingleUser(buildDefaultUserProfile(auth.currentUser.uid, auth.currentUser.email || ""), auth.currentUser.uid);
+      db.users = [me];
+      saveDb(true);
+    }
+    showToast("Đã đồng bộ bảng xếp hạng mới nhất từ Firebase!");
+    render();
+  } catch (e) {
+    showToast("Không thể làm mới dữ liệu lúc này.");
+  }
+}
+
 function renderProgressTab(u) {
   const logs = u.privateData.studyLogs || [];
   const totalMin = logs.reduce((acc, l) => acc + (l.minutes || 0), 0);
@@ -3405,47 +3281,19 @@ function renderProgressTab(u) {
   const subjectBreakdown = Object.entries(subjectMap).sort((a, b) => b[1] - a[1]);
   const topSubjectMin = subjectBreakdown.length ? subjectBreakdown[0][1] : 1;
 
-  const traitFilter = window._lbTraitFilter || "all";
-  const peers = normalizeSimulatedPeers(db.simulatedPeers);
-
-  const realRows = db.users.map((p) => ({
-    id: p.id,
-    nickname: p.nickname,
-    learnerType: normalizeLearnerType(p.learnerType),
-    streak: p.privateData?.streak || 0,
-    mins: ((p.privateData && p.privateData.studyLogs) || []).reduce((a, b) => a + (b.minutes || 0), 0),
-    isSelf: p.id === u.id,
-    isAnon: Boolean(p.leaderboardAnonymous),
-    isSimulated: false,
-    trait: "",
-    moodNote: "",
-    avatarHtml: renderAvatarInner(p),
-    accent: p.accent || DEFAULT_ACCENT
-  }));
-
-  const simRows = peers.map((sp) => ({
-    id: sp.id,
-    nickname: sp.nickname,
-    learnerType: normalizeLearnerType(sp.learnerType),
-    streak: sp.streak || 0,
-    mins: sp.totalMinutes || 0,
-    isSelf: false,
-    isAnon: false,
-    isSimulated: true,
-    trait: sp.trait,
-    moodNote: sp.moodNote,
-    avatarHtml: `<span style="background:${escapeAttr(sp.accent || DEFAULT_ACCENT)};color:#fff;width:100%;height:100%;display:grid;place-items:center;">${escapeHtml(sp.nickname.trim().charAt(0).toUpperCase())}</span>`,
-    accent: sp.accent || DEFAULT_ACCENT
-  }));
-
-  const combinedBoard = [...realRows, ...simRows].sort((a, b) => b.mins - a.mins);
-  const rankMap = new Map(combinedBoard.map((item, i) => [item.id, i + 1]));
-
-  const filteredBoard = combinedBoard.filter((row) => {
-    if (traitFilter === "all") return true;
-    if (row.isSelf) return true;
-    return row.isSimulated && row.trait === traitFilter;
-  });
+  const validUsers = (db.users || []).filter((p) => p && p.id && p.active !== false);
+  const boardRows = validUsers
+    .map((p) => ({
+      id: p.id,
+      nickname: p.nickname,
+      learnerType: normalizeLearnerType(p.learnerType),
+      streak: p.privateData?.streak || 0,
+      mins: ((p.privateData && p.privateData.studyLogs) || []).reduce((a, b) => a + (b.minutes || 0), 0),
+      isSelf: p.id === u.id,
+      isAnon: Boolean(p.leaderboardAnonymous),
+      avatarHtml: renderAvatarInner(p)
+    }))
+    .sort((a, b) => b.mins - a.mins);
 
   document.getElementById("main-content").innerHTML = `
     <div class="grid-3">
@@ -3479,43 +3327,31 @@ function renderProgressTab(u) {
 
     <div class="card" style="grid-column:1 / -1;">
       <div class="card-title">
-        <span>Bảng xếp hạng thi đua (30 bạn học + Bạn)</span>
+        <span>Bảng xếp hạng tài khoản (${boardRows.length})</span>
         <div class="row" style="gap:6px;flex-wrap:wrap;">
-          <button type="button" class="small" onclick="refreshSimulatedPeersNow()">🔄 Đổi nhịp 30 bạn</button>
+          <button type="button" class="small" onclick="refreshLeaderboardFromFirebase()">🔄 Làm mới</button>
           <button type="button" class="small ${isMeAnon ? "primary" : ""}" onclick="toggleLeaderboardAnonymous()">${isMeAnon ? "🕶️ Đang ẩn danh" : "👁️ Không ẩn danh"}</button>
         </div>
       </div>
-      <div class="pill-list" style="margin-bottom:10px;">
-        <button type="button" class="chip ${traitFilter === "all" ? "selected" : ""}" onclick="window._lbTraitFilter='all';render()">Tất cả (${combinedBoard.length})</button>
-        <button type="button" class="chip ${traitFilter === "ngoan" ? "selected" : ""}" onclick="window._lbTraitFilter='ngoan';render()">🌟 Ngoan</button>
-        <button type="button" class="chip ${traitFilter === "bình thường" ? "selected" : ""}" onclick="window._lbTraitFilter='bình thường';render()">☕ Bình thường</button>
-        <button type="button" class="chip ${traitFilter === "hư" ? "selected" : ""}" onclick="window._lbTraitFilter='hư';render()">😈 Hư</button>
-      </div>
-      <div class="muted" style="margin-bottom:8px;">30 tài khoản mô phỏng nhịp học tự động với 3 tính cách ngẫu nhiên (ngoan, bình thường, hư) để tạo không khí thi đua mỗi ngày.</div>
-      ${filteredBoard.map((row) => {
-        const rankNum = rankMap.get(row.id) || 1;
+      ${boardRows.length ? boardRows.map((row, idx) => {
         const shouldHideIdentity = row.isAnon && !row.isSelf;
-        const traitBadge = row.isSimulated
-          ? `<span class="badge">${row.trait === "ngoan" ? "🌟 Ngoan" : (row.trait === "hư" ? "😈 Hư" : "☕ Bình thường")}</span>`
-          : "";
         return `
           <div class="list-item between">
             <div class="row" style="min-width:0;">
-              <strong style="min-width:28px;">#${rankNum}</strong>
+              <strong style="min-width:28px;">#${idx + 1}</strong>
               <div class="avatar" style="width:32px;height:32px;font-size:12px;">${shouldHideIdentity ? "?" : row.avatarHtml}</div>
               <div style="min-width:0;">
                 <div class="row" style="gap:6px;flex-wrap:wrap;">
                   <span style="font-weight:700;font-size:13px;" class="${shouldHideIdentity ? "anon-blur-name" : ""}">${escapeHtml(row.nickname)}</span>
-                  ${traitBadge}
                   ${row.isSelf ? `<span class="badge owner">Bạn</span>` : ""}
                 </div>
-                <div class="muted">${escapeHtml(row.learnerType)} · Chuỗi ${row.streak}d${row.moodNote ? ` · ${escapeHtml(row.moodNote)}` : ""}</div>
+                <div class="muted">${escapeHtml(row.learnerType)} · Chuỗi ${row.streak}d</div>
               </div>
             </div>
             <strong style="flex-shrink:0;">${row.mins} phút</strong>
           </div>
         `;
-      }).join("")}
+      }).join("") : `<div class="muted">Chưa có tài khoản nào trên bảng xếp hạng.</div>`}
     </div>
   `;
 }
@@ -3919,13 +3755,6 @@ function renderProfileTab(u) {
           <button class="primary small" onclick="const uNow=currentUser();if(uNow){uNow.focusMinutes=Math.max(1,+document.getElementById('set-focus-min').value||25);saveDb();showToast('Đã lưu!');}">Lưu</button>
         </div>
       </div>
-      <div class="field-group">
-        <label class="field-label">Thời gian nghỉ Pomodoro (phút)</label>
-        <div class="row">
-          <input id="set-break-min" type="number" min="1" max="60" value="${u.pomodoroBreakMinutes || 5}" />
-          <button class="primary small" onclick="const uNow=currentUser();if(uNow){uNow.pomodoroBreakMinutes=Math.max(1,Math.min(60,+document.getElementById('set-break-min').value||5));saveDb();showToast('Đã lưu thời gian nghỉ Pomodoro!');render();}">Lưu</button>
-        </div>
-      </div>
     </div>
 
     <div class="card">
@@ -3938,6 +3767,12 @@ function renderProfileTab(u) {
     </div>
 
     ${ownerSection}
+
+    <div class="card" style="grid-column:1 / -1;border-color:rgba(185,28,28,0.28);">
+      <div class="card-title" style="color:var(--danger);">Vùng nguy hiểm</div>
+      <p class="muted" style="margin:0 0 10px;">Xóa vĩnh viễn tài khoản đăng nhập và toàn bộ dữ liệu cá nhân (phút học, chuỗi ngày, kỳ thi, nhật ký). Không thể khôi phục.</p>
+      <button type="button" id="btnDeleteAccount" class="danger" style="width:100%;" onclick="handleDeleteAccount()">🗑️ Xóa tài khoản vĩnh viễn</button>
+    </div>
   `;
   renderQrCodeBoxesInDom();
 }
