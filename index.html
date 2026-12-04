@@ -846,18 +846,6 @@
 
       <!-- Tab 5: Giao diện & Cá nhân -->
       <div id="settingsTab" class="card hidden">
-        <h3>Logo web (Favicon & Icon ghim màn hình)</h3>
-        <div class="row" style="margin-bottom: 14px; gap: 14px;">
-          <div class="logo-square" id="settingsLogoPreview">📚</div>
-          <div style="flex: 1; min-width: 210px;">
-            <label for="siteLogoFileInput">Chọn ảnh làm logo web (cắt khung vuông 1:1 qua Cloudinary)</label>
-            <input id="siteLogoFileInput" type="file" accept="image/*" onchange="handleSiteLogoUpload(event)" />
-          </div>
-          <button type="button" class="secondary small" onclick="resetSiteLogo()">Mặc định</button>
-        </div>
-
-        <hr class="divider" />
-
         <h3>Thông tin hiển thị & Màu chủ đạo</h3>
         <div class="row" style="margin-bottom: 14px; gap: 14px;">
           <div class="avatar-circle lg" id="settingsAvatar">📚</div>
@@ -920,6 +908,18 @@
         <div id="ownerPanel" class="hidden">
           <hr class="divider" />
           <h3>👑 Bảng Điều Khiển Chủ</h3>
+
+          <div style="margin-bottom: 14px;">
+            <label style="margin-bottom: 8px;">Logo web (chỉ dành cho Chủ · Favicon & Icon ghim màn hình)</label>
+            <div class="row" style="gap: 14px;">
+              <div class="logo-square" id="ownerLogoPreview">📚</div>
+              <div style="flex: 1; min-width: 210px;">
+                <input id="siteLogoFileInput" type="file" accept="image/*" onchange="handleSiteLogoUpload(event)" />
+              </div>
+              <button type="button" class="secondary small" onclick="resetSiteLogo()">Mặc định</button>
+            </div>
+          </div>
+
           <div class="row" style="margin-bottom: 10px;">
             <input id="brandNameInput" type="text" placeholder="Tên ứng dụng..." style="flex: 1; min-width: 180px;" />
             <input id="brandSubInput" type="text" placeholder="Khẩu hiệu phụ..." style="flex: 1; min-width: 180px;" />
@@ -1074,7 +1074,6 @@
       return {
         displayName: "",
         avatarUrl: "",
-        siteLogoUrl: "",
         learnerType: "",
         checkinMethod: "",
         themeColor: "#2563eb",
@@ -1105,9 +1104,9 @@
     let userState = createFreshUserState();
     let timerInterval = null;
 
-    /* ==================== LOGO WEB ==================== */
+    /* ==================== LOGO WEB (CHỈ CHỦ CÀI ĐẶT) ==================== */
     function renderSiteLogo() {
-      const url = (userState.siteLogoUrl || publicConfig.siteLogoUrl || "").trim();
+      const url = (publicConfig.siteLogoUrl || "").trim();
       const effectiveUrl = url || DEFAULT_LOGO_SVG;
 
       const fav = document.getElementById("dynamic-favicon");
@@ -1116,13 +1115,14 @@
       if (apple) apple.href = effectiveUrl;
 
       const authBox = document.getElementById("authLogoBox");
-      const settingsBox = document.getElementById("settingsLogoPreview");
+      const ownerBox = document.getElementById("ownerLogoPreview");
       const htmlContent = url ? `<img src="${escapeHtml(url)}" alt="Logo web" />` : "📚";
       if (authBox) authBox.innerHTML = htmlContent;
-      if (settingsBox) settingsBox.innerHTML = htmlContent;
+      if (ownerBox) ownerBox.innerHTML = htmlContent;
     }
 
     async function handleSiteLogoUpload(ev) {
+      if (!isOwnerAccount(currentUser)) return;
       const rawFile = ev.target.files && ev.target.files[0];
       if (!rawFile) return;
       const statusEl = document.getElementById("settingsStatus");
@@ -1131,28 +1131,21 @@
         const finalFile = editedFile || rawFile;
         statusEl.textContent = "Đang tải ảnh logo web lên Cloudinary...";
         const url = await uploadMediaToCloudinary(finalFile, "image");
-        userState.siteLogoUrl = url;
-        if (isOwnerAccount(currentUser)) {
-          publicConfig.siteLogoUrl = url;
-          await db.ref("psh_v2_public").set(publicConfig);
-        }
+        publicConfig.siteLogoUrl = url;
+        await db.ref("psh_v2_public").set(publicConfig);
         renderSiteLogo();
-        await saveUserData();
         ev.target.value = "";
-        statusEl.textContent = "Đã cập nhật ảnh logo web!";
+        statusEl.textContent = "Đã cập nhật logo web cho toàn bộ hệ thống!";
       } catch (err) {
         statusEl.textContent = "Lỗi tải logo: " + err.message;
       }
     }
 
     async function resetSiteLogo() {
-      userState.siteLogoUrl = "";
-      if (isOwnerAccount(currentUser)) {
-        publicConfig.siteLogoUrl = "";
-        await db.ref("psh_v2_public").set(publicConfig);
-      }
+      if (!isOwnerAccount(currentUser)) return;
+      publicConfig.siteLogoUrl = "";
+      await db.ref("psh_v2_public").set(publicConfig);
       renderSiteLogo();
-      await saveUserData();
       document.getElementById("settingsStatus").textContent = "Đã khôi phục logo mặc định.";
     }
 
