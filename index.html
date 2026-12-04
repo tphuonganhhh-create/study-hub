@@ -7,15 +7,18 @@
   <style>
     :root {
       --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --bg: #f4f6fb;
-      --card: #ffffff;
+      --primary-soft: color-mix(in srgb, var(--primary) 12%, white);
+      --primary-hover: color-mix(in srgb, var(--primary) 86%, black);
+      --bg: #eef2f8;
+      --surface: rgba(255, 255, 255, 0.92);
+      --surface-subtle: #f8fafc;
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
-      --danger: #dc2626;
+      --danger: #ef4444;
       --success: #16a34a;
       --blur-amount: 0px;
+      --shadow: 0 10px 28px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
     }
 
     * {
@@ -24,25 +27,30 @@
 
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at top left, var(--primary-soft), transparent 42%),
+        radial-gradient(circle at bottom right, rgba(99, 102, 241, 0.08), transparent 45%),
+        var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.55;
+      min-height: 100vh;
     }
 
     .container {
-      max-width: 920px;
+      max-width: 940px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 18px 14px 48px;
     }
 
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
     }
 
     .row {
@@ -56,82 +64,170 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
     }
 
-    h1, h2, h3 {
-      margin: 0 0 8px 0;
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 26px;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      margin: 0 0 4px 0;
+      font-size: 20px;
+      letter-spacing: -0.015em;
+    }
+
+    h3 {
+      margin: 0 0 10px 0;
+      font-size: 16px;
+      font-weight: 700;
     }
 
     p {
-      margin: 0 0 10px 0;
+      margin: 0 0 12px 0;
       color: var(--muted);
+      font-size: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 5px;
     }
 
     input, select, textarea {
       width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
       font-size: 15px;
       font-family: inherit;
       background: #fff;
       color: var(--text);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    input[type="file"] {
+      padding: 8px 10px;
+      font-size: 13px;
+      background: var(--surface-subtle);
     }
 
     textarea {
-      min-height: 84px;
+      min-height: 92px;
       resize: vertical;
     }
 
     button {
       border: none;
-      border-radius: 10px;
-      padding: 10px 14px;
+      border-radius: 12px;
+      padding: 10px 16px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
       background: var(--primary);
       color: #fff;
-      transition: background 0.15s ease;
+      transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
     }
 
-    button:hover {
+    button:hover:not(:disabled) {
       background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
 
     button.secondary {
-      background: #e2e8f0;
-      color: var(--text);
+      background: #f1f5f9;
+      color: #1e293b;
+      border: 1px solid var(--border);
     }
 
-    button.secondary:hover {
-      background: #cbd5e1;
+    button.secondary:hover:not(:disabled) {
+      background: #e2e8f0;
     }
 
     button.danger {
-      background: var(--danger);
-      color: #fff;
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    button.danger:hover:not(:disabled) {
+      background: #fecaca;
+    }
+
+    .auth-box {
+      max-width: 440px;
+      margin: 32px auto;
+      padding: 26px 22px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
     }
 
     .tabs {
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding-bottom: 4px;
-      margin-bottom: 12px;
+      padding: 6px;
+      margin-bottom: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      scrollbar-width: none;
+    }
+
+    .tabs::-webkit-scrollbar {
+      display: none;
     }
 
     .tab-btn {
-      background: #e2e8f0;
-      color: var(--text);
+      background: transparent;
+      color: #475569;
       white-space: nowrap;
+      border-radius: 11px;
+      padding: 9px 14px;
+    }
+
+    .tab-btn:hover {
+      background: #f1f5f9;
+      color: var(--text);
+      transform: none;
     }
 
     .tab-btn.active {
       background: var(--primary);
       color: #fff;
+      box-shadow: 0 4px 12px var(--primary-soft);
     }
 
     .password-wrap {
@@ -142,74 +238,120 @@
     }
 
     .password-wrap input {
-      padding-right: 44px;
+      padding-right: 46px;
     }
 
     .eye-btn {
       position: absolute;
-      right: 8px;
+      right: 6px;
       background: transparent;
       color: var(--muted);
-      padding: 6px 8px;
-      font-size: 14px;
+      padding: 6px 9px;
+      font-size: 15px;
+      border-radius: 8px;
     }
 
     .eye-btn:hover {
       background: #f1f5f9;
       color: var(--text);
+      transform: none;
     }
 
     .color-swatch {
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
-      border: 2px solid transparent;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 1.5px #cbd5e1;
       padding: 0;
     }
 
     .color-swatch.active {
-      border-color: #0f172a;
-      transform: scale(1.08);
+      box-shadow: 0 0 0 2.5px var(--text);
+      transform: scale(1.1);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .stat-num {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .timer-panel {
+      background: linear-gradient(135deg, var(--primary-soft), #ffffff);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
     }
 
     .timer-display {
-      font-size: 36px;
+      font-size: 44px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       color: var(--primary);
-      margin: 8px 0;
+      margin: 8px 0 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 18px 0;
     }
 
     .journal-item {
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-top: 10px;
-      background: #fafbff;
+      border-radius: 16px;
+      padding: 15px;
+      margin-top: 12px;
+      background: #fff;
+      transition: border-color 0.15s ease;
+    }
+
+    .journal-item:hover {
+      border-color: #cbd5e1;
     }
 
     .media-preview {
-      margin-top: 8px;
-      max-width: 100%;
-      border-radius: 10px;
-      display: block;
+      margin-top: 10px;
     }
 
     .media-preview img {
       max-width: 100%;
-      max-height: 360px;
-      width: auto;
-      height: auto;
-      border-radius: 10px;
+      max-height: 400px;
+      border-radius: 12px;
       display: block;
+      cursor: zoom-in;
+      border: 1px solid var(--border);
     }
 
     .media-preview video {
       max-width: 100%;
-      max-height: 360px;
-      border-radius: 10px;
+      max-height: 400px;
+      border-radius: 12px;
       display: block;
-      background: #000;
+      background: #090d16;
+      border: 1px solid var(--border);
     }
 
     .anon-name {
@@ -221,6 +363,7 @@
       font-size: 13px;
       margin-top: 8px;
       color: var(--muted);
+      min-height: 18px;
     }
 
     .hidden {
@@ -234,9 +377,34 @@
 
     th, td {
       text-align: left;
-      padding: 8px 6px;
+      padding: 10px 8px;
       border-bottom: 1px solid var(--border);
       font-size: 14px;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: 90vh;
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
     }
   </style>
 
@@ -246,17 +414,18 @@
 </head>
 <body>
   <div class="container">
-    <!-- Màn hình đăng nhập / đăng ký -->
-    <section id="authSection" class="card">
-      <h1>Personal Study Hub</h1>
-      <p>Đăng nhập để đồng bộ phiên học, ảnh minh chứng và nhật ký qua Cloudinary + Firebase.</p>
+    <!-- Đăng nhập / Đăng ký -->
+    <section id="authSection" class="card auth-box">
+      <div class="badge-pill">Personal Study Hub</div>
+      <h1>Chào mừng trở lại</h1>
+      <p>Đăng nhập tài khoản học tập để giữ chuỗi phiên học, ảnh minh chứng và nhật ký ảnh/video.</p>
 
-      <div style="margin-bottom: 10px;">
+      <div style="margin-bottom: 12px;">
         <label for="authEmail">Email</label>
         <input id="authEmail" type="email" placeholder="nhapemail@example.com" autocomplete="email" />
       </div>
 
-      <div style="margin-bottom: 12px;">
+      <div style="margin-bottom: 16px;">
         <label for="authPassword">Mật khẩu</label>
         <div class="password-wrap">
           <input id="authPassword" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" />
@@ -265,16 +434,17 @@
       </div>
 
       <div class="row">
-        <button type="button" onclick="handleSignIn()">Đăng nhập</button>
-        <button type="button" class="secondary" onclick="handleSignUp()">Đăng ký tài khoản</button>
+        <button type="button" id="signInBtn" onclick="handleSignIn()" style="flex: 1;">Đăng nhập</button>
+        <button type="button" class="secondary" onclick="handleSignUp()">Đăng ký</button>
       </div>
       <div id="authStatus" class="status-msg"></div>
     </section>
 
-    <!-- Màn hình chính sau khi đăng nhập -->
+    <!-- Ứng dụng chính -->
     <section id="appSection" class="hidden">
       <div class="card between">
         <div>
+          <div class="badge-pill" id="headerBadge">Học tập đều đặn</div>
           <h2 id="welcomeTitle">Xin chào</h2>
           <div id="syncStatus" class="status-msg" style="margin-top: 0;">Đang kết nối...</div>
         </div>
@@ -285,32 +455,49 @@
       </div>
 
       <div class="tabs">
-        <button type="button" class="tab-btn active" data-tab="studyTab" onclick="switchTab('studyTab', this)">Phiên học & Minh chứng</button>
-        <button type="button" class="tab-btn" data-tab="journalTab" onclick="switchTab('journalTab', this)">Nhật ký ảnh / video</button>
-        <button type="button" class="tab-btn" data-tab="boardTab" onclick="switchTab('boardTab', this)">Bảng xếp hạng</button>
-        <button type="button" class="tab-btn" data-tab="settingsTab" onclick="switchTab('settingsTab', this)">Giao diện & Cá nhân</button>
+        <button type="button" class="tab-btn active" data-tab="studyTab" onclick="switchTab('studyTab', this)">⏱ Phiên học & Minh chứng</button>
+        <button type="button" class="tab-btn" data-tab="journalTab" onclick="switchTab('journalTab', this)">📸 Nhật ký ảnh / video</button>
+        <button type="button" class="tab-btn" data-tab="boardTab" onclick="switchTab('boardTab', this)">🏆 Bảng xếp hạng</button>
+        <button type="button" class="tab-btn" data-tab="settingsTab" onclick="switchTab('settingsTab', this)">🎨 Giao diện & Cá nhân</button>
       </div>
 
       <!-- Tab 1: Phiên học & Ảnh minh chứng -->
       <div id="studyTab" class="card">
-        <h3>Bộ đếm phiên học</h3>
-        <div class="row" style="margin-bottom: 8px;">
-          <input id="subjectInput" type="text" placeholder="Môn hoặc chủ đề đang học (VD: Toán 12)" style="flex: 2; min-width: 200px;" />
-          <input id="durationInput" type="number" min="1" max="300" value="25" style="flex: 1; min-width: 110px;" />
-        </div>
-        <div class="timer-display" id="timerDisplay">25:00</div>
-        <div class="row">
-          <button type="button" id="startTimerBtn" onclick="startTimer()">Bắt đầu</button>
-          <button type="button" class="secondary" onclick="pauseTimer()">Tạm dừng</button>
-          <button type="button" class="secondary" onclick="resetTimer()">Đặt lại</button>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-num" id="statMinutes">0</div>
+            <div class="stat-label">Tổng phút tích lũy</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="statSessions">0</div>
+            <div class="stat-label">Phiên học hoàn tất</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="statJournals">0</div>
+            <div class="stat-label">Mục nhật ký & minh chứng</div>
+          </div>
         </div>
 
-        <hr style="border: none; border-top: 1px solid var(--border); margin: 16px 0;" />
+        <div class="timer-panel">
+          <h3>Bộ đếm phiên học</h3>
+          <div class="row" style="margin-bottom: 6px;">
+            <input id="subjectInput" type="text" placeholder="Môn hoặc chủ đề đang học (VD: Toán 12, Văn...)" style="flex: 2; min-width: 200px;" />
+            <input id="durationInput" type="number" min="1" max="300" value="25" style="flex: 1; min-width: 110px;" />
+          </div>
+          <div class="timer-display" id="timerDisplay">25:00</div>
+          <div class="row">
+            <button type="button" id="startTimerBtn" onclick="startTimer()">Bắt đầu</button>
+            <button type="button" class="secondary" onclick="pauseTimer()">Tạm dừng</button>
+            <button type="button" class="secondary" onclick="resetTimer()">Đặt lại</button>
+          </div>
+        </div>
+
+        <hr class="divider" />
 
         <h3>Nộp ảnh minh chứng phiên học</h3>
-        <p>Ảnh minh chứng sẽ tự tải lên Cloudinary và lưu đường link gọn nhẹ vào nhật ký.</p>
-        <input id="proofNoteInput" type="text" placeholder="Ghi chú ngắn cho phiên học vừa xong..." style="margin-bottom: 10px;" />
-        <input id="proofFileInput" type="file" accept="image/*" capture="environment" style="margin-bottom: 10px;" />
+        <p>Ảnh minh chứng tải thẳng lên Cloudinary và lưu link gọn nhẹ, không làm đầy bộ nhớ điện thoại hay database.</p>
+        <input id="proofNoteInput" type="text" placeholder="Ghi chú cho phiên học (VD: Xong 15 bài tập hàm số)..." style="margin-bottom: 10px;" />
+        <input id="proofFileInput" type="file" accept="image/*" capture="environment" style="margin-bottom: 12px;" />
         <button type="button" id="submitProofBtn" onclick="submitProofPhoto()">Gửi ảnh minh chứng</button>
         <div id="proofStatus" class="status-msg"></div>
       </div>
@@ -318,29 +505,29 @@
       <!-- Tab 2: Nhật ký ảnh & video -->
       <div id="journalTab" class="card hidden">
         <h3>Đăng nhật ký mới</h3>
-        <input id="journalTitleInput" type="text" placeholder="Tiêu đề nhật ký..." style="margin-bottom: 8px;" />
-        <textarea id="journalContentInput" placeholder="Viết cảm nghĩ, bài học hoặc ghi chú trong ngày..." style="margin-bottom: 8px;"></textarea>
-        <div class="row" style="margin-bottom: 10px;">
-          <div style="flex: 1; min-width: 200px;">
-            <label for="journalPhotoInput">Ảnh nhật ký (giữ độ phân giải gốc)</label>
+        <input id="journalTitleInput" type="text" placeholder="Tiêu đề nhật ký hôm nay..." style="margin-bottom: 10px;" />
+        <textarea id="journalContentInput" placeholder="Viết cảm nghĩ, bài học hoặc khoảnh khắc đáng nhớ..." style="margin-bottom: 10px;"></textarea>
+        <div class="row" style="margin-bottom: 12px;">
+          <div style="flex: 1; min-width: 210px;">
+            <label for="journalPhotoInput">Ảnh nhật ký (giữ độ nét đầy đủ)</label>
             <input id="journalPhotoInput" type="file" accept="image/*" />
           </div>
-          <div style="flex: 1; min-width: 200px;">
-            <label for="journalVideoInput">Video nhật ký (tải thẳng lên Cloudinary)</label>
+          <div style="flex: 1; min-width: 210px;">
+            <label for="journalVideoInput">Video nhật ký (lưu qua Cloudinary)</label>
             <input id="journalVideoInput" type="file" accept="video/*" />
           </div>
         </div>
         <button type="button" id="addJournalBtn" onclick="addJournalEntry()">Lưu nhật ký</button>
         <div id="journalStatus" class="status-msg"></div>
 
-        <hr style="border: none; border-top: 1px solid var(--border); margin: 16px 0;" />
-        <h3>Danh sách nhật ký đã lưu</h3>
+        <hr class="divider" />
+        <h3>Nhật ký & minh chứng đã lưu</h3>
         <div id="journalList"></div>
       </div>
 
       <!-- Tab 3: Bảng xếp hạng -->
       <div id="boardTab" class="card hidden">
-        <div class="between">
+        <div class="between" style="margin-bottom: 8px;">
           <h3>Bảng xếp hạng phút học</h3>
           <div class="row">
             <button type="button" class="secondary" onclick="toggleAnonymousMode()">Ẩn / Hiện tên</button>
@@ -351,7 +538,7 @@
         <table>
           <thead>
             <tr>
-              <th>#</th>
+              <th>Hạng</th>
               <th>Người học</th>
               <th>Tổng phút</th>
               <th>Phiên</th>
@@ -364,14 +551,14 @@
       <!-- Tab 4: Giao diện & Cá nhân -->
       <div id="settingsTab" class="card hidden">
         <h3>Thông tin hiển thị & Màu chủ đạo</h3>
-        <div style="margin-bottom: 10px;">
+        <div style="margin-bottom: 14px;">
           <label for="displayNameInput">Tên hiển thị</label>
           <input id="displayNameInput" type="text" placeholder="Tên của bạn" />
         </div>
 
-        <div style="margin-bottom: 12px;">
-          <label style="display: block; margin-bottom: 6px;">Chọn màu chủ đạo</label>
-          <div class="row" id="colorSwatches">
+        <div style="margin-bottom: 16px;">
+          <label>Chọn màu chủ đạo</label>
+          <div class="row" id="colorSwatches" style="margin-top: 6px;">
             <button type="button" class="color-swatch active" data-color="#2563eb" style="background: #2563eb;" onclick="selectThemeColor('#2563eb', this)" aria-label="Xanh dương"></button>
             <button type="button" class="color-swatch" data-color="#0d9488" style="background: #0d9488;" onclick="selectThemeColor('#0d9488', this)" aria-label="Xanh ngọc"></button>
             <button type="button" class="color-swatch" data-color="#7c3aed" style="background: #7c3aed;" onclick="selectThemeColor('#7c3aed', this)" aria-label="Tím"></button>
@@ -386,15 +573,21 @@
     </section>
   </div>
 
+  <!-- Xem ảnh phóng to -->
+  <div id="lightboxModal" class="lightbox hidden" onclick="closeLightbox()">
+    <img id="lightboxImg" src="" alt="Ảnh phóng to" onclick="event.stopPropagation()" />
+  </div>
+
   <script>
     const firebaseConfig = {
-      apiKey: "AIzaSyD-PLACEHOLDER_API_KEY",
+      apiKey: "AIzaSyDckAcEmXZgpEACjcKvWoxX1joA8-ck8Os",
       authDomain: "personal-study-hub-e31cc.firebaseapp.com",
       databaseURL: "https://personal-study-hub-e31cc-default-rtdb.firebaseio.com",
       projectId: "personal-study-hub-e31cc",
-      storageBucket: "personal-study-hub-e31cc.appspot.com",
-      messagingSenderId: "000000000000",
-      appId: "1:000000000000:web:0000000000000000"
+      storageBucket: "personal-study-hub-e31cc.firebasestorage.app",
+      messagingSenderId: "245334118469",
+      appId: "1:245334118469:web:571b3c4fab328faffa932c",
+      measurementId: "G-92QMSLB05X"
     };
 
     const cloudinaryConfig = {
@@ -454,6 +647,17 @@
     };
     let timerInterval = null;
 
+    function openLightbox(url) {
+      if (!url) return;
+      document.getElementById("lightboxImg").src = url;
+      document.getElementById("lightboxModal").classList.remove("hidden");
+    }
+
+    function closeLightbox() {
+      document.getElementById("lightboxModal").classList.add("hidden");
+      document.getElementById("lightboxImg").src = "";
+    }
+
     function togglePasswordVisibility(inputId, btn) {
       const input = document.getElementById(inputId);
       if (!input) return;
@@ -491,6 +695,12 @@
       saveUserData();
     }
 
+    function updateStatsUI() {
+      document.getElementById("statMinutes").textContent = Number(userState.totalMinutes || 0);
+      document.getElementById("statSessions").textContent = Number(userState.completedSessions || 0);
+      document.getElementById("statJournals").textContent = Array.isArray(userState.journals) ? userState.journals.length : 0;
+    }
+
     function getLocalCacheKey(uid) {
       return `psh_cache_${uid}`;
     }
@@ -499,13 +709,12 @@
       if (!currentUser) return;
       try {
         localStorage.setItem(getLocalCacheKey(currentUser.uid), JSON.stringify(userState));
-      } catch (e) {
-        // Tránh lỗi tràn localStorage vì ảnh/video đã lưu trên Cloudinary
-      }
+      } catch (e) {}
     }
 
     async function saveUserData() {
       if (!currentUser) return;
+      updateStatsUI();
       saveLocalCache();
       const uid = currentUser.uid;
       try {
@@ -547,9 +756,10 @@
       document.documentElement.style.setProperty("--blur-amount", userState.anonymousBoard ? "6px" : "0px");
       applyThemeColor(userState.themeColor || "#2563eb");
 
+      updateStatsUI();
       renderJournals();
       syncTimerFromState();
-      document.getElementById("syncStatus").textContent = "Đã tải dữ liệu mới nhất";
+      document.getElementById("syncStatus").textContent = "Đã đồng bộ dữ liệu mới nhất";
     }
 
     async function handleSignIn() {
@@ -665,13 +875,14 @@
       userState.timer.remainingSec = mins * 60;
       document.getElementById("timerDisplay").textContent = formatSeconds(mins * 60);
       saveUserData();
-      alert(`Hoàn thành phiên học ${mins} phút! Đừng quên nộp ảnh minh chứng nhé.`);
+      alert(`Hoàn thành phiên học ${mins} phút! Nộp ảnh minh chứng để lưu dấu ấn nhé.`);
     }
 
     async function submitProofPhoto() {
       const fileInput = document.getElementById("proofFileInput");
       const note = document.getElementById("proofNoteInput").value.trim();
       const statusEl = document.getElementById("proofStatus");
+      const btn = document.getElementById("submitProofBtn");
       const file = fileInput.files && fileInput.files[0];
 
       if (!file) {
@@ -679,6 +890,7 @@
         return;
       }
 
+      btn.disabled = true;
       statusEl.textContent = "Đang tải ảnh minh chứng lên Cloudinary...";
       try {
         const photoUrl = await uploadMediaToCloudinary(file, "image");
@@ -698,6 +910,8 @@
         statusEl.textContent = "Đã lưu ảnh minh chứng thành công!";
       } catch (err) {
         statusEl.textContent = "Lỗi tải ảnh minh chứng: " + err.message;
+      } finally {
+        btn.disabled = false;
       }
     }
 
@@ -707,6 +921,7 @@
       const photoInput = document.getElementById("journalPhotoInput");
       const videoInput = document.getElementById("journalVideoInput");
       const statusEl = document.getElementById("journalStatus");
+      const btn = document.getElementById("addJournalBtn");
 
       const photoFile = photoInput.files && photoInput.files[0];
       const videoFile = videoInput.files && videoInput.files[0];
@@ -716,6 +931,7 @@
         return;
       }
 
+      btn.disabled = true;
       statusEl.textContent = "Đang tải tệp lên Cloudinary...";
       try {
         const photoUrl = photoFile ? await uploadMediaToCloudinary(photoFile, "image") : "";
@@ -739,6 +955,8 @@
         statusEl.textContent = "Đã đăng nhật ký thành công!";
       } catch (err) {
         statusEl.textContent = "Lỗi khi lưu nhật ký: " + err.message;
+      } finally {
+        btn.disabled = false;
       }
     }
 
@@ -775,16 +993,18 @@
     function renderJournals() {
       const listEl = document.getElementById("journalList");
       if (!userState.journals || userState.journals.length === 0) {
-        listEl.innerHTML = "<p>Chưa có nhật ký nào.</p>";
+        listEl.innerHTML = "<p>Chưa có nhật ký hoặc ảnh minh chứng nào.</p>";
         return;
       }
 
       listEl.innerHTML = userState.journals.map(j => {
+        const safePhoto = escapeHtml(j.photoUrl);
+        const safeVideo = escapeHtml(j.videoUrl);
         const photoHtml = j.photoUrl
-          ? `<div class="media-preview"><img src="${escapeHtml(j.photoUrl)}" alt="${escapeHtml(j.title)}" loading="lazy" /></div>`
+          ? `<div class="media-preview"><img src="${safePhoto}" alt="${escapeHtml(j.title)}" loading="lazy" onclick="openLightbox('${safePhoto}')" /></div>`
           : "";
         const videoHtml = j.videoUrl
-          ? `<div class="media-preview"><video src="${escapeHtml(j.videoUrl)}" controls playsinline preload="metadata"></video></div>`
+          ? `<div class="media-preview"><video src="${safeVideo}" controls playsinline preload="metadata"></video></div>`
           : "";
 
         return `
@@ -796,7 +1016,7 @@
             <p style="margin-top: 6px; color: var(--text); white-space: pre-wrap;">${escapeHtml(j.content)}</p>
             ${photoHtml}
             ${videoHtml}
-            <div class="row" style="margin-top: 10px;">
+            <div class="row" style="margin-top: 12px;">
               <button type="button" class="secondary" onclick="editJournalEntry('${escapeHtml(j.id)}')">Sửa</button>
               <button type="button" class="danger" onclick="deleteJournalEntry('${escapeHtml(j.id)}')">Xóa</button>
             </div>
@@ -828,11 +1048,12 @@
         if (rows.length === 0) {
           bodyEl.innerHTML = '<tr><td colspan="4">Chưa có dữ liệu xếp hạng.</td></tr>';
         } else {
+          const medals = ["🥇", "🥈", "🥉"];
           bodyEl.innerHTML = rows.map((r, idx) => `
             <tr>
-              <td>${idx + 1}</td>
+              <td><strong>${medals[idx] || (idx + 1)}</strong></td>
               <td><span class="anon-name">${escapeHtml(r.displayName)}</span></td>
-              <td>${r.totalMinutes} phút</td>
+              <td><strong>${r.totalMinutes}</strong> phút</td>
               <td>${r.completedSessions}</td>
             </tr>
           `).join("");
