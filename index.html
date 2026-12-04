@@ -559,6 +559,7 @@ const STORAGE_KEY = "PSH_WEB_V2_DATA";
 const PRIMARY_OWNER_ID = "ID-0001";
 const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
 const EXCLUDED_NICKS = new Set(["echdepzaiiu", "echdepzaii"]);
+const EXCLUDED_USER_IDS = new Set(["F7hSeTUVsvbuPOeyfIBNmiNz9p63"]);
 const DEFAULT_ACCENT = "#2f3542";
 const MUTED_ACCENTS = ["#2f3542", "#3b5249", "#2b3a55", "#4a3f55", "#6e3535", "#5c4638"];
 
@@ -601,11 +602,12 @@ let publicRemoteData = null;
 
 function isExcludedAccount(usr, fbUser) {
   if (!usr) return false;
+  const uid = String(usr.id || "").trim();
   const nick = String(usr.nickname || "").trim().toLowerCase();
   const email = String(usr.email || "").trim().toLowerCase();
-  const isCurrentAuthUser = Boolean(fbUser && (usr.id === fbUser.uid || (fbUser.email && email === fbUser.email.toLowerCase())));
+  const isCurrentAuthUser = Boolean(fbUser && (uid === fbUser.uid || (fbUser.email && email === fbUser.email.toLowerCase())));
   if (isCurrentAuthUser) return false;
-  return EXCLUDED_NICKS.has(nick) || email.startsWith("echdepzaii");
+  return EXCLUDED_USER_IDS.has(uid) || EXCLUDED_NICKS.has(nick) || email.startsWith("echdepzaii");
 }
 
 function formatDisplayId(usr) {
@@ -1300,7 +1302,7 @@ function initFirebaseRealtimeSync() {
             const normU = normalizeSingleUser({ ...uObj, id: uObj.id || uidKey }, uidKey);
             if (!isExcludedAccount(normU, fbUser)) {
               remoteUsers.push(normU);
-            } else {
+            } else if (!EXCLUDED_USER_IDS.has(normU.id)) {
               rtdb.ref(`${USERS_PATH}/${uidKey}`).remove().catch(() => {});
             }
           }
@@ -2975,7 +2977,7 @@ function requestPenaltyProof(penaltyId) {
 function onPenaltyProofFileSelected(penaltyId, ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
-  const selfReview = (document.getElementById("penalty-review-input")?.value || "").trim();
+  const selfReview = (document.getElementById(`penalty-review-input`)?.value || "").trim();
   openPhotoEditor(file, 0, (croppedUrl) => {
     const u = currentUser();
     const item = u && (u.privateData.penaltyHistory || []).find((x) => x.id === penaltyId);
@@ -3274,7 +3276,7 @@ async function refreshLeaderboardFromFirebase() {
           const normU = normalizeSingleUser({ ...uObj, id: uObj.id || uidKey }, uidKey);
           if (!isExcludedAccount(normU, fbUser)) {
             freshUsers.push(normU);
-          } else {
+          } else if (!EXCLUDED_USER_IDS.has(normU.id)) {
             rtdb.ref(`${USERS_PATH}/${uidKey}`).remove().catch(() => {});
           }
         }
