@@ -679,17 +679,17 @@
         </div>
       </div>
 
-      <!-- Onboarding lần đầu -->
+      <!-- Thiết lập lần đầu -->
       <div id="onboardingCard" class="card hidden">
-        <h3>Thiết lập lần đầu: Vai trò & Kiểu điểm danh</h3>
-        <p>Chọn vai trò học tập và cách điểm danh. Bạn luôn có thể đổi lại ở tab Giao diện & Cá nhân.</p>
+        <h3>Thiết lập lần đầu: Vai trò & Cách kích hoạt môn học</h3>
+        <p>Chọn vai trò học tập và cách kích hoạt môn học khi bắt đầu phiên. Bạn luôn có thể đổi lại ở tab Giao diện & Cá nhân.</p>
         <div class="row" style="margin-bottom: 14px;">
           <button type="button" id="roleHsBtn" onclick="pickOnboardingRole('Học sinh')">🎒 Học sinh</button>
           <button type="button" class="secondary" id="roleSvBtn" onclick="pickOnboardingRole('Sinh viên')">🎓 Sinh viên</button>
         </div>
         <div class="row">
-          <button type="button" onclick="finishOnboarding('direct')">👆 Điểm danh bấm trực tiếp</button>
-          <button type="button" class="secondary" onclick="finishOnboarding('qr')">📷 Điểm danh mã QR</button>
+          <button type="button" onclick="finishOnboarding('direct')">👆 Chọn & kích hoạt trực tiếp</button>
+          <button type="button" class="secondary" onclick="finishOnboarding('qr')">📷 Kích hoạt môn học (qua QR)</button>
         </div>
       </div>
 
@@ -726,8 +726,8 @@
 
         <div class="timer-panel">
           <div class="between" style="margin-bottom: 8px;">
-            <h3 style="margin: 0;">Điểm danh & Bộ đếm phiên học</h3>
-            <span class="badge-pill" id="checkinModeBadge" style="margin: 0;">Bấm trực tiếp</span>
+            <h3 style="margin: 0;">Kích hoạt môn học & Bộ đếm phiên học</h3>
+            <span class="badge-pill" id="checkinModeBadge" style="margin: 0;">Chọn trực tiếp</span>
           </div>
 
           <div id="directCheckinRow" class="row" style="margin-bottom: 10px;">
@@ -738,13 +738,13 @@
 
           <div id="qrCheckinBox" class="hidden" style="margin-bottom: 12px;">
             <div class="row" style="margin-bottom: 8px;">
-              <button type="button" class="secondary small" onclick="openQrCameraModal()">📷 Quét QR camera</button>
+              <button type="button" class="secondary small" onclick="openQrCameraModal()">📷 Quét QR kích hoạt môn</button>
               <label style="margin: 0; flex: 1; min-width: 180px;">
                 <input id="qrImageInput" type="file" accept="image/*" onchange="handleQrFileScan(event)" />
               </label>
             </div>
             <div class="row">
-              <input id="qrCodeInput" type="text" placeholder="Mã QR môn học (VD: TOAN-01)..." style="flex: 2; min-width: 180px;" />
+              <input id="qrCodeInput" type="text" placeholder="Nhập hoặc quét mã QR môn học (VD: TOAN-01)..." style="flex: 2; min-width: 180px;" oninput="resolveQrSubjectPreview()" />
               <input id="qrDurationInput" type="number" min="1" max="300" value="25" style="flex: 1; min-width: 105px;" />
             </div>
             <div id="qrScanStatus" class="status-msg"></div>
@@ -870,11 +870,11 @@
               <option value="Sinh viên">Sinh viên</option>
             </select>
           </div>
-          <div style="flex: 1; min-width: 140px;">
-            <label for="checkinMethodSelect">Kiểu điểm danh</label>
+          <div style="flex: 1; min-width: 165px;">
+            <label for="checkinMethodSelect">Cách kích hoạt môn học</label>
             <select id="checkinMethodSelect">
-              <option value="direct">Bấm trực tiếp</option>
-              <option value="qr">Mã QR</option>
+              <option value="direct">Chọn trực tiếp</option>
+              <option value="qr">Kích hoạt môn học (qua QR)</option>
             </select>
           </div>
         </div>
@@ -896,7 +896,7 @@
 
         <hr class="divider" />
 
-        <h3>Mã QR điểm danh môn học</h3>
+        <h3>Mã QR kích hoạt môn học</h3>
         <div class="row" style="margin-bottom: 12px;">
           <input id="newSubjectNameInput" type="text" placeholder="Tên môn học mới (VD: Vật lý 12, Anh văn...)" style="flex: 2; min-width: 200px;" />
           <button type="button" class="secondary small" onclick="addPersonalSubject()">+ Thêm môn riêng</button>
@@ -1552,7 +1552,7 @@
       document.getElementById("mainTabs").classList.toggle("hidden", needsSetup);
 
       const mode = userState.checkinMethod === "qr" ? "qr" : "direct";
-      document.getElementById("checkinModeBadge").textContent = mode === "qr" ? "Mã QR" : "Bấm trực tiếp";
+      document.getElementById("checkinModeBadge").textContent = mode === "qr" ? "Kích hoạt môn học (qua QR)" : "Chọn trực tiếp";
       document.getElementById("directCheckinRow").classList.toggle("hidden", mode === "qr");
       document.getElementById("qrCheckinBox").classList.toggle("hidden", mode !== "qr");
 
@@ -1572,6 +1572,32 @@
       document.getElementById("ownerBadge").classList.toggle("hidden", !isOwnerAccount(currentUser));
       document.getElementById("addSharedSubjectBtn").classList.toggle("hidden", !isOwnerAccount(currentUser));
       document.getElementById("ownerPanel").classList.toggle("hidden", !isOwnerAccount(currentUser));
+      resolveQrSubjectPreview();
+    }
+
+    function findSubjectByCode(code) {
+      const normalized = String(code || "").trim().toLowerCase();
+      if (!normalized) return null;
+      const shared = Array.isArray(publicConfig.sharedSubjects) ? publicConfig.sharedSubjects : [];
+      const personal = Array.isArray(userState.personalSubjects) ? userState.personalSubjects : [];
+      return [...shared, ...personal].find(s => String(s.code || "").trim().toLowerCase() === normalized) || null;
+    }
+
+    function resolveQrSubjectPreview() {
+      const codeInput = document.getElementById("qrCodeInput");
+      const statusEl = document.getElementById("qrScanStatus");
+      if (!codeInput || !statusEl) return;
+      const rawCode = codeInput.value.trim();
+      if (!rawCode) {
+        statusEl.textContent = "Quét hoặc nhập mã QR để kích hoạt môn học.";
+        return;
+      }
+      const matched = findSubjectByCode(rawCode);
+      if (matched) {
+        statusEl.textContent = `Đã kích hoạt môn: ${matched.name} (${matched.code})`;
+      } else {
+        statusEl.textContent = `Mã tùy chỉnh: ${rawCode} (sẽ dùng làm tên môn học)`;
+      }
     }
 
     function syncSubjectFromSelect() {
@@ -2129,10 +2155,8 @@
     function resolveActiveSubjectAndDuration() {
       if (userState.checkinMethod === "qr") {
         const code = (document.getElementById("qrCodeInput").value || "").trim();
-        const shared = publicConfig.sharedSubjects || [];
-        const personal = userState.personalSubjects || [];
-        const match = [...shared, ...personal].find(s => s.code.toLowerCase() === code.toLowerCase());
-        const subj = match ? match.name : (code || "Phiên học QR");
+        const match = findSubjectByCode(code);
+        const subj = match ? match.name : (code || "Phiên học");
         const durMin = Math.max(1, Number(document.getElementById("qrDurationInput").value) || 25);
         return { subject: subj, durMin };
       }
@@ -2217,7 +2241,7 @@
       alert(`Hoàn thành phiên học ${credited} phút (${subj})! Hãy nộp ảnh minh chứng trong vòng 24 giờ.`);
     }
 
-    /* ==================== QUÉT MÃ QR ==================== */
+    /* ==================== QUÉT MÃ QR KÍCH HOẠT MÔN HỌC ==================== */
     function handleQrFileScan(ev) {
       const file = ev.target.files && ev.target.files[0];
       if (!file || typeof jsQR === "undefined") return;
@@ -2234,8 +2258,14 @@
           const res = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
           const statusEl = document.getElementById("qrScanStatus");
           if (res && res.data) {
-            document.getElementById("qrCodeInput").value = res.data.trim();
-            if (statusEl) statusEl.textContent = `Đã quét mã QR: ${res.data.trim()}`;
+            const scannedCode = res.data.trim();
+            document.getElementById("qrCodeInput").value = scannedCode;
+            const matched = findSubjectByCode(scannedCode);
+            if (statusEl) {
+              statusEl.textContent = matched
+                ? `Đã quét mã QR & kích hoạt môn: ${matched.name} (${matched.code})`
+                : `Đã quét mã QR: ${scannedCode}`;
+            }
           } else if (statusEl) {
             statusEl.textContent = "Không nhận diện được mã QR trong ảnh này.";
           }
@@ -2257,7 +2287,7 @@
       }
       document.getElementById("subModalContent").innerHTML = `
         <div class="between" style="margin-bottom: 10px;">
-          <h3 style="margin: 0;">📷 Quét mã QR môn học</h3>
+          <h3 style="margin: 0;">📷 Quét mã QR kích hoạt môn học</h3>
           <button type="button" class="secondary small" onclick="closeSubModal()">Đóng</button>
         </div>
         <video id="qrCamVideo" playsinline autoplay muted style="width:100%;max-height:280px;border-radius:12px;background:#000;"></video>
@@ -2273,7 +2303,7 @@
       navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }).then(stream => {
         qrStream = stream;
         video.srcObject = stream;
-        if (hint) hint.textContent = "Đưa mã QR vào khung hình...";
+        if (hint) hint.textContent = "Đưa mã QR môn học vào khung hình...";
         const tick = () => {
           if (!qrStream || typeof jsQR === "undefined") return;
           if (video.readyState >= video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
@@ -2282,8 +2312,12 @@
             ctx.drawImage(video, 0, 0, c.width, c.height);
             const code = jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
             if (code && code.data) {
-              document.getElementById("qrCodeInput").value = code.data.trim();
-              document.getElementById("qrScanStatus").textContent = `Đã quét mã QR: ${code.data.trim()}`;
+              const scannedCode = code.data.trim();
+              document.getElementById("qrCodeInput").value = scannedCode;
+              const matched = findSubjectByCode(scannedCode);
+              document.getElementById("qrScanStatus").textContent = matched
+                ? `Đã kích hoạt môn: ${matched.name} (${matched.code})`
+                : `Đã kích hoạt mã QR: ${scannedCode}`;
               closeSubModal();
               return;
             }
@@ -2621,7 +2655,7 @@
       }
     }
 
-    /* ==================== CÀI ĐẶT, AVATAR & MÃ QR ==================== */
+    /* ==================== CÀI ĐẶT, AVATAR & MÃ QR KÍCH HOẠT ==================== */
     async function handleAvatarUpload(ev) {
       const rawFile = ev.target.files && ev.target.files[0];
       if (!rawFile) return;
@@ -2697,7 +2731,7 @@
           <div class="between">
             <div>
               <strong>${escapeHtml(s.name)}</strong>
-              <div style="font-size: 12px; color: #64748b;">[${escapeHtml(s.kind)}] Mã: <strong>${escapeHtml(s.code)}</strong></div>
+              <div style="font-size: 12px; color: #64748b;">[${escapeHtml(s.kind)}] Mã kích hoạt: <strong>${escapeHtml(s.code)}</strong></div>
             </div>
           </div>
           <div class="qr-holder" id="qrBox_${idx}" data-qr="${escapeHtml(s.code)}"></div>
