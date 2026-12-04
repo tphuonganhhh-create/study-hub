@@ -558,7 +558,7 @@ const USERS_PATH = "psh_v2_users";
 const STORAGE_KEY = "PSH_WEB_V2_DATA";
 const PRIMARY_OWNER_ID = "ID-0001";
 const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
-const EXCLUDED_NICKS = new Set(["echdepzaiiu", "echdepzaii"]);
+const EXCLUDED_NICKS = new Set(["echdepzaiiu", "echdepzaii", "chủ", "chu"]);
 const EXCLUDED_USER_IDS = new Set([
   "F7hSeTUVsvbuPOeyfIBNmiNz9p63",
   "0001",
@@ -1048,7 +1048,7 @@ function createDefaultDb() {
     sharedSubjects: DEFAULT_SHARED_SUBJECTS.map((s) => ({ ...s })),
     penalties: [...DEFAULT_PENALTIES],
     challenges: [...DEFAULT_CHALLENGES],
-    users: [buildDefaultUserProfile(PRIMARY_OWNER_ID, PRIMARY_OWNER_EMAIL)]
+    users: []
   };
 }
 
@@ -1140,7 +1140,7 @@ function normalizeSingleUser(usr, fallbackUid = "") {
 function mergeParsedDb(parsed) {
   const base = createDefaultDb();
   const activeFbUser = (typeof auth !== "undefined" && auth.currentUser) ? auth.currentUser : null;
-  const rawUsers = (parsed && Array.isArray(parsed.users) && parsed.users.length) ? parsed.users : base.users;
+  const rawUsers = (parsed && Array.isArray(parsed.users)) ? parsed.users : [];
 
   const hasExplicitShared = parsed && Array.isArray(parsed.sharedSubjects);
   const rawShared = hasExplicitShared ? parsed.sharedSubjects : DEFAULT_SHARED_SUBJECTS;
@@ -1181,7 +1181,7 @@ function mergeParsedDb(parsed) {
     sharedSubjects: normalizedSharedSubjects,
     penalties: normalizedPenalties,
     challenges: normalizedChallenges,
-    users: normalizedUsers.length ? normalizedUsers : base.users
+    users: normalizedUsers
   };
 }
 
@@ -1332,7 +1332,7 @@ function initFirebaseRealtimeSync() {
         db.sessionUserId = fbUser.uid;
       } else {
         const localSelf = db.users.find((u) => u.id === fbUser.uid) || normalizeSingleUser(buildDefaultUserProfile(fbUser.uid, fbUser.email || ""), fbUser.uid);
-        db.users = [localSelf, ...remoteUsers];
+        db.users = [localSelf];
         db.sessionUserId = fbUser.uid;
       }
 
@@ -3299,12 +3299,13 @@ async function refreshLeaderboardFromFirebase() {
         }
       });
     }
-    if (freshUsers.length) {
+    const activeCurrent = freshUsers.find((u) => u.id === fbUser.uid);
+    if (activeCurrent) {
       isApplyingRemoteDb = true;
       db.users = freshUsers;
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
       isApplyingRemoteDb = false;
-    } else if (fbUser) {
+    } else {
       const me = normalizeSingleUser(buildDefaultUserProfile(fbUser.uid, fbUser.email || ""), fbUser.uid);
       db.users = [me];
       saveDb(true);
