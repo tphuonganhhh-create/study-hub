@@ -443,7 +443,7 @@
     .qr-holder { display: flex; justify-content: center; margin-top: 8px; }
 
     .crop-stage { position: relative; display: inline-block; max-width: 100%; background: #090d16; border-radius: 12px; overflow: hidden; user-select: none; touch-action: none; }
-    .crop-stage img, .crop-stage video { display: block; max-width: 100%; max-height: 300px; }
+    .crop-stage img { display: block; max-width: 100%; max-height: 300px; }
     .crop-box { position: absolute; border: 2px solid #ffffff; box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.52); cursor: move; }
     .crop-handle { position: absolute; right: -6px; bottom: -6px; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); border: 2px solid #fff; cursor: nwse-resize; }
 
@@ -678,7 +678,7 @@
             <input id="journalPhotoInput" type="file" accept="image/*" />
           </div>
           <div style="flex: 1; min-width: 210px;">
-            <label for="journalVideoInput">Video nhật ký (hỗ trợ cắt độ dài & khung)</label>
+            <label for="journalVideoInput">Video nhật ký (giữ nguyên âm thanh gốc)</label>
             <input id="journalVideoInput" type="file" accept="video/*" />
           </div>
         </div>
@@ -1347,17 +1347,20 @@
     }
 
     function openMediaCropTrimModal(file, kind, initialRatio = null) {
+      if (kind === "video") {
+        return Promise.resolve(file);
+      }
+
       return new Promise(resolve => {
         activeMediaEditorResolver = resolve;
         const objectUrl = URL.createObjectURL(file);
-        const isVideo = kind === "video";
 
         document.getElementById("subModalContent").innerHTML = `
           <div class="between" style="margin-bottom: 10px;">
-            <h3 style="margin: 0;">${isVideo ? "Cắt độ dài & khung video" : "Cắt xén khung ảnh"}</h3>
+            <h3 style="margin: 0;">Cắt xén khung ảnh</h3>
             <button type="button" class="secondary small" onclick="closeSubModal()">Hủy</button>
           </div>
-          <p style="margin-bottom: 10px;">Kéo khung trắng để chọn vùng cắt, kéo chấm xanh góc dưới phải để đổi kích thước.${isVideo ? " Đặt mốc bắt đầu/kết thúc để cắt độ dài tùy chỉnh." : ""}</p>
+          <p style="margin-bottom: 10px;">Kéo khung trắng để chọn vùng cắt, kéo chấm xanh góc dưới phải để đổi kích thước.</p>
 
           <div class="row" style="margin-bottom: 10px;">
             <button type="button" class="secondary small" onclick="setCropRatio(null)">Tự do</button>
@@ -1369,38 +1372,15 @@
 
           <div style="text-align: center; margin-bottom: 12px;">
             <div class="crop-stage" id="cropStage">
-              ${isVideo
-                ? `<video id="cropMediaEl" src="${objectUrl}" playsinline muted preload="metadata"></video>`
-                : `<img id="cropMediaEl" src="${objectUrl}" alt="Xem trước cắt ảnh" />`
-              }
+              <img id="cropMediaEl" src="${objectUrl}" alt="Xem trước cắt ảnh" />
               <div class="crop-box" id="cropBox"><div class="crop-handle" id="cropHandle"></div></div>
             </div>
           </div>
 
-          ${isVideo ? `
-            <div id="videoTrimBox" style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px;">
-              <div class="between" style="margin-bottom: 8px;">
-                <strong style="font-size: 13px;">Cắt độ dài video</strong>
-                <span id="trimDurationLabel" style="font-size: 12px; color: var(--muted);">Đang tải thời lượng...</span>
-              </div>
-              <div class="row" style="margin-bottom: 8px;">
-                <div style="flex: 1; min-width: 120px;">
-                  <label for="trimStartInput">Bắt đầu (giây)</label>
-                  <input id="trimStartInput" type="number" min="0" step="0.1" value="0" oninput="syncTrimInputs()" />
-                </div>
-                <div style="flex: 1; min-width: 120px;">
-                  <label for="trimEndInput">Kết thúc (giây)</label>
-                  <input id="trimEndInput" type="number" min="0.1" step="0.1" value="5" oninput="syncTrimInputs()" />
-                </div>
-              </div>
-              <button type="button" class="secondary small" onclick="previewTrimSegment()">Xem thử đoạn cắt</button>
-            </div>
-          ` : ""}
-
           <div id="editorProgressStatus" class="status-msg" style="margin-bottom: 10px;"></div>
           <div class="row">
             <button type="button" id="applyCropTrimBtn" onclick="applyCropAndTrim()">Áp dụng & Tải lên</button>
-            <button type="button" class="secondary" onclick="keepOriginalMedia()">Giữ tệp gốc</button>
+            <button type="button" class="secondary" onclick="keepOriginalMedia()">Giữ ảnh gốc</button>
           </div>
         `;
         document.getElementById("subModal").classList.remove("hidden");
@@ -1447,11 +1427,6 @@
           paintBox();
         };
 
-        function applyInitialCrop() {
-          if (currentRatio) window.setCropRatio(currentRatio);
-          else window.resetCropBox();
-        }
-
         function onPointerDown(e) {
           e.preventDefault();
           const pt = e.touches ? e.touches[0] : e;
@@ -1484,56 +1459,9 @@
         window.addEventListener("mouseup", onPointerUp);
         window.addEventListener("touchend", onPointerUp);
 
-        let videoDuration = 0;
-        let stopAtTimer = null;
-
-        if (!isVideo) {
-          mediaEl.onload = () => applyInitialCrop();
-        } else {
-          mediaEl.onloadedmetadata = () => {
-            videoDuration = Number.isFinite(mediaEl.duration) && mediaEl.duration > 0 ? mediaEl.duration : 10;
-            const endInp = document.getElementById("trimEndInput");
-            const startInp = document.getElementById("trimStartInput");
-            if (startInp) startInp.max = videoDuration.toFixed(1);
-            if (endInp) {
-              endInp.max = videoDuration.toFixed(1);
-              endInp.value = Math.min(videoDuration, Math.max(0.5, Number(endInp.value) || videoDuration)).toFixed(1);
-            }
-            updateTrimLabel();
-            applyInitialCrop();
-          };
-          mediaEl.ontimeupdate = () => {
-            const endSec = Number(document.getElementById("trimEndInput")?.value || videoDuration);
-            if (mediaEl.currentTime >= endSec) mediaEl.pause();
-          };
-        }
-
-        function updateTrimLabel() {
-          const s = Math.max(0, Number(document.getElementById("trimStartInput")?.value || 0));
-          const e = Math.max(s + 0.2, Number(document.getElementById("trimEndInput")?.value || videoDuration));
-          const lbl = document.getElementById("trimDurationLabel");
-          if (lbl) lbl.textContent = `Độ dài cắt: ${(e - s).toFixed(1)}s / Tổng ${videoDuration.toFixed(1)}s`;
-        }
-
-        window.syncTrimInputs = function () {
-          const startInp = document.getElementById("trimStartInput");
-          const endInp = document.getElementById("trimEndInput");
-          if (!startInp || !endInp) return;
-          let s = Math.max(0, Math.min(Number(startInp.value) || 0, videoDuration));
-          let e = Math.max(s + 0.2, Math.min(Number(endInp.value) || videoDuration, videoDuration));
-          startInp.value = s.toFixed(1);
-          endInp.value = e.toFixed(1);
-          updateTrimLabel();
-          mediaEl.currentTime = s;
-        };
-
-        window.previewTrimSegment = function () {
-          const s = Math.max(0, Number(document.getElementById("trimStartInput")?.value || 0));
-          const e = Math.max(s + 0.2, Number(document.getElementById("trimEndInput")?.value || videoDuration));
-          clearTimeout(stopAtTimer);
-          mediaEl.currentTime = s;
-          mediaEl.play().catch(() => {});
-          stopAtTimer = setTimeout(() => mediaEl.pause(), Math.max(200, (e - s) * 1000));
+        mediaEl.onload = () => {
+          if (currentRatio) window.setCropRatio(currentRatio);
+          else window.resetCropBox();
         };
 
         function finishWithFile(resultFile) {
@@ -1549,7 +1477,6 @@
         }
 
         activeMediaEditorCleanup = () => {
-          clearTimeout(stopAtTimer);
           window.removeEventListener("mousemove", onPointerMove);
           window.removeEventListener("touchmove", onPointerMove);
           window.removeEventListener("mouseup", onPointerUp);
@@ -1559,9 +1486,7 @@
 
         window.keepOriginalMedia = function () { finishWithFile(file); };
 
-        window.applyCropAndTrim = async function () {
-          const statusEl = document.getElementById("editorProgressStatus");
-          const applyBtn = document.getElementById("applyCropTrimBtn");
+        window.applyCropAndTrim = function () {
           const sw = stage.clientWidth || 1;
           const sh = stage.clientHeight || 1;
 
@@ -1570,80 +1495,17 @@
           const nw = Math.max(0.05, Math.min(1 - nx, boxRect.w / sw));
           const nh = Math.max(0.05, Math.min(1 - ny, boxRect.h / sh));
 
-          if (!isVideo) {
-            const natW = mediaEl.naturalWidth || sw;
-            const natH = mediaEl.naturalHeight || sh;
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.max(1, Math.round(nw * natW));
-            canvas.height = Math.max(1, Math.round(nh * natH));
-            canvas.getContext("2d").drawImage(mediaEl, nx * natW, ny * natH, nw * natW, nh * natH, 0, 0, canvas.width, canvas.height);
+          const natW = mediaEl.naturalWidth || sw;
+          const natH = mediaEl.naturalHeight || sh;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(nw * natW));
+          canvas.height = Math.max(1, Math.round(nh * natH));
+          canvas.getContext("2d").drawImage(mediaEl, nx * natW, ny * natH, nw * natW, nh * natH, 0, 0, canvas.width, canvas.height);
 
-            canvas.toBlob(blob => {
-              if (!blob) { finishWithFile(file); return; }
-              finishWithFile(new File([blob], file.name.replace(/(\.[^.]+)?$/, "_cropped.jpg"), { type: "image/jpeg" }));
-            }, "image/jpeg", 0.9);
-            return;
-          }
-
-          if (typeof MediaRecorder === "undefined") {
-            if (statusEl) statusEl.textContent = "Trình duyệt không hỗ trợ ghi cắt video, sẽ giữ tệp gốc.";
-            finishWithFile(file);
-            return;
-          }
-
-          const startSec = Math.max(0, Number(document.getElementById("trimStartInput")?.value || 0));
-          const endSec = Math.max(startSec + 0.3, Number(document.getElementById("trimEndInput")?.value || videoDuration));
-          const trimMs = Math.round((endSec - startSec) * 1000);
-
-          const vidW = mediaEl.videoWidth || sw;
-          const vidH = mediaEl.videoHeight || sh;
-          const outW = Math.max(64, Math.min(960, Math.round(nw * vidW)));
-          const outH = Math.max(64, Math.min(540, Math.round(nh * vidH)));
-
-          const vCanvas = document.createElement("canvas");
-          vCanvas.width = outW;
-          vCanvas.height = outH;
-          const vCtx = vCanvas.getContext("2d");
-
-          const canvasStream = vCanvas.captureStream(24);
-          const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp8")
-            ? "video/webm;codecs=vp8"
-            : (MediaRecorder.isTypeSupported("video/webm") ? "video/webm" : "");
-          const recorder = mimeType ? new MediaRecorder(canvasStream, { mimeType }) : new MediaRecorder(canvasStream);
-          const chunks = [];
-          recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-
-          applyBtn.disabled = true;
-          if (statusEl) statusEl.textContent = `Đang cắt đoạn ${startSec.toFixed(1)}s - ${endSec.toFixed(1)}s...`;
-
-          mediaEl.currentTime = startSec;
-          await new Promise(r => {
-            const onSeek = () => { mediaEl.removeEventListener("seeked", onSeek); r(); };
-            mediaEl.addEventListener("seeked", onSeek);
-          });
-
-          recorder.start();
-          let rafId = 0;
-          const drawFrame = () => {
-            vCtx.drawImage(mediaEl, nx * vidW, ny * vidH, nw * vidW, nh * vidH, 0, 0, outW, outH);
-            if (!mediaEl.paused && !mediaEl.ended && mediaEl.currentTime <= endSec) {
-              rafId = requestAnimationFrame(drawFrame);
-            }
-          };
-
-          await mediaEl.play().catch(() => {});
-          rafId = requestAnimationFrame(drawFrame);
-
-          setTimeout(() => {
-            mediaEl.pause();
-            cancelAnimationFrame(rafId);
-            if (recorder.state !== "inactive") recorder.stop();
-          }, trimMs);
-
-          recorder.onstop = () => {
-            const outBlob = new Blob(chunks, { type: chunks[0]?.type || "video/webm" });
-            finishWithFile(new File([outBlob], file.name.replace(/(\.[^.]+)?$/, "_trimmed.webm"), { type: outBlob.type }));
-          };
+          canvas.toBlob(blob => {
+            if (!blob) { finishWithFile(file); return; }
+            finishWithFile(new File([blob], file.name.replace(/(\.[^.]+)?$/, "_cropped.jpg"), { type: "image/jpeg" }));
+          }, "image/jpeg", 0.9);
         };
       });
     }
@@ -2690,7 +2552,7 @@
       btn.disabled = true;
       try {
         const photoFile = rawPhoto ? ((await openMediaCropTrimModal(rawPhoto, "image")) || rawPhoto) : null;
-        const videoFile = rawVideo ? ((await openMediaCropTrimModal(rawVideo, "video")) || rawVideo) : null;
+        const videoFile = rawVideo || null;
 
         statusEl.textContent = "Đang tải tệp lên Cloudinary...";
         const photoUrl = photoFile ? await uploadMediaToCloudinary(photoFile, "image") : "";
@@ -2780,7 +2642,7 @@
           ? `<div class="media-preview"><img src="${safePhoto}" alt="${escapeHtml(j.title)}" loading="lazy" onclick="openLightbox('${safePhoto}')" /></div>`
           : "";
         const videoHtml = j.videoUrl
-          ? `<div class="media-preview"><video src="${safeVideo}" controls playsinline preload="none"></video></div>`
+          ? `<div class="media-preview"><video src="${safeVideo}" controls playsinline preload="metadata"></video></div>`
           : "";
 
         return `
