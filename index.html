@@ -16,7 +16,7 @@
       --effect-c1: #7c3aed;
       --effect-c2: #f43f5e;
       --bg: #eef2f8;
-      --surface: rgba(255, 255, 255, 0.92);
+      --surface: #ffffff;
       --surface-subtle: #f8fafc;
       --text: #0f172a;
       --muted: #64748b;
@@ -24,19 +24,19 @@
       --danger: #ef4444;
       --success: #16a34a;
       --blur-amount: 0px;
-      --shadow: 0 10px 28px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+      --shadow: 0 8px 22px -6px rgba(15, 23, 42, 0.08);
     }
 
     [data-theme="dark"] {
       --primary-soft: color-mix(in srgb, var(--primary) 22%, #0f172a);
       --primary-hover: color-mix(in srgb, var(--primary) 85%, white);
       --bg: #0b1120;
-      --surface: rgba(15, 23, 42, 0.92);
+      --surface: #0f172a;
       --surface-subtle: #131c31;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --border: #1e293b;
-      --shadow: 0 12px 30px -6px rgba(0, 0, 0, 0.45);
+      --shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.42);
     }
 
     * { box-sizing: border-box; }
@@ -48,115 +48,97 @@
       color: var(--text);
       line-height: 1.55;
       min-height: 100vh;
-      transition: background-color 0.2s ease, color 0.2s ease;
+      transition: background-color 0.15s ease, color 0.15s ease;
     }
 
-    /* ==================== HIỆU ỨNG ÁNH SÁNG LỚN, HÒA QUYỆN & CHUYỂN MÀU 2 MÀU ==================== */
+    /* ==================== HIỆU ỨNG ÁNH SÁNG MƯỢT (CHỈ DÙNG TRANSFORM + OPACITY) ==================== */
     .ambient-bg {
       position: fixed;
       inset: 0;
       overflow: hidden;
       pointer-events: none;
       z-index: 0;
+      contain: strict;
     }
 
     .ambient-orb {
       position: absolute;
       border-radius: 999px;
-      filter: blur(105px);
-      opacity: 0.48;
-      will-change: transform, background;
+      filter: blur(68px);
+      opacity: 0.36;
+      transform: translate3d(0, 0, 0);
+      will-change: transform;
     }
 
     [data-theme="dark"] .ambient-orb {
-      opacity: 0.34;
-      filter: blur(110px);
+      opacity: 0.24;
+      filter: blur(74px);
     }
 
     .orb-1 {
-      width: 540px; height: 540px; top: -120px; left: -110px;
-      background: radial-gradient(circle, var(--effect-c1) 0%, color-mix(in srgb, var(--effect-c1) 35%, transparent) 70%);
-      animation: blendDriftA 16s ease-in-out infinite alternate, colorSwapOne 10s ease-in-out infinite alternate;
+      width: 460px; height: 460px; top: -110px; left: -100px;
+      background: var(--effect-c1);
+      animation: smoothMoveA 18s ease-in-out infinite alternate;
     }
 
     .orb-2 {
-      width: 580px; height: 580px; top: 14%; right: -140px;
-      background: radial-gradient(circle, var(--effect-c2) 0%, color-mix(in srgb, var(--effect-c2) 35%, transparent) 70%);
-      animation: blendDriftB 19s ease-in-out infinite alternate, colorSwapTwo 10s ease-in-out infinite alternate;
+      width: 500px; height: 500px; top: 16%; right: -130px;
+      background: var(--effect-c2);
+      animation: smoothMoveB 21s ease-in-out infinite alternate;
     }
 
     .orb-3 {
-      width: 560px; height: 560px; bottom: -150px; left: 16%;
-      background: radial-gradient(circle, color-mix(in srgb, var(--effect-c1) 50%, var(--effect-c2)) 0%, transparent 72%);
-      animation: blendDriftC 22s ease-in-out infinite alternate, colorSwapOne 12s ease-in-out infinite alternate;
+      width: 480px; height: 480px; bottom: -140px; left: 18%;
+      background: color-mix(in srgb, var(--effect-c1) 55%, var(--effect-c2));
+      animation: smoothMoveC 24s ease-in-out infinite alternate;
     }
 
-    @keyframes colorSwapOne {
-      0% { filter: blur(105px) hue-rotate(0deg); }
-      100% { filter: blur(105px) hue-rotate(28deg); }
-    }
-
-    @keyframes colorSwapTwo {
-      0% { filter: blur(105px) hue-rotate(0deg); }
-      100% { filter: blur(105px) hue-rotate(-28deg); }
-    }
-
-    @keyframes blendDriftA {
+    @keyframes smoothMoveA {
       0% { transform: translate3d(0, 0, 0) scale(1); }
-      50% { transform: translate3d(130px, 85px, 0) scale(1.16); }
-      100% { transform: translate3d(65px, 150px, 0) scale(1.04); }
+      100% { transform: translate3d(110px, 75px, 0) scale(1.12); }
     }
 
-    @keyframes blendDriftB {
-      0% { transform: translate3d(0, 0, 0) scale(1.08); }
-      50% { transform: translate3d(-140px, 60px, 0) scale(1.2); }
-      100% { transform: translate3d(-80px, 130px, 0) scale(1); }
+    @keyframes smoothMoveB {
+      0% { transform: translate3d(0, 0, 0) scale(1.06); }
+      100% { transform: translate3d(-115px, 70px, 0) scale(1.14); }
     }
 
-    @keyframes blendDriftC {
+    @keyframes smoothMoveC {
       0% { transform: translate3d(0, 0, 0) scale(1); }
-      50% { transform: translate3d(110px, -95px, 0) scale(1.18); }
-      100% { transform: translate3d(-75px, -55px, 0) scale(1.05); }
+      100% { transform: translate3d(90px, -70px, 0) scale(1.1); }
     }
 
-    /* Các kiểu hiệu ứng giao diện thay thế */
     [data-effect="pulse"] .orb-1,
     [data-effect="pulse"] .orb-2,
     [data-effect="pulse"] .orb-3 {
-      animation: pulseGlow 7s ease-in-out infinite alternate;
+      animation: smoothPulse 8s ease-in-out infinite alternate;
     }
 
-    @keyframes pulseGlow {
-      0% { transform: scale(0.95); opacity: 0.34; }
-      50% { transform: scale(1.22); opacity: 0.56; }
-      100% { transform: scale(1.02); opacity: 0.4; }
+    @keyframes smoothPulse {
+      0% { transform: translate3d(0, 0, 0) scale(0.96); }
+      100% { transform: translate3d(40px, -25px, 0) scale(1.16); }
     }
 
     [data-effect="aurora"] .ambient-orb {
-      width: 680px;
-      height: 360px;
-      border-radius: 999px;
+      width: 600px;
+      height: 300px;
     }
     [data-effect="aurora"] .orb-1 {
-      top: -60px; left: -140px;
-      animation: auroraSweepA 14s ease-in-out infinite alternate;
+      top: -60px; left: -120px;
+      animation: smoothAurora 16s ease-in-out infinite alternate;
     }
     [data-effect="aurora"] .orb-2 {
-      top: 28%; right: -160px;
-      animation: auroraSweepB 16s ease-in-out infinite alternate;
+      top: 30%; right: -140px;
+      animation: smoothAurora 19s ease-in-out infinite alternate-reverse;
     }
     [data-effect="aurora"] .orb-3 {
-      bottom: -80px; left: 10%;
-      animation: auroraSweepA 18s ease-in-out infinite alternate-reverse;
+      bottom: -70px; left: 12%;
+      animation: smoothAurora 22s ease-in-out infinite alternate;
     }
 
-    @keyframes auroraSweepA {
-      0% { transform: translate3d(0, 0, 0) rotate(-6deg) scale(1); }
-      100% { transform: translate3d(160px, 50px, 0) rotate(8deg) scale(1.15); }
-    }
-    @keyframes auroraSweepB {
-      0% { transform: translate3d(0, 0, 0) rotate(6deg) scale(1.08); }
-      100% { transform: translate3d(-160px, -45px, 0) rotate(-8deg) scale(1.18); }
+    @keyframes smoothAurora {
+      0% { transform: translate3d(0, 0, 0) rotate(-4deg); }
+      100% { transform: translate3d(120px, 35px, 0) rotate(5deg); }
     }
 
     [data-effect="minimal"] .ambient-orb,
@@ -165,38 +147,17 @@
     [data-effect="minimal"] .focus-box::before,
     [data-effect="minimal"] .focus-box::after {
       animation: none !important;
-      opacity: 0.22 !important;
+      opacity: 0.16 !important;
     }
 
-    /* Luồng sáng hòa quyện & chuyển 2 màu bên trong khung kích hoạt & bộ đếm */
-    @keyframes panelTwoToneA {
-      0% {
-        transform: translate(-18%, -18%) scale(1);
-        background: radial-gradient(circle, color-mix(in srgb, var(--effect-c1) 42%, transparent) 0%, transparent 74%);
-      }
-      50% {
-        transform: translate(26%, 18%) scale(1.25);
-        background: radial-gradient(circle, color-mix(in srgb, var(--effect-c2) 42%, transparent) 0%, transparent 74%);
-      }
-      100% {
-        transform: translate(-10%, 28%) scale(1.05);
-        background: radial-gradient(circle, color-mix(in srgb, var(--effect-c1) 42%, transparent) 0%, transparent 74%);
-      }
+    @keyframes panelFloatA {
+      0% { transform: translate3d(-12%, -12%, 0) scale(1); }
+      100% { transform: translate3d(20%, 16%, 0) scale(1.15); }
     }
 
-    @keyframes panelTwoToneB {
-      0% {
-        transform: translate(22%, 20%) scale(1.12);
-        background: radial-gradient(circle, color-mix(in srgb, var(--effect-c2) 40%, transparent) 0%, transparent 74%);
-      }
-      50% {
-        transform: translate(-22%, -15%) scale(1.28);
-        background: radial-gradient(circle, color-mix(in srgb, var(--effect-c1) 40%, transparent) 0%, transparent 74%);
-      }
-      100% {
-        transform: translate(14%, -22%) scale(1.04);
-        background: radial-gradient(circle, color-mix(in srgb, var(--effect-c2) 40%, transparent) 0%, transparent 74%);
-      }
+    @keyframes panelFloatB {
+      0% { transform: translate3d(16%, 14%, 0) scale(1.08); }
+      100% { transform: translate3d(-18%, -12%, 0) scale(1.18); }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -217,9 +178,7 @@
 
     .card {
       background: var(--surface);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid color-mix(in srgb, var(--border) 82%, var(--surface));
+      border: 1px solid var(--border);
       border-radius: 20px;
       padding: 20px;
       margin-bottom: 16px;
@@ -237,7 +196,7 @@
 
     label {
       display: block; font-size: 13px; font-weight: 600;
-      color: var(--text); opacity: 0.88; margin-bottom: 5px;
+      color: var(--text); opacity: 0.9; margin-bottom: 5px;
     }
 
     input, select, textarea {
@@ -245,7 +204,6 @@
       border: 1.5px solid var(--border); border-radius: 12px;
       font-size: 15px; font-family: inherit;
       background: var(--surface); color: var(--text);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     input:focus, select:focus, textarea:focus {
@@ -260,11 +218,10 @@
       border: none; border-radius: 12px; padding: 10px 16px;
       font-size: 14px; font-weight: 600; cursor: pointer;
       background: var(--primary); color: #fff;
-      transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
+      transition: background-color 0.12s ease, opacity 0.12s ease;
     }
 
-    button:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }
-    button:active:not(:disabled) { transform: translateY(0); }
+    button:hover:not(:disabled) { background: var(--primary-hover); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
 
     button.secondary { background: var(--surface-subtle); color: var(--text); border: 1px solid var(--border); }
@@ -302,8 +259,8 @@
     .tabs::-webkit-scrollbar { display: none; }
 
     .tab-btn { background: transparent; color: var(--muted); white-space: nowrap; border-radius: 11px; padding: 9px 14px; }
-    .tab-btn:hover { background: var(--surface-subtle); color: var(--text); transform: none; }
-    .tab-btn.active { background: var(--primary); color: #fff; box-shadow: 0 4px 12px var(--primary-soft); }
+    .tab-btn:hover { background: var(--surface-subtle); color: var(--text); }
+    .tab-btn.active { background: var(--primary); color: #fff; }
 
     .password-wrap { position: relative; display: flex; align-items: center; width: 100%; }
     .password-wrap input { padding-right: 46px; }
@@ -311,13 +268,13 @@
       position: absolute; right: 6px; background: transparent;
       color: var(--muted); padding: 6px 9px; font-size: 15px; border-radius: 8px;
     }
-    .eye-btn:hover { background: var(--surface-subtle); color: var(--text); transform: none; }
+    .eye-btn:hover { background: var(--surface-subtle); color: var(--text); }
 
     .color-swatch {
       width: 34px; height: 34px; border-radius: 50%;
       border: 3px solid var(--surface); box-shadow: 0 0 0 1.5px #cbd5e1; padding: 0;
     }
-    .color-swatch.active { box-shadow: 0 0 0 2.5px var(--text); transform: scale(1.1); }
+    .color-swatch.active { box-shadow: 0 0 0 2.5px var(--text); }
 
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 16px; }
     .stat-box { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
@@ -332,40 +289,42 @@
       border-radius: 16px;
       padding: 18px;
       margin-bottom: 16px;
+      contain: layout paint;
     }
 
     .timer-panel::before {
       content: "";
       position: absolute;
-      width: 340px;
-      height: 340px;
-      top: -90px;
-      left: -80px;
+      width: 280px;
+      height: 280px;
+      top: -70px;
+      left: -60px;
       border-radius: 999px;
-      filter: blur(42px);
+      background: color-mix(in srgb, var(--effect-c1) 24%, transparent);
+      filter: blur(36px);
       pointer-events: none;
       z-index: 0;
-      animation: panelTwoToneA 11s ease-in-out infinite alternate;
+      will-change: transform;
+      animation: panelFloatA 14s ease-in-out infinite alternate;
     }
 
     .timer-panel::after {
       content: "";
       position: absolute;
-      width: 340px;
-      height: 340px;
-      bottom: -95px;
-      right: -80px;
+      width: 280px;
+      height: 280px;
+      bottom: -75px;
+      right: -60px;
       border-radius: 999px;
-      filter: blur(44px);
+      background: color-mix(in srgb, var(--effect-c2) 24%, transparent);
+      filter: blur(36px);
       pointer-events: none;
       z-index: 0;
-      animation: panelTwoToneB 13s ease-in-out infinite alternate;
+      will-change: transform;
+      animation: panelFloatB 16s ease-in-out infinite alternate;
     }
 
-    .timer-panel > * {
-      position: relative;
-      z-index: 1;
-    }
+    .timer-panel > * { position: relative; z-index: 1; }
 
     .timer-display {
       font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums;
@@ -378,46 +337,46 @@
       padding: 24px 18px; text-align: center;
     }
 
-    .focus-fullscreen .ambient-bg { opacity: 0.95; }
-
     .focus-box {
       position: relative; overflow: hidden; z-index: 2; width: 100%; max-width: 520px;
-      background: var(--surface); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      background: var(--surface);
       border: 1px solid var(--border); border-radius: 28px; padding: 32px 24px; box-shadow: var(--shadow);
+      contain: layout paint;
     }
 
     .focus-box::before {
       content: "";
       position: absolute;
-      width: 360px;
-      height: 360px;
-      top: -90px;
-      left: -85px;
+      width: 300px;
+      height: 300px;
+      top: -80px;
+      left: -70px;
       border-radius: 999px;
-      filter: blur(46px);
+      background: color-mix(in srgb, var(--effect-c1) 24%, transparent);
+      filter: blur(38px);
       pointer-events: none;
       z-index: 0;
-      animation: panelTwoToneA 12s ease-in-out infinite alternate;
+      will-change: transform;
+      animation: panelFloatA 15s ease-in-out infinite alternate;
     }
 
     .focus-box::after {
       content: "";
       position: absolute;
-      width: 360px;
-      height: 360px;
-      bottom: -95px;
-      right: -85px;
+      width: 300px;
+      height: 300px;
+      bottom: -80px;
+      right: -70px;
       border-radius: 999px;
-      filter: blur(48px);
+      background: color-mix(in srgb, var(--effect-c2) 24%, transparent);
+      filter: blur(38px);
       pointer-events: none;
       z-index: 0;
-      animation: panelTwoToneB 14s ease-in-out infinite alternate;
+      will-change: transform;
+      animation: panelFloatB 17s ease-in-out infinite alternate;
     }
 
-    .focus-box > * {
-      position: relative;
-      z-index: 1;
-    }
+    .focus-box > * { position: relative; z-index: 1; }
 
     .focus-timer-display {
       font-size: clamp(56px, 15vw, 92px); font-weight: 900; font-variant-numeric: tabular-nums;
@@ -444,15 +403,14 @@
 
     .journal-item {
       border: 1px solid var(--border); border-radius: 16px; padding: 15px;
-      margin-top: 12px; background: var(--surface); transition: border-color 0.15s ease;
+      margin-top: 12px; background: var(--surface);
     }
-    .journal-item:hover { border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); }
 
     .media-preview { margin-top: 10px; }
     .media-preview img { max-width: 100%; max-height: 400px; border-radius: 12px; display: block; cursor: zoom-in; border: 1px solid var(--border); }
     .media-preview video { max-width: 100%; max-height: 400px; border-radius: 12px; display: block; background: #090d16; border: 1px solid var(--border); }
 
-    .anon-name { filter: blur(var(--blur-amount)); transition: filter 0.2s ease; }
+    .anon-name { filter: blur(var(--blur-amount)); }
     .status-msg { font-size: 13px; margin-top: 8px; color: var(--muted); min-height: 18px; }
 
     .notice-banner { border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; border: 1px solid var(--border); background: var(--surface-subtle); }
@@ -488,9 +446,9 @@
     th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
 
     .lightbox { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.88); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
-    .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 12px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); }
+    .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 12px; }
 
-    .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 950; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 950; }
     .modal-panel { width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px; box-shadow: var(--shadow); }
   </style>
 
@@ -507,13 +465,7 @@
     <span class="ambient-orb orb-3"></span>
   </div>
 
-  <!-- Lớp phủ toàn màn hình khi học -->
   <div id="focusOverlay" class="focus-fullscreen hidden" role="dialog" aria-modal="true" aria-label="Chế độ học toàn màn hình">
-    <div class="ambient-bg" aria-hidden="true">
-      <span class="ambient-orb orb-1"></span>
-      <span class="ambient-orb orb-2"></span>
-      <span class="ambient-orb orb-3"></span>
-    </div>
     <div class="focus-box">
       <div class="between" style="margin-bottom: 8px;">
         <span class="badge-pill" id="focusLockBadge" style="margin: 0;">Đang chạy tới khi hoàn thành</span>
@@ -532,14 +484,12 @@
     </div>
   </div>
 
-  <!-- Nút thu nhỏ nổi để mở lại toàn màn hình -->
   <button type="button" id="miniFocusFab" class="mini-timer-fab hidden" onclick="expandFocusOverlay()">
     <span id="miniFocusTime">25:00</span>
     <span style="color: var(--primary); font-size: 12px;">Toàn màn hình</span>
   </button>
 
   <div class="container">
-    <!-- Đăng nhập / Đăng ký -->
     <section id="authSection" class="card auth-box">
       <div class="between" style="margin-bottom: 10px;">
         <div class="row" style="margin-bottom: 0;">
@@ -579,14 +529,13 @@
       <div id="authStatus" class="status-msg"></div>
     </section>
 
-    <!-- Ứng dụng chính -->
     <section id="appSection" class="hidden">
       <div class="card between">
         <div class="row">
           <div class="avatar-circle" id="headerAvatar">📚</div>
           <div>
             <div class="row" style="gap: 6px; margin-bottom: 4px;">
-              <span class="badge-pill" id="headerBadge" style="margin-bottom: 0;">Học tập đều đặn</span>
+              <span class="badge-pill" id="headerBadge" style="margin-bottom: 0;">Học tập đều đặn · 🔥 0d</span>
               <span class="badge-pill owner hidden" id="ownerBadge" style="margin-bottom: 0;">CHỦ</span>
             </div>
             <h2 id="welcomeTitle">Xin chào</h2>
@@ -601,7 +550,6 @@
         </div>
       </div>
 
-      <!-- Thiết lập lần đầu -->
       <div id="onboardingCard" class="card hidden">
         <h3>Thiết lập lần đầu: Vai trò & Cách kích hoạt môn học</h3>
         <p>Chọn vai trò học tập và cách kích hoạt môn học khi bắt đầu phiên. Bạn luôn có thể đổi lại ở tab Giao diện & Cá nhân.</p>
@@ -623,13 +571,12 @@
         <button type="button" class="tab-btn" data-tab="settingsTab" onclick="switchTab('settingsTab', this)">Giao diện & Cá nhân</button>
       </div>
 
-      <!-- Tab 1: Phiên học & Minh chứng -->
       <div id="studyTab" class="card">
         <div id="studyAlerts"></div>
 
         <div class="stats-grid">
           <div class="stat-box"><div class="stat-num" id="statMinutes">0</div><div class="stat-label">Tổng phút tích lũy</div></div>
-          <div class="stat-box"><div class="stat-num" id="statStreak">0 ngày</div><div class="stat-label">Chuỗi liên tiếp</div></div>
+          <div class="stat-box"><div class="stat-num" id="statStreak">🔥 0 ngày</div><div class="stat-label">Chuỗi liên tiếp</div></div>
           <div class="stat-box"><div class="stat-num" id="statRestores">0</div><div class="stat-label">Lượt khôi phục chuỗi</div></div>
           <div class="stat-box"><div class="stat-num" id="statJournals">0</div><div class="stat-label">Nhật ký & minh chứng</div></div>
         </div>
@@ -699,7 +646,6 @@
         </div>
       </div>
 
-      <!-- Tab 2: Thi cử & Sổ tay lỗi sai -->
       <div id="examsTab" class="card hidden">
         <h3>Tạo kỳ thi mới</h3>
         <div class="row" style="margin-bottom: 10px;">
@@ -715,7 +661,6 @@
         <div id="examsList"></div>
       </div>
 
-      <!-- Tab 3: Nhật ký ảnh & video -->
       <div id="journalTab" class="card hidden">
         <h3>Đăng nhật ký mới</h3>
         <input id="journalTitleInput" type="text" placeholder="Tiêu đề nhật ký hôm nay..." style="margin-bottom: 10px;" />
@@ -748,7 +693,6 @@
         <div id="journalList"></div>
       </div>
 
-      <!-- Tab 4: Bảng xếp hạng -->
       <div id="boardTab" class="card hidden">
         <div class="between" style="margin-bottom: 8px;">
           <h3>Bảng xếp hạng phút học</h3>
@@ -775,7 +719,6 @@
         </table>
       </div>
 
-      <!-- Tab 5: Giao diện & Cá nhân -->
       <div id="settingsTab" class="card hidden">
         <h3>Thông tin hiển thị, Chế độ sáng/tối & Màu chủ đạo</h3>
         <div class="row" style="margin-bottom: 14px; gap: 14px;">
@@ -883,7 +826,6 @@
         </div>
         <div id="subjectQrList"></div>
 
-        <!-- Bảng điều khiển Chủ -->
         <div id="ownerPanel" class="hidden">
           <hr class="divider" />
           <h3>Bảng Điều Khiển Chủ</h3>
@@ -922,12 +864,10 @@
     </section>
   </div>
 
-  <!-- Xem ảnh phóng to -->
   <div id="lightboxModal" class="lightbox hidden" onclick="closeLightbox()">
     <img id="lightboxImg" src="" alt="Ảnh phóng to" onclick="event.stopPropagation()" />
   </div>
 
-  <!-- Modal phụ -->
   <div id="subModal" class="modal-overlay hidden" onclick="if(event.target===this)closeSubModal()">
     <div class="modal-panel" id="subModalContent"></div>
   </div>
@@ -1058,7 +998,6 @@
       if (currentUser) await saveUserData();
     }
 
-    /* ==================== PHỐI MÀU & KIỂU HIỆU ỨNG ==================== */
     function applyEffectSettings(styleName, c1, c2) {
       const validStyles = ["blend", "pulse", "aurora", "minimal"];
       const style = validStyles.includes(styleName) ? styleName : "blend";
@@ -1216,7 +1155,6 @@
     applyEffectSettings(userState.effectStyle, userState.effectColor1, userState.effectColor2);
     syncSoundButton();
 
-    /* ==================== TOÀN MÀN HÌNH, THU NHỎ & CHẠY TỚI KHI HOÀN THÀNH ==================== */
     function syncLockControlsUI() {
       const isRunning = Boolean(userState.timer?.running);
       const locked = isRunning && lockUntilComplete;
@@ -1258,21 +1196,13 @@
       syncFocusAndMiniUI();
     }
 
-    function expandFocusOverlay() {
-      setFocusOverlayVisible(true);
-    }
-
-    function minimizeFocusOverlay() {
-      setFocusOverlayVisible(false);
-    }
+    function expandFocusOverlay() { setFocusOverlayVisible(true); }
+    function minimizeFocusOverlay() { setFocusOverlayVisible(false); }
 
     function togglePauseResumeFromFocus() {
       if (userState.timer?.running && lockUntilComplete) return;
-      if (userState.timer?.running) {
-        pauseTimer();
-      } else {
-        startTimer();
-      }
+      if (userState.timer?.running) pauseTimer();
+      else startTimer();
     }
 
     function getCurrentElapsedSeconds() {
@@ -1313,14 +1243,11 @@
       const hasActiveSession = Boolean(t.running) || elapsedSec > 0;
       const miniFab = document.getElementById("miniFocusFab");
       const miniTime = document.getElementById("miniFocusTime");
-      if (miniFab) {
-        miniFab.classList.toggle("hidden", !hasActiveSession || focusOverlayOpen);
-      }
+      if (miniFab) miniFab.classList.toggle("hidden", !hasActiveSession || focusOverlayOpen);
       if (miniTime) miniTime.textContent = formatted;
       syncLockControlsUI();
     }
 
-    /* ==================== LOGO WEB (CHỈ CHỦ CÀI ĐẶT) ==================== */
     function renderSiteLogo() {
       const url = (publicConfig.siteLogoUrl || "").trim();
       const effectiveUrl = url || DEFAULT_LOGO_SVG;
@@ -1391,7 +1318,6 @@
       document.getElementById("subModalContent").innerHTML = "";
     }
 
-    /* ==================== CẮT KHUNG ẢNH / CẮT ĐỘ DÀI & KHUNG VIDEO ==================== */
     function openMediaCropTrimModal(file, kind, initialRatio = null) {
       return new Promise(resolve => {
         activeMediaEditorResolver = resolve;
@@ -1477,9 +1403,7 @@
         }
 
         window.resetCropBox = function () {
-          const sw = stage.clientWidth || 240;
-          const sh = stage.clientHeight || 180;
-          boxRect = { x: 0, y: 0, w: sw, h: sh };
+          boxRect = { x: 0, y: 0, w: stage.clientWidth || 240, h: stage.clientHeight || 180 };
           paintBox();
         };
 
@@ -1624,13 +1548,12 @@
             const canvas = document.createElement("canvas");
             canvas.width = Math.max(1, Math.round(nw * natW));
             canvas.height = Math.max(1, Math.round(nh * natH));
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(mediaEl, nx * natW, ny * natH, nw * natW, nh * natH, 0, 0, canvas.width, canvas.height);
+            canvas.getContext("2d").drawImage(mediaEl, nx * natW, ny * natH, nw * natW, nh * natH, 0, 0, canvas.width, canvas.height);
 
             canvas.toBlob(blob => {
               if (!blob) { finishWithFile(file); return; }
-              finishWithFile(new File([blob], file.name.replace(/(\.[^.]+)?$/, "_cropped.png"), { type: "image/png" }));
-            }, "image/png", 0.96);
+              finishWithFile(new File([blob], file.name.replace(/(\.[^.]+)?$/, "_cropped.jpg"), { type: "image/jpeg" }));
+            }, "image/jpeg", 0.9);
             return;
           }
 
@@ -1646,19 +1569,18 @@
 
           const vidW = mediaEl.videoWidth || sw;
           const vidH = mediaEl.videoHeight || sh;
-          const outW = Math.max(64, Math.min(1280, Math.round(nw * vidW)));
-          const outH = Math.max(64, Math.min(720, Math.round(nh * vidH)));
+          const outW = Math.max(64, Math.min(960, Math.round(nw * vidW)));
+          const outH = Math.max(64, Math.min(540, Math.round(nh * vidH)));
 
           const vCanvas = document.createElement("canvas");
           vCanvas.width = outW;
           vCanvas.height = outH;
           const vCtx = vCanvas.getContext("2d");
 
-          const canvasStream = vCanvas.captureStream(30);
-          let mimeType = "video/webm;codecs=vp8";
-          if (!MediaRecorder.isTypeSupported(mimeType)) {
-            mimeType = MediaRecorder.isTypeSupported("video/webm") ? "video/webm" : "";
-          }
+          const canvasStream = vCanvas.captureStream(24);
+          const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp8")
+            ? "video/webm;codecs=vp8"
+            : (MediaRecorder.isTypeSupported("video/webm") ? "video/webm" : "");
           const recorder = mimeType ? new MediaRecorder(canvasStream, { mimeType }) : new MediaRecorder(canvasStream);
           const chunks = [];
           recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
@@ -1757,7 +1679,7 @@
       }
 
       const roleText = userState.learnerType || "Học viên";
-      document.getElementById("headerBadge").textContent = `${roleText} · ${Number(userState.streak || 0)}d`;
+      document.getElementById("headerBadge").textContent = `${roleText} · 🔥 ${Number(userState.streak || 0)}d`;
       document.getElementById("ownerBadge").classList.toggle("hidden", !isOwnerAccount(currentUser));
       document.getElementById("addSharedSubjectBtn").classList.toggle("hidden", !isOwnerAccount(currentUser));
       document.getElementById("ownerPanel").classList.toggle("hidden", !isOwnerAccount(currentUser));
@@ -2036,7 +1958,7 @@
 
     function updateStatsUI() {
       document.getElementById("statMinutes").textContent = Number(userState.totalMinutes || 0);
-      document.getElementById("statStreak").textContent = `${Number(userState.streak || 0)} ngày`;
+      document.getElementById("statStreak").textContent = `🔥 ${Number(userState.streak || 0)} ngày`;
       document.getElementById("statRestores").textContent = Number(userState.streakRestores || 0);
       document.getElementById("statJournals").textContent = Array.isArray(userState.journals) ? userState.journals.length : 0;
 
@@ -2051,7 +1973,7 @@
       }
       const studiedToday = (userState.studyLogs || []).some(l => l.dayKey === todayKey(0));
       if (!studiedToday && (userState.streak || 0) > 0) {
-        alerts.push(`<div class="notice-banner ok"><strong>Hôm nay bạn chưa học phiên nào.</strong> Hoàn thành 1 phiên để nối dài chuỗi ${userState.streak} ngày.</div>`);
+        alerts.push(`<div class="notice-banner ok"><strong>Hôm nay bạn chưa học phiên nào.</strong> Hoàn thành 1 phiên để nối dài chuỗi 🔥 ${userState.streak} ngày.</div>`);
       }
       alertsEl.innerHTML = alerts.join("");
 
@@ -2231,9 +2153,7 @@
       renderExams();
       renderOwnerLists();
       syncTimerFromState();
-      if (userState.timer?.running) {
-        setFocusOverlayVisible(true);
-      }
+      if (userState.timer?.running) setFocusOverlayVisible(true);
       document.getElementById("syncStatus").textContent = "Đã đồng bộ dữ liệu mới nhất";
     }
 
@@ -2322,7 +2242,7 @@
         const txt = formatSeconds(durMin * 60);
         document.getElementById("timerDisplay").textContent = txt;
         syncFocusAndMiniUI(durMin * 60);
-        saveUserData();
+        saveLocalCache();
       }
     }
 
@@ -2330,21 +2250,23 @@
       clearInterval(timerInterval);
       const t = userState.timer || {};
       if (t.running && t.endAt) {
-        const now = Date.now();
-        const left = Math.max(0, Math.round((t.endAt - now) / 1000));
+        const left = Math.max(0, Math.round((t.endAt - Date.now()) / 1000));
         if (left <= 0) { completeSession(true); return; }
         document.getElementById("timerDisplay").textContent = formatSeconds(left);
         syncFocusAndMiniUI(left);
         timerInterval = setInterval(() => {
-          const curNow = Date.now();
-          const remain = Math.max(0, Math.round((userState.timer.endAt - curNow) / 1000));
-          document.getElementById("timerDisplay").textContent = formatSeconds(remain);
-          syncFocusAndMiniUI(remain);
+          const remain = Math.max(0, Math.round((userState.timer.endAt - Date.now()) / 1000));
+          const formatted = formatSeconds(remain);
+          document.getElementById("timerDisplay").textContent = formatted;
+          const focusDisp = document.getElementById("focusTimerDisplay");
+          if (focusDisp) focusDisp.textContent = formatted;
+          const miniTime = document.getElementById("miniFocusTime");
+          if (miniTime) miniTime.textContent = formatted;
           if (remain <= 0) {
             clearInterval(timerInterval);
             completeSession(true);
           }
-        }, 500);
+        }, 1000);
       } else {
         const sec = Number(t.remainingSec ?? 25 * 60);
         document.getElementById("timerDisplay").textContent = formatSeconds(sec);
@@ -2391,7 +2313,7 @@
         lastTickAt: now,
         startedAt: prev.startedAt || now
       };
-      saveUserData();
+      saveLocalCache();
       syncTimerFromState();
       setFocusOverlayVisible(true);
     }
@@ -2416,7 +2338,7 @@
       t.endAt = null;
       t.lastTickAt = null;
       userState.timer = t;
-      saveUserData();
+      saveLocalCache();
       const sec = Number(t.remainingSec ?? 25 * 60);
       document.getElementById("timerDisplay").textContent = formatSeconds(sec);
       syncFocusAndMiniUI(sec);
@@ -2440,7 +2362,7 @@
         startedAt: null
       };
       setFocusOverlayVisible(false);
-      saveUserData();
+      saveLocalCache();
       document.getElementById("timerDisplay").textContent = formatSeconds(userState.timer.remainingSec);
       syncFocusAndMiniUI(userState.timer.remainingSec);
     }
@@ -2497,7 +2419,6 @@
       alert(`Hoàn thành phiên học ${credited} phút (${subj})! Hãy nộp ảnh minh chứng trong vòng 24 giờ.`);
     }
 
-    /* ==================== QUÉT MÃ QR KÍCH HOẠT MÔN HỌC ==================== */
     function handleQrFileScan(ev) {
       const file = ev.target.files && ev.target.files[0];
       if (!file || typeof jsQR === "undefined") return;
@@ -2506,7 +2427,7 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement("canvas");
-          const scale = Math.min(1, 800 / Math.max(img.width, img.height));
+          const scale = Math.min(1, 640 / Math.max(img.width, img.height));
           canvas.width = Math.max(64, Math.round(img.width * scale));
           canvas.height = Math.max(64, Math.round(img.height * scale));
           const ctx = canvas.getContext("2d");
@@ -2555,15 +2476,17 @@
       const hint = document.getElementById("qrCamHint");
       const c = document.createElement("canvas");
       const ctx = c.getContext("2d", { willReadFrequently: true });
+      let lastScan = 0;
 
       navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }).then(stream => {
         qrStream = stream;
         video.srcObject = stream;
         if (hint) hint.textContent = "Đưa mã QR môn học vào khung hình...";
-        const tick = () => {
+        const tick = now => {
           if (!qrStream || typeof jsQR === "undefined") return;
-          if (video.readyState >= video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
-            c.width = Math.min(640, video.videoWidth);
+          if (now - lastScan > 180 && video.readyState >= video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
+            lastScan = now;
+            c.width = Math.min(480, video.videoWidth);
             c.height = Math.round((c.width / video.videoWidth) * video.videoHeight);
             ctx.drawImage(video, 0, 0, c.width, c.height);
             const code = jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
@@ -2623,21 +2546,13 @@
       }
     }
 
-    /* ==================== KỲ THI & SỔ TAY LỖI SAI ==================== */
     async function createExam() {
       const name = document.getElementById("examNameInput").value.trim();
       const examDate = document.getElementById("examDateInput").value || todayKey(0);
       const note = document.getElementById("examNoteInput").value.trim();
       const statusEl = document.getElementById("examStatus");
       if (!name) { statusEl.textContent = "Hãy nhập tên kỳ thi."; return; }
-      userState.exams.unshift({
-        id: "exam_" + Date.now(),
-        name,
-        examDate,
-        note,
-        subjects: [],
-        mistakes: []
-      });
+      userState.exams.unshift({ id: "exam_" + Date.now(), name, examDate, note, subjects: [], mistakes: [] });
       document.getElementById("examNameInput").value = "";
       document.getElementById("examNoteInput").value = "";
       statusEl.textContent = "Đã tạo kỳ thi!";
@@ -2728,7 +2643,6 @@
       }).join("");
     }
 
-    /* ==================== NHẬT KÝ ==================== */
     async function addJournalEntry() {
       const title = document.getElementById("journalTitleInput").value.trim() || "Nhật ký học tập";
       const content = document.getElementById("journalContentInput").value.trim();
@@ -2838,7 +2752,7 @@
           ? `<div class="media-preview"><img src="${safePhoto}" alt="${escapeHtml(j.title)}" loading="lazy" onclick="openLightbox('${safePhoto}')" /></div>`
           : "";
         const videoHtml = j.videoUrl
-          ? `<div class="media-preview"><video src="${safeVideo}" controls playsinline preload="metadata"></video></div>`
+          ? `<div class="media-preview"><video src="${safeVideo}" controls playsinline preload="none"></video></div>`
           : "";
 
         return `
@@ -2859,7 +2773,6 @@
       }).join("");
     }
 
-    /* ==================== BIỂU ĐỒ 7 NGÀY & BẢNG XẾP HẠNG ==================== */
     function renderWeeklyChart() {
       const chartEl = document.getElementById("weeklyChart");
       if (!chartEl) return;
@@ -2913,7 +2826,7 @@
                 <td><strong>#${medals[idx] || (idx + 1)}</strong></td>
                 <td><span class="${hideOther ? "anon-name" : ""}">${escapeHtml(r.displayName)}</span></td>
                 <td><strong>${r.totalMinutes}</strong> phút</td>
-                <td>${r.streak}d</td>
+                <td>🔥 ${r.streak}d</td>
               </tr>
             `;
           }).join("");
@@ -2924,13 +2837,8 @@
       }
     }
 
-    /* ==================== SAO LƯU & KHÔI PHỤC JSON ==================== */
     function exportUserBackupJson() {
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        uid: currentUser ? currentUser.uid : null,
-        data: userState
-      };
+      const payload = { exportedAt: new Date().toISOString(), uid: currentUser ? currentUser.uid : null, data: userState };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -2960,7 +2868,6 @@
       }
     }
 
-    /* ==================== CÀI ĐẶT, AVATAR & MÃ QR KÍCH HOẠT ==================== */
     async function handleAvatarUpload(ev) {
       const rawFile = ev.target.files && ev.target.files[0];
       if (!rawFile) return;
@@ -3059,7 +2966,6 @@
       }
     }
 
-    /* ==================== BẢNG ĐIỀU KHIỂN CHỦ ==================== */
     function renderOwnerLists() {
       if (!isOwnerAccount(currentUser)) return;
       const pEl = document.getElementById("penaltyRulesList");
