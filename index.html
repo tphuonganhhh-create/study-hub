@@ -13,8 +13,8 @@
       --primary: #2563eb;
       --primary-soft: color-mix(in srgb, var(--primary) 12%, white);
       --primary-hover: color-mix(in srgb, var(--primary) 86%, black);
-      --effect-c1: #7c3aed;
-      --effect-c2: #f43f5e;
+      --light-c1: color-mix(in srgb, var(--primary) 72%, #38bdf8);
+      --light-c2: color-mix(in srgb, var(--primary) 65%, #a855f7);
       --bg: #eef2f8;
       --surface: #ffffff;
       --surface-subtle: #f8fafc;
@@ -22,7 +22,6 @@
       --muted: #64748b;
       --border: #e2e8f0;
       --danger: #ef4444;
-      --success: #16a34a;
       --blur-amount: 0px;
       --shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.07);
     }
@@ -30,6 +29,8 @@
     [data-theme="dark"] {
       --primary-soft: color-mix(in srgb, var(--primary) 22%, #0f172a);
       --primary-hover: color-mix(in srgb, var(--primary) 85%, white);
+      --light-c1: color-mix(in srgb, var(--primary) 78%, #22d3ee);
+      --light-c2: color-mix(in srgb, var(--primary) 68%, #c084fc);
       --bg: #0b1120;
       --surface: #0f172a;
       --surface-subtle: #131c31;
@@ -50,7 +51,8 @@
       min-height: 100vh;
     }
 
-    .ambient-bg {
+    /* Hệ thống 10 kiểu hiệu ứng ánh sáng liên kết trực tiếp với màu chủ đạo (--primary) */
+    .light-fx-layer {
       position: fixed;
       inset: 0;
       overflow: hidden;
@@ -59,110 +61,143 @@
       contain: strict;
     }
 
-    .ambient-orb {
+    .light-beam {
       position: absolute;
       border-radius: 999px;
-      filter: blur(50px);
-      opacity: 0.3;
+      filter: blur(56px);
+      opacity: 0.24;
       transform: translate3d(0, 0, 0);
-      will-change: transform;
+      will-change: transform, opacity;
     }
 
-    [data-theme="dark"] .ambient-orb {
-      opacity: 0.2;
-      filter: blur(54px);
+    [data-theme="dark"] .light-beam {
+      opacity: 0.19;
+      filter: blur(60px);
     }
 
-    .orb-1 {
-      width: 420px; height: 420px; top: -110px; left: -100px;
-      background: var(--effect-c1);
-      animation: smoothMoveA 18s ease-in-out infinite alternate;
+    .beam-a {
+      width: 440px;
+      height: 440px;
+      top: -120px;
+      left: -110px;
+      background: radial-gradient(circle, var(--light-c1) 0%, transparent 72%);
     }
 
-    .orb-2 {
-      width: 460px; height: 460px; top: 16%; right: -130px;
-      background: var(--effect-c2);
-      animation: smoothMoveB 21s ease-in-out infinite alternate;
+    .beam-b {
+      width: 480px;
+      height: 480px;
+      bottom: -140px;
+      right: -120px;
+      background: radial-gradient(circle, var(--light-c2) 0%, transparent 72%);
     }
 
-    .orb-3 {
-      width: 440px; height: 440px; bottom: -140px; left: 18%;
-      background: color-mix(in srgb, var(--effect-c1) 55%, var(--effect-c2));
-      animation: smoothMoveC 24s ease-in-out infinite alternate;
-    }
-
-    @keyframes smoothMoveA {
+    /* 1. Khối sáng trôi êm */
+    [data-light-fx="drift-orb"] .beam-a { animation: fxDriftA 18s ease-in-out infinite alternate; }
+    [data-light-fx="drift-orb"] .beam-b { animation: fxDriftB 22s ease-in-out infinite alternate; }
+    @keyframes fxDriftA {
       0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(95px, 65px, 0) scale(1.1); }
+      100% { transform: translate3d(110px, 75px, 0) scale(1.12); }
     }
-
-    @keyframes smoothMoveB {
+    @keyframes fxDriftB {
       0% { transform: translate3d(0, 0, 0) scale(1.05); }
-      100% { transform: translate3d(-100px, 60px, 0) scale(1.12); }
+      100% { transform: translate3d(-115px, -70px, 0) scale(1.14); }
     }
 
-    @keyframes smoothMoveC {
+    /* 2. Sóng ánh sáng chân trời */
+    [data-light-fx="horizon-wave"] .light-beam { width: 640px; height: 220px; border-radius: 999px; }
+    [data-light-fx="horizon-wave"] .beam-a { top: 18%; left: -180px; animation: fxHorizonA 16s ease-in-out infinite alternate; }
+    [data-light-fx="horizon-wave"] .beam-b { bottom: 16%; right: -180px; animation: fxHorizonB 19s ease-in-out infinite alternate; }
+    @keyframes fxHorizonA {
+      0% { transform: translate3d(-40px, -18px, 0); }
+      100% { transform: translate3d(160px, 22px, 0); }
+    }
+    @keyframes fxHorizonB {
+      0% { transform: translate3d(40px, 18px, 0); }
+      100% { transform: translate3d(-160px, -22px, 0); }
+    }
+
+    /* 3. Vầng sáng thở nhịp */
+    [data-light-fx="breath-halo"] .beam-a { top: 8%; left: 10%; animation: fxBreath 9s ease-in-out infinite alternate; }
+    [data-light-fx="breath-halo"] .beam-b { bottom: 8%; right: 10%; animation: fxBreath 11s ease-in-out infinite alternate-reverse; }
+    @keyframes fxBreath {
+      0% { transform: scale(0.9); opacity: 0.16; }
+      100% { transform: scale(1.22); opacity: 0.3; }
+    }
+
+    /* 4. Luồng sáng quét chéo */
+    [data-light-fx="diagonal-beam"] .light-beam { width: 560px; height: 210px; }
+    [data-light-fx="diagonal-beam"] .beam-a { top: -40px; left: -160px; animation: fxDiagA 15s ease-in-out infinite alternate; }
+    [data-light-fx="diagonal-beam"] .beam-b { bottom: -40px; right: -160px; animation: fxDiagB 17s ease-in-out infinite alternate; }
+    @keyframes fxDiagA {
+      0% { transform: translate3d(0, 0, 0) rotate(-18deg); }
+      100% { transform: translate3d(180px, 120px, 0) rotate(-12deg); }
+    }
+    @keyframes fxDiagB {
+      0% { transform: translate3d(0, 0, 0) rotate(-18deg); }
+      100% { transform: translate3d(-180px, -120px, 0) rotate(-24deg); }
+    }
+
+    /* 5. Đôi vầng sáng xoay quanh */
+    [data-light-fx="twin-orbit"] .beam-a { top: 14%; left: 18%; animation: fxOrbitA 20s linear infinite; }
+    [data-light-fx="twin-orbit"] .beam-b { bottom: 14%; right: 18%; animation: fxOrbitB 24s linear infinite; }
+    @keyframes fxOrbitA {
+      0% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(110px, 55px, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+    @keyframes fxOrbitB {
+      0% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(-110px, -55px, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+
+    /* 6. Quầng sáng đỉnh màn hình */
+    [data-light-fx="zenith-glow"] .light-beam { width: 680px; height: 260px; }
+    [data-light-fx="zenith-glow"] .beam-a { top: -110px; left: 50%; margin-left: -340px; animation: fxZenith 12s ease-in-out infinite alternate; }
+    [data-light-fx="zenith-glow"] .beam-b { top: -60px; left: 25%; animation: fxZenith 15s ease-in-out infinite alternate-reverse; }
+    @keyframes fxZenith {
+      0% { transform: translate3d(-40px, 0, 0) scale(0.96); }
+      100% { transform: translate3d(40px, 35px, 0) scale(1.12); }
+    }
+
+    /* 7. Sương ánh sáng pha lê */
+    [data-light-fx="prism-mist"] .light-beam { width: 520px; height: 340px; filter: blur(68px); }
+    [data-light-fx="prism-mist"] .beam-a { top: 12%; left: -80px; animation: fxMistA 19s ease-in-out infinite alternate; }
+    [data-light-fx="prism-mist"] .beam-b { bottom: 10%; right: -80px; animation: fxMistB 23s ease-in-out infinite alternate; }
+    @keyframes fxMistA {
       0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(80px, -60px, 0) scale(1.08); }
+      100% { transform: translate3d(130px, -45px, 0) scale(1.16); }
+    }
+    @keyframes fxMistB {
+      0% { transform: translate3d(0, 0, 0) scale(1.1); }
+      100% { transform: translate3d(-130px, 45px, 0) scale(0.95); }
     }
 
-    [data-effect="pulse"] .orb-1,
-    [data-effect="pulse"] .orb-2,
-    [data-effect="pulse"] .orb-3 {
-      animation: smoothPulse 8s ease-in-out infinite alternate;
+    /* 8. Vòng sáng lan tỏa */
+    [data-light-fx="pulse-ring"] .beam-a { top: 50%; left: 50%; margin: -220px 0 0 -220px; animation: fxRing 7s ease-out infinite; }
+    [data-light-fx="pulse-ring"] .beam-b { top: 50%; left: 50%; margin: -220px 0 0 -220px; animation: fxRing 7s ease-out 3.5s infinite; }
+    @keyframes fxRing {
+      0% { transform: scale(0.65); opacity: 0.26; }
+      100% { transform: scale(1.55); opacity: 0; }
     }
 
-    @keyframes smoothPulse {
-      0% { transform: translate3d(0, 0, 0) scale(0.96); }
-      100% { transform: translate3d(36px, -22px, 0) scale(1.14); }
+    /* 9. Thủy triều ánh sáng */
+    [data-light-fx="tide-shift"] .light-beam { width: 580px; height: 280px; }
+    [data-light-fx="tide-shift"] .beam-a { bottom: -90px; left: -60px; animation: fxTide 14s ease-in-out infinite alternate; }
+    [data-light-fx="tide-shift"] .beam-b { bottom: -110px; right: -60px; animation: fxTide 17s ease-in-out infinite alternate-reverse; }
+    @keyframes fxTide {
+      0% { transform: translate3d(0, 25px, 0); }
+      100% { transform: translate3d(60px, -65px, 0); }
     }
 
-    [data-effect="aurora"] .ambient-orb { width: 560px; height: 280px; }
-    [data-effect="aurora"] .orb-1 { top: -60px; left: -120px; animation: smoothAurora 16s ease-in-out infinite alternate; }
-    [data-effect="aurora"] .orb-2 { top: 30%; right: -140px; animation: smoothAurora 19s ease-in-out infinite alternate-reverse; }
-    [data-effect="aurora"] .orb-3 { bottom: -70px; left: 12%; animation: smoothAurora 22s ease-in-out infinite alternate; }
-
-    @keyframes smoothAurora {
-      0% { transform: translate3d(0, 0, 0) rotate(-4deg); }
-      100% { transform: translate3d(105px, 30px, 0) rotate(4deg); }
-    }
-
-    [data-effect="minimal"] .ambient-orb,
-    [data-effect="minimal"] .timer-panel::before,
-    [data-effect="minimal"] .timer-panel::after,
-    [data-effect="minimal"] .focus-box::before,
-    [data-effect="minimal"] .focus-box::after {
+    /* 10. Quầng sáng tĩnh dịu */
+    [data-light-fx="still-aura"] .light-beam {
       animation: none !important;
-      opacity: 0.14 !important;
-    }
-
-    [data-effect="off"] .ambient-bg,
-    [data-effect="off"] .ambient-orb,
-    [data-effect="off"] .timer-panel::before,
-    [data-effect="off"] .timer-panel::after,
-    [data-effect="off"] .focus-box::before,
-    [data-effect="off"] .focus-box::after {
-      display: none !important;
-      opacity: 0 !important;
-      animation: none !important;
-    }
-
-    @keyframes panelFloatA {
-      0% { transform: translate3d(-10%, -10%, 0) scale(1); }
-      100% { transform: translate3d(18%, 14%, 0) scale(1.12); }
-    }
-
-    @keyframes panelFloatB {
-      0% { transform: translate3d(14%, 12%, 0) scale(1.06); }
-      100% { transform: translate3d(-16%, -10%, 0) scale(1.15); }
+      opacity: 0.16;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .ambient-orb,
-      .timer-panel::before,
-      .timer-panel::after,
-      .focus-box::before,
-      .focus-box::after { animation: none !important; }
+      .light-beam { animation: none !important; }
     }
 
     .container {
@@ -224,34 +259,6 @@
     button.secondary { background: var(--surface-subtle); color: var(--text); border: 1px solid var(--border); }
     button.secondary:hover:not(:disabled) { background: var(--border); }
 
-    button.effect-power-btn {
-      font-weight: 800;
-      letter-spacing: 0.01em;
-      padding: 7px 15px;
-      border-radius: 10px;
-      box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--primary) 35%, transparent);
-    }
-    button.effect-power-btn.is-on {
-      background: #fef2f2;
-      color: #b91c1c;
-      border: 1.5px solid #fca5a5;
-      box-shadow: 0 3px 10px -2px rgba(185, 28, 28, 0.25);
-    }
-    button.effect-power-btn.is-on:hover:not(:disabled) {
-      background: #fee2e2;
-      border-color: #ef4444;
-    }
-    [data-theme="dark"] button.effect-power-btn.is-on {
-      background: rgba(185, 28, 28, 0.24);
-      color: #fca5a5;
-      border-color: rgba(248, 113, 113, 0.55);
-    }
-    button.effect-power-btn.is-off {
-      background: var(--primary);
-      color: #fff;
-      border: 1.5px solid var(--primary);
-    }
-
     button.penalty-proof-btn {
       display: inline-flex; align-items: center; gap: 8px;
       background: var(--primary-soft); color: var(--primary);
@@ -309,37 +316,12 @@
     .timer-panel {
       position: relative;
       overflow: hidden;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 8%, var(--surface)) 0%, var(--surface) 70%);
+      border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
       border-radius: 16px;
       padding: 18px;
       margin-bottom: 16px;
-      contain: layout paint;
     }
-
-    .timer-panel::before {
-      content: "";
-      position: absolute;
-      width: 260px; height: 260px; top: -70px; left: -60px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--effect-c1) 22%, transparent);
-      filter: blur(32px);
-      pointer-events: none; z-index: 0; will-change: transform;
-      animation: panelFloatA 14s ease-in-out infinite alternate;
-    }
-
-    .timer-panel::after {
-      content: "";
-      position: absolute;
-      width: 260px; height: 260px; bottom: -75px; right: -60px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--effect-c2) 22%, transparent);
-      filter: blur(32px);
-      pointer-events: none; z-index: 0; will-change: transform;
-      animation: panelFloatB 16s ease-in-out infinite alternate;
-    }
-
-    .timer-panel > * { position: relative; z-index: 1; }
 
     .timer-display {
       font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums;
@@ -353,35 +335,10 @@
     }
 
     .focus-box {
-      position: relative; overflow: hidden; z-index: 2; width: 100%; max-width: 520px;
+      position: relative; z-index: 2; width: 100%; max-width: 520px;
       background: var(--surface);
       border: 1px solid var(--border); border-radius: 28px; padding: 32px 24px; box-shadow: var(--shadow);
-      contain: layout paint;
     }
-
-    .focus-box::before {
-      content: "";
-      position: absolute;
-      width: 280px; height: 280px; top: -80px; left: -70px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--effect-c1) 22%, transparent);
-      filter: blur(34px);
-      pointer-events: none; z-index: 0; will-change: transform;
-      animation: panelFloatA 15s ease-in-out infinite alternate;
-    }
-
-    .focus-box::after {
-      content: "";
-      position: absolute;
-      width: 280px; height: 280px; bottom: -80px; right: -70px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--effect-c2) 22%, transparent);
-      filter: blur(34px);
-      pointer-events: none; z-index: 0; will-change: transform;
-      animation: panelFloatB 17s ease-in-out infinite alternate;
-    }
-
-    .focus-box > * { position: relative; z-index: 1; }
 
     .focus-timer-display {
       font-size: clamp(56px, 15vw, 92px); font-weight: 900; font-variant-numeric: tabular-nums;
@@ -464,10 +421,9 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-  <div class="ambient-bg" aria-hidden="true">
-    <span class="ambient-orb orb-1"></span>
-    <span class="ambient-orb orb-2"></span>
-    <span class="ambient-orb orb-3"></span>
+  <div class="light-fx-layer" aria-hidden="true">
+    <span class="light-beam beam-a"></span>
+    <span class="light-beam beam-b"></span>
   </div>
 
   <div id="focusOverlay" class="focus-fullscreen hidden" role="dialog" aria-modal="true" aria-label="Chế độ học toàn màn hình">
@@ -767,7 +723,7 @@
         </div>
 
         <div style="margin-bottom: 16px;">
-          <label>Chọn màu chủ đạo</label>
+          <label>Chọn màu chủ đạo (tự động đồng bộ ánh sáng chuyển động)</label>
           <div class="row" id="colorSwatches" style="margin-top: 6px;">
             <button type="button" class="color-swatch active" data-color="#2563eb" style="background: #2563eb;" onclick="selectThemeColor('#2563eb', this)" aria-label="Xanh dương"></button>
             <button type="button" class="color-swatch" data-color="#0d9488" style="background: #0d9488;" onclick="selectThemeColor('#0d9488', this)" aria-label="Xanh ngọc"></button>
@@ -776,41 +732,6 @@
             <button type="button" class="color-swatch" data-color="#ea580c" style="background: #ea580c;" onclick="selectThemeColor('#ea580c', this)" aria-label="Cam"></button>
             <input id="customColorPicker" type="color" value="#2563eb" style="width: 42px; height: 34px; padding: 2px; border-radius: 999px;" oninput="selectThemeColor(this.value, null)" aria-label="Màu tùy chỉnh" />
           </div>
-        </div>
-
-        <hr class="divider" />
-
-        <div class="between" style="margin-bottom: 10px;">
-          <h3 style="margin: 0;">Phối màu & Hiệu ứng chuyển động giao diện</h3>
-          <button type="button" class="effect-power-btn is-on" id="effectPowerBtn" onclick="toggleEffectPower()" aria-pressed="true">Tắt</button>
-        </div>
-
-        <div class="row" style="margin-bottom: 12px;">
-          <div style="flex: 1; min-width: 170px;">
-            <label for="effectStyleSelect">Kiểu hiệu ứng giao diện</label>
-            <select id="effectStyleSelect" onchange="previewEffectStyle(this.value)">
-              <option value="blend">Hòa quyện trôi 2 màu</option>
-              <option value="pulse">Nhịp thở ánh sáng</option>
-              <option value="aurora">Dải sáng quét chéo</option>
-              <option value="minimal">Tối giản ít chuyển động</option>
-              <option value="off">Tắt hoàn toàn</option>
-            </select>
-          </div>
-          <div style="flex: 1; min-width: 140px;">
-            <label for="effectColor1Input">Màu hiệu ứng 1</label>
-            <input id="effectColor1Input" type="color" value="#7c3aed" style="height: 42px; padding: 3px;" oninput="previewEffectColors()" />
-          </div>
-          <div style="flex: 1; min-width: 140px;">
-            <label for="effectColor2Input">Màu hiệu ứng 2</label>
-            <input id="effectColor2Input" type="color" value="#f43f5e" style="height: 42px; padding: 3px;" oninput="previewEffectColors()" />
-          </div>
-        </div>
-
-        <div class="row" style="margin-bottom: 16px;">
-          <button type="button" class="secondary small" onclick="applyEffectPreset('#7c3aed', '#f43f5e')">Tím - Hồng đào</button>
-          <button type="button" class="secondary small" onclick="applyEffectPreset('#0d9488', '#f59e0b')">Ngọc lam - Hổ phách</button>
-          <button type="button" class="secondary small" onclick="applyEffectPreset('#ec4899', '#6366f1')">Hồng - Chàm</button>
-          <button type="button" class="secondary small" onclick="applyEffectPreset('#10b981', '#06b6d4')">Bạc hà - Xanh ngọc</button>
         </div>
 
         <button type="button" onclick="saveProfileSettings()">Lưu cài đặt</button>
@@ -899,6 +820,11 @@
       uploadPreset: "psh_unsigned_preset"
     };
 
+    // Chọn 1 trong 10 kiểu hiệu ứng ánh sáng mặc định:
+    // "drift-orb" | "horizon-wave" | "breath-halo" | "diagonal-beam" | "twin-orbit"
+    // "zenith-glow" | "prism-mist" | "pulse-ring" | "tide-shift" | "still-aura"
+    const DEFAULT_LIGHT_EFFECT_STYLE = "drift-orb";
+
     const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
     const THEME_PREF_STORAGE_KEY = "psh_theme_mode";
     const SOUND_PREF_STORAGE_KEY = "psh_sound_enabled";
@@ -930,7 +856,10 @@
     const db = firebase.database();
 
     let soundEnabled = localStorage.getItem(SOUND_PREF_STORAGE_KEY) !== "false";
-    let lastEffectBeforeOff = "blend";
+
+    function applyLightEffectByPrimary(style = DEFAULT_LIGHT_EFFECT_STYLE) {
+      document.documentElement.setAttribute("data-light-fx", style);
+    }
 
     function syncSoundButton() {
       const btn = document.getElementById("soundToggleBtn");
@@ -1007,63 +936,6 @@
       const nextMode = currentEffective === "dark" ? "light" : "dark";
       applyThemeMode(nextMode);
       if (currentUser) await saveUserData();
-    }
-
-    function syncEffectPowerButton(style) {
-      const btn = document.getElementById("effectPowerBtn");
-      if (!btn) return;
-      const isOff = style === "off";
-      btn.textContent = isOff ? "Bật" : "Tắt";
-      btn.classList.toggle("is-off", isOff);
-      btn.classList.toggle("is-on", !isOff);
-      btn.setAttribute("aria-pressed", String(!isOff));
-      btn.title = isOff ? "Bật hiệu ứng chuyển động giao diện" : "Tắt hiệu ứng chuyển động giao diện";
-    }
-
-    function applyEffectSettings(styleName, c1, c2) {
-      const validStyles = ["blend", "pulse", "aurora", "minimal", "off"];
-      const style = validStyles.includes(styleName) ? styleName : "blend";
-      if (style !== "off") lastEffectBeforeOff = style;
-
-      const col1 = /^#[0-9a-fA-F]{6}$/.test(c1) ? c1 : "#7c3aed";
-      const col2 = /^#[0-9a-fA-F]{6}$/.test(c2) ? c2 : "#f43f5e";
-
-      userState.effectStyle = style;
-      userState.effectColor1 = col1;
-      userState.effectColor2 = col2;
-
-      document.documentElement.setAttribute("data-effect", style);
-      document.documentElement.style.setProperty("--effect-c1", col1);
-      document.documentElement.style.setProperty("--effect-c2", col2);
-
-      const styleSel = document.getElementById("effectStyleSelect");
-      const inp1 = document.getElementById("effectColor1Input");
-      const inp2 = document.getElementById("effectColor2Input");
-      if (styleSel) styleSel.value = style;
-      if (inp1) inp1.value = col1;
-      if (inp2) inp2.value = col2;
-      syncEffectPowerButton(style);
-    }
-
-    function toggleEffectPower() {
-      const isOff = userState.effectStyle === "off";
-      const nextStyle = isOff ? (lastEffectBeforeOff || "blend") : "off";
-      applyEffectSettings(nextStyle, userState.effectColor1, userState.effectColor2);
-    }
-
-    function previewEffectStyle(styleName) {
-      applyEffectSettings(styleName, userState.effectColor1, userState.effectColor2);
-    }
-
-    function previewEffectColors() {
-      const c1 = document.getElementById("effectColor1Input")?.value || "#7c3aed";
-      const c2 = document.getElementById("effectColor2Input")?.value || "#f43f5e";
-      applyEffectSettings(userState.effectStyle, c1, c2);
-    }
-
-    function applyEffectPreset(c1, c2) {
-      const nextStyle = userState.effectStyle === "off" ? (lastEffectBeforeOff || "blend") : (userState.effectStyle || "blend");
-      applyEffectSettings(nextStyle, c1, c2);
     }
 
     if (window.matchMedia) {
@@ -1159,9 +1031,6 @@
         checkinMethod: "",
         themeColor: "#2563eb",
         themeMode: localStorage.getItem(THEME_PREF_STORAGE_KEY) || "light",
-        effectStyle: "blend",
-        effectColor1: "#7c3aed",
-        effectColor2: "#f43f5e",
         anonymousBoard: false,
         totalMinutes: 0,
         completedSessions: 0,
@@ -1192,7 +1061,7 @@
     let userState = createFreshUserState();
     let timerInterval = null;
     applyThemeMode(userState.themeMode);
-    applyEffectSettings(userState.effectStyle, userState.effectColor1, userState.effectColor2);
+    applyLightEffectByPrimary(DEFAULT_LIGHT_EFFECT_STYLE);
     syncSoundButton();
 
     function syncLockControlsUI() {
@@ -1733,7 +1602,7 @@
         renderSubjectQrCards();
         renderSiteLogo();
         syncThemeButtonsAndSelect();
-        applyEffectSettings(userState.effectStyle, userState.effectColor1, userState.effectColor2);
+        applyLightEffectByPrimary(DEFAULT_LIGHT_EFFECT_STYLE);
       }
     }
 
@@ -1741,6 +1610,7 @@
       const validColor = /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#2563eb";
       userState.themeColor = validColor;
       document.documentElement.style.setProperty("--primary", validColor);
+      applyLightEffectByPrimary(DEFAULT_LIGHT_EFFECT_STYLE);
       const picker = document.getElementById("customColorPicker");
       if (picker) picker.value = validColor;
       document.querySelectorAll(".color-swatch").forEach(swatch => {
@@ -2152,7 +2022,7 @@
       syncAnonymousUI();
       applyThemeMode(userState.themeMode);
       applyThemeColor(userState.themeColor || "#2563eb");
-      applyEffectSettings(userState.effectStyle, userState.effectColor1, userState.effectColor2);
+      applyLightEffectByPrimary(DEFAULT_LIGHT_EFFECT_STYLE);
 
       updateStatsUI();
       renderJournals();
@@ -2904,12 +2774,10 @@
       userState.learnerType = document.getElementById("learnerTypeSelect").value || "Học sinh";
       userState.checkinMethod = document.getElementById("checkinMethodSelect").value || "direct";
       userState.themeMode = document.getElementById("themeModeSelect").value || "light";
-      userState.effectStyle = document.getElementById("effectStyleSelect")?.value || "blend";
-      userState.effectColor1 = document.getElementById("effectColor1Input")?.value || "#7c3aed";
-      userState.effectColor2 = document.getElementById("effectColor2Input")?.value || "#f43f5e";
 
       applyThemeMode(userState.themeMode);
-      applyEffectSettings(userState.effectStyle, userState.effectColor1, userState.effectColor2);
+      applyThemeColor(userState.themeColor || "#2563eb");
+      applyLightEffectByPrimary(DEFAULT_LIGHT_EFFECT_STYLE);
 
       document.getElementById("welcomeTitle").textContent = `Xin chào, ${userState.displayName}`;
       renderAvatarBadge(document.getElementById("headerAvatar"), userState.displayName, userState.avatarUrl);
@@ -3094,7 +2962,7 @@
         setFocusOverlayVisible(false);
         userState = createFreshUserState();
         applyThemeMode(userState.themeMode);
-        applyEffectSettings(userState.effectStyle, userState.effectColor1, userState.effectColor2);
+        applyLightEffectByPrimary(DEFAULT_LIGHT_EFFECT_STYLE);
         await loadPublicConfig();
         document.getElementById("authSection").classList.remove("hidden");
         document.getElementById("appSection").classList.add("hidden");
