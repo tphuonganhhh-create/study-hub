@@ -11,11 +11,12 @@
   <style>
     :root {
       --primary: #2563eb;
+      --accent-blend: #f59e0b;
       --primary-soft: color-mix(in srgb, var(--primary) 12%, white);
       --primary-hover: color-mix(in srgb, var(--primary) 86%, black);
-      --atelier-1: color-mix(in srgb, var(--primary) 28%, transparent);
-      --atelier-2: color-mix(in srgb, var(--primary) 22%, #38bdf8 30%, transparent);
-      --atelier-3: color-mix(in srgb, var(--primary) 20%, #f59e0b 22%, transparent);
+      --atelier-main: color-mix(in srgb, var(--primary) 34%, transparent);
+      --atelier-secondary: color-mix(in srgb, var(--accent-blend) 34%, transparent);
+      --atelier-bridge: color-mix(in srgb, var(--primary) 18%, var(--accent-blend) 18%, transparent);
       --bg: #f3f5f9;
       --surface: #ffffff;
       --surface-subtle: #f8fafc;
@@ -30,9 +31,9 @@
     [data-theme="dark"] {
       --primary-soft: color-mix(in srgb, var(--primary) 22%, #0f172a);
       --primary-hover: color-mix(in srgb, var(--primary) 85%, white);
-      --atelier-1: color-mix(in srgb, var(--primary) 26%, transparent);
-      --atelier-2: color-mix(in srgb, var(--primary) 20%, #22d3ee 28%, transparent);
-      --atelier-3: color-mix(in srgb, var(--primary) 18%, #e879f9 24%, transparent);
+      --atelier-main: color-mix(in srgb, var(--primary) 32%, transparent);
+      --atelier-secondary: color-mix(in srgb, var(--accent-blend) 30%, transparent);
+      --atelier-bridge: color-mix(in srgb, var(--primary) 16%, var(--accent-blend) 16%, transparent);
       --bg: #0b1120;
       --surface: #0f172a;
       --surface-subtle: #131c31;
@@ -53,7 +54,7 @@
       min-height: 100vh;
     }
 
-    /* Hiệu ứng mesh-atelier: ánh sáng hắt qua lăng kính / dải màu loang ngang */
+    /* Hiệu ứng mesh-atelier: loang màu chủ đạo + màu loang phụ */
     .mesh-atelier-layer {
       position: fixed;
       inset: 0;
@@ -68,27 +69,27 @@
       left: -25%;
       right: -25%;
       height: 44vh;
-      filter: blur(72px);
+      filter: blur(68px);
       transform: translate3d(0, 0, 0);
       will-change: transform;
     }
 
     .atelier-band-1 {
-      top: -8vh;
-      background: linear-gradient(90deg, transparent 0%, var(--atelier-1) 28%, var(--atelier-2) 64%, transparent 100%);
+      top: -7vh;
+      background: linear-gradient(90deg, transparent 0%, var(--atelier-main) 30%, var(--atelier-secondary) 68%, transparent 100%);
       animation: atelierWashA 26s ease-in-out infinite alternate;
     }
 
     .atelier-band-2 {
-      top: 32vh;
-      height: 38vh;
-      background: linear-gradient(90deg, transparent 5%, var(--atelier-3) 36%, var(--atelier-1) 72%, transparent 100%);
+      top: 31vh;
+      height: 40vh;
+      background: linear-gradient(90deg, transparent 4%, var(--atelier-secondary) 28%, var(--atelier-bridge) 52%, var(--atelier-main) 76%, transparent 100%);
       animation: atelierWashB 32s ease-in-out infinite alternate;
     }
 
     .atelier-band-3 {
-      bottom: -10vh;
-      background: linear-gradient(90deg, transparent 0%, var(--atelier-2) 32%, var(--atelier-3) 68%, transparent 100%);
+      bottom: -9vh;
+      background: linear-gradient(90deg, transparent 0%, var(--atelier-main) 26%, var(--atelier-secondary) 66%, transparent 100%);
       animation: atelierWashC 29s ease-in-out infinite alternate;
     }
 
@@ -100,9 +101,9 @@
       background: linear-gradient(
         118deg,
         transparent 18%,
-        color-mix(in srgb, var(--primary) 5%, transparent) 38%,
+        color-mix(in srgb, var(--primary) 6%, transparent) 38%,
         color-mix(in srgb, #ffffff 18%, transparent) 50%,
-        color-mix(in srgb, var(--primary) 5%, transparent) 62%,
+        color-mix(in srgb, var(--accent-blend) 6%, transparent) 62%,
         transparent 82%
       );
       background-size: 220% 220%;
@@ -113,9 +114,9 @@
       background: linear-gradient(
         118deg,
         transparent 18%,
-        color-mix(in srgb, var(--primary) 7%, transparent) 40%,
+        color-mix(in srgb, var(--primary) 8%, transparent) 40%,
         color-mix(in srgb, #e2e8f0 5%, transparent) 50%,
-        color-mix(in srgb, var(--primary) 7%, transparent) 60%,
+        color-mix(in srgb, var(--accent-blend) 8%, transparent) 60%,
         transparent 82%
       );
       background-size: 220% 220%;
@@ -672,15 +673,27 @@
           </div>
         </div>
 
-        <div style="margin-bottom: 16px;">
-          <label>Chọn màu chủ đạo (tự động đồng bộ dải ánh sáng loang)</label>
+        <div style="margin-bottom: 14px;">
+          <label>1. Màu chủ đạo (nút, tiêu đề đếm ngược & dải loang chính)</label>
           <div class="row" id="colorSwatches" style="margin-top: 6px;">
             <button type="button" class="color-swatch active" data-color="#2563eb" style="background: #2563eb;" onclick="selectThemeColor('#2563eb', this)" aria-label="Xanh dương"></button>
             <button type="button" class="color-swatch" data-color="#0d9488" style="background: #0d9488;" onclick="selectThemeColor('#0d9488', this)" aria-label="Xanh ngọc"></button>
             <button type="button" class="color-swatch" data-color="#7c3aed" style="background: #7c3aed;" onclick="selectThemeColor('#7c3aed', this)" aria-label="Tím"></button>
             <button type="button" class="color-swatch" data-color="#db2777" style="background: #db2777;" onclick="selectThemeColor('#db2777', this)" aria-label="Hồng"></button>
             <button type="button" class="color-swatch" data-color="#ea580c" style="background: #ea580c;" onclick="selectThemeColor('#ea580c', this)" aria-label="Cam"></button>
-            <input id="customColorPicker" type="color" value="#2563eb" style="width: 42px; height: 34px; padding: 2px; border-radius: 999px;" oninput="selectThemeColor(this.value, null)" aria-label="Màu tùy chỉnh" />
+            <input id="customColorPicker" type="color" value="#2563eb" style="width: 42px; height: 34px; padding: 2px; border-radius: 999px;" oninput="selectThemeColor(this.value, null)" aria-label="Màu chủ đạo tùy chỉnh" />
+          </div>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <label>2. Màu loang phụ (pha cùng màu chủ đạo trên dải ánh sáng nền)</label>
+          <div class="row" id="accentSwatches" style="margin-top: 6px;">
+            <button type="button" class="color-swatch active" data-accent="#f59e0b" style="background: #f59e0b;" onclick="selectAccentColor('#f59e0b', this)" aria-label="Hổ phách"></button>
+            <button type="button" class="color-swatch" data-accent="#06b6d4" style="background: #06b6d4;" onclick="selectAccentColor('#06b6d4', this)" aria-label="Ngọc lam"></button>
+            <button type="button" class="color-swatch" data-accent="#a855f7" style="background: #a855f7;" onclick="selectAccentColor('#a855f7', this)" aria-label="Tím oải hương"></button>
+            <button type="button" class="color-swatch" data-accent="#f43f5e" style="background: #f43f5e;" onclick="selectAccentColor('#f43f5e', this)" aria-label="Hồng san hô"></button>
+            <button type="button" class="color-swatch" data-accent="#10b981" style="background: #10b981;" onclick="selectAccentColor('#10b981', this)" aria-label="Xanh bạc hà"></button>
+            <input id="customAccentPicker" type="color" value="#f59e0b" style="width: 42px; height: 34px; padding: 2px; border-radius: 999px;" oninput="selectAccentColor(this.value, null)" aria-label="Màu loang phụ tùy chỉnh" />
           </div>
         </div>
 
@@ -971,6 +984,7 @@
         learnerType: "",
         checkinMethod: "",
         themeColor: "#2563eb",
+        accentColor: "#f59e0b",
         themeMode: localStorage.getItem(THEME_PREF_STORAGE_KEY) || "light",
         anonymousBoard: false,
         totalMinutes: 0,
@@ -1551,14 +1565,31 @@
       document.documentElement.style.setProperty("--primary", validColor);
       const picker = document.getElementById("customColorPicker");
       if (picker) picker.value = validColor;
-      document.querySelectorAll(".color-swatch").forEach(swatch => {
+      document.querySelectorAll("#colorSwatches .color-swatch").forEach(swatch => {
         swatch.classList.toggle("active", swatch.dataset.color.toLowerCase() === validColor.toLowerCase());
       });
     }
 
     function selectThemeColor(color, btn) {
       applyThemeColor(color);
-      document.querySelectorAll(".color-swatch").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll("#colorSwatches .color-swatch").forEach(s => s.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+    }
+
+    function applyAccentColor(color) {
+      const validColor = /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#f59e0b";
+      userState.accentColor = validColor;
+      document.documentElement.style.setProperty("--accent-blend", validColor);
+      const picker = document.getElementById("customAccentPicker");
+      if (picker) picker.value = validColor;
+      document.querySelectorAll("#accentSwatches .color-swatch").forEach(swatch => {
+        swatch.classList.toggle("active", swatch.dataset.accent.toLowerCase() === validColor.toLowerCase());
+      });
+    }
+
+    function selectAccentColor(color, btn) {
+      applyAccentColor(color);
+      document.querySelectorAll("#accentSwatches .color-swatch").forEach(s => s.classList.remove("active"));
       if (btn) btn.classList.add("active");
     }
 
@@ -1927,6 +1958,7 @@
       if (!Array.isArray(userState.penaltyHistory)) userState.penaltyHistory = [];
       if (!userState.displayName) userState.displayName = (currentUser.email || "Học viên").split("@")[0];
       if (!userState.themeMode) userState.themeMode = localStorage.getItem(THEME_PREF_STORAGE_KEY) || "light";
+      if (!userState.accentColor) userState.accentColor = "#f59e0b";
 
       userState.timer = {
         running: Boolean(userState.timer?.running),
@@ -1960,6 +1992,7 @@
       syncAnonymousUI();
       applyThemeMode(userState.themeMode);
       applyThemeColor(userState.themeColor || "#2563eb");
+      applyAccentColor(userState.accentColor || "#f59e0b");
 
       updateStatsUI();
       renderJournals();
@@ -2714,6 +2747,7 @@
 
       applyThemeMode(userState.themeMode);
       applyThemeColor(userState.themeColor || "#2563eb");
+      applyAccentColor(userState.accentColor || "#f59e0b");
 
       document.getElementById("welcomeTitle").textContent = `Xin chào, ${userState.displayName}`;
       renderAvatarBadge(document.getElementById("headerAvatar"), userState.displayName, userState.avatarUrl);
@@ -2898,6 +2932,8 @@
         setFocusOverlayVisible(false);
         userState = createFreshUserState();
         applyThemeMode(userState.themeMode);
+        applyThemeColor(userState.themeColor);
+        applyAccentColor(userState.accentColor);
         await loadPublicConfig();
         document.getElementById("authSection").classList.remove("hidden");
         document.getElementById("appSection").classList.add("hidden");
