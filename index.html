@@ -13,9 +13,10 @@
       --primary: #2563eb;
       --primary-soft: color-mix(in srgb, var(--primary) 12%, white);
       --primary-hover: color-mix(in srgb, var(--primary) 86%, black);
-      --light-c1: color-mix(in srgb, var(--primary) 72%, #38bdf8);
-      --light-c2: color-mix(in srgb, var(--primary) 65%, #a855f7);
-      --bg: #eef2f8;
+      --atelier-1: color-mix(in srgb, var(--primary) 28%, transparent);
+      --atelier-2: color-mix(in srgb, var(--primary) 22%, #38bdf8 30%, transparent);
+      --atelier-3: color-mix(in srgb, var(--primary) 20%, #f59e0b 22%, transparent);
+      --bg: #f3f5f9;
       --surface: #ffffff;
       --surface-subtle: #f8fafc;
       --text: #0f172a;
@@ -29,8 +30,9 @@
     [data-theme="dark"] {
       --primary-soft: color-mix(in srgb, var(--primary) 22%, #0f172a);
       --primary-hover: color-mix(in srgb, var(--primary) 85%, white);
-      --light-c1: color-mix(in srgb, var(--primary) 78%, #22d3ee);
-      --light-c2: color-mix(in srgb, var(--primary) 68%, #c084fc);
+      --atelier-1: color-mix(in srgb, var(--primary) 26%, transparent);
+      --atelier-2: color-mix(in srgb, var(--primary) 20%, #22d3ee 28%, transparent);
+      --atelier-3: color-mix(in srgb, var(--primary) 18%, #e879f9 24%, transparent);
       --bg: #0b1120;
       --surface: #0f172a;
       --surface-subtle: #131c31;
@@ -51,8 +53,8 @@
       min-height: 100vh;
     }
 
-    /* Hệ thống hiệu ứng ánh sáng liên kết trực tiếp với màu chủ đạo (--primary) */
-    .light-fx-layer {
+    /* Hiệu ứng mesh-atelier: ánh sáng hắt qua lăng kính / dải màu loang ngang */
+    .mesh-atelier-layer {
       position: fixed;
       inset: 0;
       overflow: hidden;
@@ -61,143 +63,89 @@
       contain: strict;
     }
 
-    .light-beam {
+    .atelier-band {
       position: absolute;
-      border-radius: 999px;
-      filter: blur(56px);
-      opacity: 0.25;
+      left: -25%;
+      right: -25%;
+      height: 44vh;
+      filter: blur(72px);
       transform: translate3d(0, 0, 0);
-      will-change: transform, opacity;
+      will-change: transform;
     }
 
-    [data-theme="dark"] .light-beam {
-      opacity: 0.2;
-      filter: blur(60px);
+    .atelier-band-1 {
+      top: -8vh;
+      background: linear-gradient(90deg, transparent 0%, var(--atelier-1) 28%, var(--atelier-2) 64%, transparent 100%);
+      animation: atelierWashA 26s ease-in-out infinite alternate;
     }
 
-    .beam-a {
-      width: 440px;
-      height: 440px;
-      top: -120px;
-      left: -110px;
-      background: radial-gradient(circle, var(--light-c1) 0%, transparent 72%);
+    .atelier-band-2 {
+      top: 32vh;
+      height: 38vh;
+      background: linear-gradient(90deg, transparent 5%, var(--atelier-3) 36%, var(--atelier-1) 72%, transparent 100%);
+      animation: atelierWashB 32s ease-in-out infinite alternate;
     }
 
-    .beam-b {
-      width: 480px;
-      height: 480px;
-      bottom: -140px;
-      right: -120px;
-      background: radial-gradient(circle, var(--light-c2) 0%, transparent 72%);
+    .atelier-band-3 {
+      bottom: -10vh;
+      background: linear-gradient(90deg, transparent 0%, var(--atelier-2) 32%, var(--atelier-3) 68%, transparent 100%);
+      animation: atelierWashC 29s ease-in-out infinite alternate;
     }
 
-    /* 1. Khối sáng trôi êm */
-    [data-light-fx="drift-orb"] .beam-a { animation: fxDriftA 18s ease-in-out infinite alternate; }
-    [data-light-fx="drift-orb"] .beam-b { animation: fxDriftB 22s ease-in-out infinite alternate; }
-    @keyframes fxDriftA {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(110px, 75px, 0) scale(1.12); }
-    }
-    @keyframes fxDriftB {
-      0% { transform: translate3d(0, 0, 0) scale(1.05); }
-      100% { transform: translate3d(-115px, -70px, 0) scale(1.14); }
-    }
-
-    /* 2. Sóng ánh sáng chân trời */
-    [data-light-fx="horizon-wave"] .light-beam { width: 640px; height: 220px; border-radius: 999px; }
-    [data-light-fx="horizon-wave"] .beam-a { top: 18%; left: -180px; animation: fxHorizonA 16s ease-in-out infinite alternate; }
-    [data-light-fx="horizon-wave"] .beam-b { bottom: 16%; right: -180px; animation: fxHorizonB 19s ease-in-out infinite alternate; }
-    @keyframes fxHorizonA {
-      0% { transform: translate3d(-40px, -18px, 0); }
-      100% { transform: translate3d(160px, 22px, 0); }
-    }
-    @keyframes fxHorizonB {
-      0% { transform: translate3d(40px, 18px, 0); }
-      100% { transform: translate3d(-160px, -22px, 0); }
+    .atelier-prism-sheen {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background: linear-gradient(
+        118deg,
+        transparent 18%,
+        color-mix(in srgb, var(--primary) 5%, transparent) 38%,
+        color-mix(in srgb, #ffffff 18%, transparent) 50%,
+        color-mix(in srgb, var(--primary) 5%, transparent) 62%,
+        transparent 82%
+      );
+      background-size: 220% 220%;
+      animation: prismSheenMove 24s ease-in-out infinite alternate;
     }
 
-    /* 3. Vầng sáng thở nhịp */
-    [data-light-fx="breath-halo"] .beam-a { top: 8%; left: 10%; animation: fxBreath 9s ease-in-out infinite alternate; }
-    [data-light-fx="breath-halo"] .beam-b { bottom: 8%; right: 10%; animation: fxBreath 11s ease-in-out infinite alternate-reverse; }
-    @keyframes fxBreath {
-      0% { transform: scale(0.9); opacity: 0.16; }
-      100% { transform: scale(1.22); opacity: 0.3; }
+    [data-theme="dark"] .atelier-prism-sheen {
+      background: linear-gradient(
+        118deg,
+        transparent 18%,
+        color-mix(in srgb, var(--primary) 7%, transparent) 40%,
+        color-mix(in srgb, #e2e8f0 5%, transparent) 50%,
+        color-mix(in srgb, var(--primary) 7%, transparent) 60%,
+        transparent 82%
+      );
+      background-size: 220% 220%;
     }
 
-    /* 4. Luồng sáng quét chéo */
-    [data-light-fx="diagonal-beam"] .light-beam { width: 560px; height: 210px; }
-    [data-light-fx="diagonal-beam"] .beam-a { top: -40px; left: -160px; animation: fxDiagA 15s ease-in-out infinite alternate; }
-    [data-light-fx="diagonal-beam"] .beam-b { bottom: -40px; right: -160px; animation: fxDiagB 17s ease-in-out infinite alternate; }
-    @keyframes fxDiagA {
-      0% { transform: translate3d(0, 0, 0) rotate(-18deg); }
-      100% { transform: translate3d(180px, 120px, 0) rotate(-12deg); }
-    }
-    @keyframes fxDiagB {
-      0% { transform: translate3d(0, 0, 0) rotate(-18deg); }
-      100% { transform: translate3d(-180px, -120px, 0) rotate(-24deg); }
+    @keyframes atelierWashA {
+      0% { transform: translate3d(-6%, -2%, 0) skewY(-2deg); }
+      100% { transform: translate3d(8%, 3%, 0) skewY(1.5deg); }
     }
 
-    /* 5. Đôi vầng sáng xoay quanh */
-    [data-light-fx="twin-orbit"] .beam-a { top: 14%; left: 18%; animation: fxOrbitA 20s linear infinite; }
-    [data-light-fx="twin-orbit"] .beam-b { bottom: 14%; right: 18%; animation: fxOrbitB 24s linear infinite; }
-    @keyframes fxOrbitA {
-      0% { transform: translate3d(0, 0, 0); }
-      50% { transform: translate3d(110px, 55px, 0); }
-      100% { transform: translate3d(0, 0, 0); }
-    }
-    @keyframes fxOrbitB {
-      0% { transform: translate3d(0, 0, 0); }
-      50% { transform: translate3d(-110px, -55px, 0); }
-      100% { transform: translate3d(0, 0, 0); }
+    @keyframes atelierWashB {
+      0% { transform: translate3d(7%, 2%, 0) skewY(1.5deg); }
+      100% { transform: translate3d(-8%, -2%, 0) skewY(-1.5deg); }
     }
 
-    /* 6. Quầng sáng đỉnh màn hình */
-    [data-light-fx="zenith-glow"] .light-beam { width: 680px; height: 260px; }
-    [data-light-fx="zenith-glow"] .beam-a { top: -110px; left: 50%; margin-left: -340px; animation: fxZenith 12s ease-in-out infinite alternate; }
-    [data-light-fx="zenith-glow"] .beam-b { top: -60px; left: 25%; animation: fxZenith 15s ease-in-out infinite alternate-reverse; }
-    @keyframes fxZenith {
-      0% { transform: translate3d(-40px, 0, 0) scale(0.96); }
-      100% { transform: translate3d(40px, 35px, 0) scale(1.12); }
+    @keyframes atelierWashC {
+      0% { transform: translate3d(-5%, 3%, 0) skewY(-1deg); }
+      100% { transform: translate3d(6%, -3%, 0) skewY(2deg); }
     }
 
-    /* 7. Sương ánh sáng pha lê (Mặc định) */
-    [data-light-fx="prism-mist"] .light-beam { width: 540px; height: 350px; filter: blur(68px); }
-    [data-light-fx="prism-mist"] .beam-a { top: 12%; left: -80px; animation: fxMistA 19s ease-in-out infinite alternate; }
-    [data-light-fx="prism-mist"] .beam-b { bottom: 10%; right: -80px; animation: fxMistB 23s ease-in-out infinite alternate; }
-    @keyframes fxMistA {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(130px, -45px, 0) scale(1.16); }
-    }
-    @keyframes fxMistB {
-      0% { transform: translate3d(0, 0, 0) scale(1.1); }
-      100% { transform: translate3d(-130px, 45px, 0) scale(0.95); }
-    }
-
-    /* 8. Vòng sáng lan tỏa */
-    [data-light-fx="pulse-ring"] .beam-a { top: 50%; left: 50%; margin: -220px 0 0 -220px; animation: fxRing 7s ease-out infinite; }
-    [data-light-fx="pulse-ring"] .beam-b { top: 50%; left: 50%; margin: -220px 0 0 -220px; animation: fxRing 7s ease-out 3.5s infinite; }
-    @keyframes fxRing {
-      0% { transform: scale(0.65); opacity: 0.26; }
-      100% { transform: scale(1.55); opacity: 0; }
-    }
-
-    /* 9. Thủy triều ánh sáng */
-    [data-light-fx="tide-shift"] .light-beam { width: 580px; height: 280px; }
-    [data-light-fx="tide-shift"] .beam-a { bottom: -90px; left: -60px; animation: fxTide 14s ease-in-out infinite alternate; }
-    [data-light-fx="tide-shift"] .beam-b { bottom: -110px; right: -60px; animation: fxTide 17s ease-in-out infinite alternate-reverse; }
-    @keyframes fxTide {
-      0% { transform: translate3d(0, 25px, 0); }
-      100% { transform: translate3d(60px, -65px, 0); }
-    }
-
-    /* 10. Quầng sáng tĩnh dịu */
-    [data-light-fx="still-aura"] .light-beam {
-      animation: none !important;
-      opacity: 0.16;
+    @keyframes prismSheenMove {
+      0% { background-position: 10% 35%; }
+      100% { background-position: 90% 65%; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .light-beam { animation: none !important; }
+      .atelier-band,
+      .atelier-prism-sheen {
+        animation: none !important;
+      }
     }
 
     .container {
@@ -421,10 +369,12 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-  <div class="light-fx-layer" aria-hidden="true">
-    <span class="light-beam beam-a"></span>
-    <span class="light-beam beam-b"></span>
+  <div class="mesh-atelier-layer" aria-hidden="true">
+    <span class="atelier-band atelier-band-1"></span>
+    <span class="atelier-band atelier-band-2"></span>
+    <span class="atelier-band atelier-band-3"></span>
   </div>
+  <div class="atelier-prism-sheen" aria-hidden="true"></div>
 
   <div id="focusOverlay" class="focus-fullscreen hidden" role="dialog" aria-modal="true" aria-label="Chế độ học toàn màn hình">
     <div class="focus-box">
@@ -723,7 +673,7 @@
         </div>
 
         <div style="margin-bottom: 16px;">
-          <label>Chọn màu chủ đạo (tự động đồng bộ sương ánh sáng pha lê)</label>
+          <label>Chọn màu chủ đạo (tự động đồng bộ dải ánh sáng loang)</label>
           <div class="row" id="colorSwatches" style="margin-top: 6px;">
             <button type="button" class="color-swatch active" data-color="#2563eb" style="background: #2563eb;" onclick="selectThemeColor('#2563eb', this)" aria-label="Xanh dương"></button>
             <button type="button" class="color-swatch" data-color="#0d9488" style="background: #0d9488;" onclick="selectThemeColor('#0d9488', this)" aria-label="Xanh ngọc"></button>
@@ -820,9 +770,6 @@
       uploadPreset: "psh_unsigned_preset"
     };
 
-    // Mặc định: "prism-mist" (Sương ánh sáng pha lê) — liên kết trực tiếp với màu chủ đạo
-    const DEFAULT_LIGHT_EFFECT_STYLE = "prism-mist";
-
     const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
     const THEME_PREF_STORAGE_KEY = "psh_theme_mode";
     const SOUND_PREF_STORAGE_KEY = "psh_sound_enabled";
@@ -854,10 +801,6 @@
     const db = firebase.database();
 
     let soundEnabled = localStorage.getItem(SOUND_PREF_STORAGE_KEY) !== "false";
-
-    function applyLightEffectByPrimary(style = DEFAULT_LIGHT_EFFECT_STYLE) {
-      document.documentElement.setAttribute("data-light-fx", style);
-    }
 
     function syncSoundButton() {
       const btn = document.getElementById("soundToggleBtn");
@@ -1059,7 +1002,6 @@
     let userState = createFreshUserState();
     let timerInterval = null;
     applyThemeMode(userState.themeMode);
-    applyLightEffectByPrimary(DEFAULT_LIGHT_EFFECT_STYLE);
     syncSoundButton();
 
     function syncLockControlsUI() {
@@ -1600,7 +1542,6 @@
         renderSubjectQrCards();
         renderSiteLogo();
         syncThemeButtonsAndSelect();
-        applyLightEffectByPrimary(DEFAULT_LIGHT_EFFECT_STYLE);
       }
     }
 
@@ -1608,7 +1549,6 @@
       const validColor = /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#2563eb";
       userState.themeColor = validColor;
       document.documentElement.style.setProperty("--primary", validColor);
-      applyLightEffectByPrimary(DEFAULT_LIGHT_EFFECT_STYLE);
       const picker = document.getElementById("customColorPicker");
       if (picker) picker.value = validColor;
       document.querySelectorAll(".color-swatch").forEach(swatch => {
@@ -2020,7 +1960,6 @@
       syncAnonymousUI();
       applyThemeMode(userState.themeMode);
       applyThemeColor(userState.themeColor || "#2563eb");
-      applyLightEffectByPrimary(DEFAULT_LIGHT_EFFECT_STYLE);
 
       updateStatsUI();
       renderJournals();
@@ -2775,7 +2714,6 @@
 
       applyThemeMode(userState.themeMode);
       applyThemeColor(userState.themeColor || "#2563eb");
-      applyLightEffectByPrimary(DEFAULT_LIGHT_EFFECT_STYLE);
 
       document.getElementById("welcomeTitle").textContent = `Xin chào, ${userState.displayName}`;
       renderAvatarBadge(document.getElementById("headerAvatar"), userState.displayName, userState.avatarUrl);
@@ -2960,7 +2898,6 @@
         setFocusOverlayVisible(false);
         userState = createFreshUserState();
         applyThemeMode(userState.themeMode);
-        applyLightEffectByPrimary(DEFAULT_LIGHT_EFFECT_STYLE);
         await loadPublicConfig();
         document.getElementById("authSection").classList.remove("hidden");
         document.getElementById("appSection").classList.add("hidden");
