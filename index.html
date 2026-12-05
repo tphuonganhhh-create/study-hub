@@ -273,6 +273,24 @@
       background: var(--border);
     }
 
+    button.penalty-proof-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1.5px solid color-mix(in srgb, var(--primary) 42%, var(--border));
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+    }
+
+    button.penalty-proof-btn:hover:not(:disabled) {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
     button.toggle-on {
       background: var(--primary-soft);
       color: var(--primary);
@@ -885,9 +903,11 @@
 
         <h3>Thử thách & Hình phạt học tập (Yêu cầu ảnh minh chứng)</h3>
         <div id="challengesList"></div>
-        <div class="row" style="margin-top: 10px;">
-          <button type="button" class="secondary small" onclick="spinPenaltyNow()">🎲 Quay thử hình phạt</button>
-          <button type="button" class="secondary small" onclick="openPenaltyListModal()">⚖️ Xem & nộp minh chứng phạt</button>
+        <div class="row" style="margin-top: 12px;">
+          <button type="button" class="penalty-proof-btn" id="openPenaltyProofBtn" onclick="openPenaltyListModal()">
+            <span>⚖️ Xem danh sách phạt & Nộp ảnh minh chứng</span>
+            <span class="badge-pill" id="openPenaltyBadge" style="margin: 0;">0 chờ</span>
+          </button>
         </div>
       </div>
 
@@ -2062,6 +2082,11 @@
       }
       alertsEl.innerHTML = alerts.join("");
 
+      const penBadge = document.getElementById("openPenaltyBadge");
+      if (penBadge) {
+        penBadge.textContent = openPenalties.length > 0 ? `${openPenalties.length} đang chờ` : "0 đang chờ";
+      }
+
       const proofListEl = document.getElementById("pendingProofList");
       if (proofListEl) {
         proofListEl.innerHTML = (userState.pendingProofs || []).map(p =>
@@ -2095,44 +2120,30 @@
       }
     }
 
-    async function spinPenaltyNow() {
-      userState.penaltyHistory.unshift({
-        id: "pen_spin_" + Date.now(),
-        dayKey: todayKey(0),
-        reason: "Quay hình phạt học tập",
-        penalty: pickRandomPenaltyText(),
-        createdAt: new Date().toLocaleString("vi-VN"),
-        completed: false,
-        proofUrl: ""
-      });
-      await saveUserData();
-      openPenaltyListModal();
-    }
-
     function openPenaltyListModal() {
       const list = userState.penaltyHistory || [];
       document.getElementById("subModalContent").innerHTML = `
         <div class="between" style="margin-bottom: 12px;">
-          <h3 style="margin: 0;">⚖️ Lịch sử & Ảnh minh chứng hình phạt</h3>
+          <h3 style="margin: 0;">⚖️ Danh sách hình phạt & Nộp ảnh minh chứng</h3>
           <button type="button" class="secondary small" onclick="closeSubModal()">Đóng</button>
         </div>
         ${list.length ? list.map(p => `
           <div class="journal-item" style="margin-top: 8px;">
             <div class="between">
               <strong>${escapeHtml(p.reason || "Hình phạt")}</strong>
-              <span class="badge-pill" style="margin: 0;">${p.completed ? "✅ Đã có minh chứng" : "⏳ Chờ minh chứng"}</span>
+              <span class="badge-pill" style="margin: 0;">${p.completed ? "✅ Đã nộp minh chứng" : "⏳ Chờ nộp minh chứng"}</span>
             </div>
             <p style="margin: 6px 0; color: var(--text);">${escapeHtml(p.penalty)}</p>
             ${p.proofUrl ? `<div class="media-preview"><img src="${escapeHtml(p.proofUrl)}" alt="Ảnh minh chứng phạt" loading="lazy" onclick="openLightbox('${escapeHtml(p.proofUrl)}')" /></div>` : ""}
             <div class="between" style="margin-top: 8px;">
               <span style="font-size: 12px; color: var(--muted);">${escapeHtml(p.createdAt || "")}</span>
               ${!p.completed
-                ? `<button type="button" class="small" onclick="finishPenaltyItemWithProof('${escapeJs(p.id)}')">📸 Minh chứng & Xong (+20p)</button>`
-                : `<button type="button" class="secondary small" onclick="finishPenaltyItemWithProof('${escapeJs(p.id)}')">📸 Đổi ảnh</button>`
+                ? `<button type="button" class="small" onclick="finishPenaltyItemWithProof('${escapeJs(p.id)}')">📸 Nộp ảnh minh chứng phạt (+20p)</button>`
+                : `<button type="button" class="secondary small" onclick="finishPenaltyItemWithProof('${escapeJs(p.id)}')">📸 Cập nhật ảnh minh chứng</button>`
               }
             </div>
           </div>
-        `).join("") : "<p>Không có hình phạt nào. Làm tốt lắm!</p>"}
+        `).join("") : "<p>Hiện tại bạn không có hình phạt nào.</p>"}
       `;
       document.getElementById("subModal").classList.remove("hidden");
     }
