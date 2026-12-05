@@ -51,7 +51,6 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    /* Lớp khối ánh sáng trôi mềm */
     .ambient-bg {
       position: fixed;
       inset: 0;
@@ -100,45 +99,25 @@
     }
 
     @keyframes driftOrbOne {
-      0% {
-        transform: translate3d(0, 0, 0) scale(1);
-      }
-      50% {
-        transform: translate3d(90px, 55px, 0) scale(1.12);
-      }
-      100% {
-        transform: translate3d(35px, 115px, 0) scale(0.95);
-      }
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(90px, 55px, 0) scale(1.12); }
+      100% { transform: translate3d(35px, 115px, 0) scale(0.95); }
     }
 
     @keyframes driftOrbTwo {
-      0% {
-        transform: translate3d(0, 0, 0) scale(1);
-      }
-      50% {
-        transform: translate3d(-85px, -45px, 0) scale(1.15);
-      }
-      100% {
-        transform: translate3d(-45px, 65px, 0) scale(0.92);
-      }
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(-85px, -45px, 0) scale(1.15); }
+      100% { transform: translate3d(-45px, 65px, 0) scale(0.92); }
     }
 
     @keyframes driftOrbThree {
-      0% {
-        transform: translate3d(0, 0, 0) scale(1);
-      }
-      50% {
-        transform: translate3d(70px, -75px, 0) scale(1.1);
-      }
-      100% {
-        transform: translate3d(-60px, -35px, 0) scale(0.96);
-      }
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(70px, -75px, 0) scale(1.1); }
+      100% { transform: translate3d(-60px, -35px, 0) scale(0.96); }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .ambient-orb {
-        animation: none !important;
-      }
+      .ambient-orb { animation: none !important; }
     }
 
     .container {
@@ -175,23 +154,9 @@
       flex-wrap: wrap;
     }
 
-    h1 {
-      margin: 0 0 6px 0;
-      font-size: 26px;
-      letter-spacing: -0.02em;
-    }
-
-    h2 {
-      margin: 0 0 4px 0;
-      font-size: 20px;
-      letter-spacing: -0.015em;
-    }
-
-    h3 {
-      margin: 0 0 10px 0;
-      font-size: 16px;
-      font-weight: 700;
-    }
+    h1 { margin: 0 0 6px 0; font-size: 26px; letter-spacing: -0.02em; }
+    h2 { margin: 0 0 4px 0; font-size: 20px; letter-spacing: -0.015em; }
+    h3 { margin: 0 0 10px 0; font-size: 16px; font-weight: 700; }
 
     p {
       margin: 0 0 12px 0;
@@ -254,14 +219,8 @@
       transform: translateY(-1px);
     }
 
-    button:active:not(:disabled) {
-      transform: translateY(0);
-    }
-
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
+    button:active:not(:disabled) { transform: translateY(0); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
 
     button.secondary {
       background: var(--surface-subtle);
@@ -269,9 +228,7 @@
       border: 1px solid var(--border);
     }
 
-    button.secondary:hover:not(:disabled) {
-      background: var(--border);
-    }
+    button.secondary:hover:not(:disabled) { background: var(--border); }
 
     button.penalty-proof-btn {
       display: inline-flex;
@@ -297,26 +254,11 @@
       border: 1.5px solid var(--primary);
     }
 
-    button.danger {
-      background: #fee2e2;
-      color: #b91c1c;
-    }
+    button.danger { background: #fee2e2; color: #b91c1c; }
+    button.danger:hover:not(:disabled) { background: #fecaca; }
+    button.small { padding: 7px 12px; font-size: 13px; border-radius: 10px; }
 
-    button.danger:hover:not(:disabled) {
-      background: #fecaca;
-    }
-
-    button.small {
-      padding: 7px 12px;
-      font-size: 13px;
-      border-radius: 10px;
-    }
-
-    .auth-box {
-      max-width: 440px;
-      margin: 32px auto;
-      padding: 26px 22px;
-    }
+    .auth-box { max-width: 440px; margin: 32px auto; padding: 26px 22px; }
 
     .badge-pill {
       display: inline-flex;
@@ -331,10 +273,7 @@
       margin-bottom: 10px;
     }
 
-    .badge-pill.owner {
-      background: var(--primary);
-      color: #fff;
-    }
+    .badge-pill.owner { background: var(--primary); color: #fff; }
 
     .tabs {
       display: flex;
@@ -349,9 +288,7 @@
       scrollbar-width: none;
     }
 
-    .tabs::-webkit-scrollbar {
-      display: none;
-    }
+    .tabs::-webkit-scrollbar { display: none; }
 
     .tab-btn {
       background: transparent;
@@ -361,29 +298,11 @@
       padding: 9px 14px;
     }
 
-    .tab-btn:hover {
-      background: var(--surface-subtle);
-      color: var(--text);
-      transform: none;
-    }
+    .tab-btn:hover { background: var(--surface-subtle); color: var(--text); transform: none; }
+    .tab-btn.active { background: var(--primary); color: #fff; box-shadow: 0 4px 12px var(--primary-soft); }
 
-    .tab-btn.active {
-      background: var(--primary);
-      color: #fff;
-      box-shadow: 0 4px 12px var(--primary-soft);
-    }
-
-    .password-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-      width: 100%;
-    }
-
-    .password-wrap input {
-      padding-right: 46px;
-    }
-
+    .password-wrap { position: relative; display: flex; align-items: center; width: 100%; }
+    .password-wrap input { padding-right: 46px; }
     .eye-btn {
       position: absolute;
       right: 6px;
@@ -393,12 +312,7 @@
       font-size: 15px;
       border-radius: 8px;
     }
-
-    .eye-btn:hover {
-      background: var(--surface-subtle);
-      color: var(--text);
-      transform: none;
-    }
+    .eye-btn:hover { background: var(--surface-subtle); color: var(--text); transform: none; }
 
     .color-swatch {
       width: 34px;
@@ -408,11 +322,7 @@
       box-shadow: 0 0 0 1.5px #cbd5e1;
       padding: 0;
     }
-
-    .color-swatch.active {
-      box-shadow: 0 0 0 2.5px var(--text);
-      transform: scale(1.1);
-    }
+    .color-swatch.active { box-shadow: 0 0 0 2.5px var(--text); transform: scale(1.1); }
 
     .stats-grid {
       display: grid;
@@ -427,17 +337,8 @@
       border-radius: 14px;
       padding: 12px 14px;
     }
-
-    .stat-num {
-      font-size: 22px;
-      font-weight: 800;
-      color: var(--text);
-    }
-
-    .stat-label {
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .stat-num { font-size: 22px; font-weight: 800; color: var(--text); }
+    .stat-label { font-size: 12px; color: var(--muted); }
 
     .timer-panel {
       background: linear-gradient(135deg, var(--primary-soft), var(--surface));
@@ -456,11 +357,7 @@
       letter-spacing: -0.02em;
     }
 
-    .divider {
-      border: none;
-      border-top: 1px solid var(--border);
-      margin: 18px 0;
-    }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
 
     .logo-square {
       width: 56px;
@@ -476,12 +373,7 @@
       overflow: hidden;
       flex-shrink: 0;
     }
-
-    .logo-square img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    .logo-square img { width: 100%; height: 100%; object-fit: cover; }
 
     .journal-item {
       border: 1px solid var(--border);
@@ -491,15 +383,9 @@
       background: var(--surface);
       transition: border-color 0.15s ease;
     }
+    .journal-item:hover { border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); }
 
-    .journal-item:hover {
-      border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
-    }
-
-    .media-preview {
-      margin-top: 10px;
-    }
-
+    .media-preview { margin-top: 10px; }
     .media-preview img {
       max-width: 100%;
       max-height: 400px;
@@ -508,7 +394,6 @@
       cursor: zoom-in;
       border: 1px solid var(--border);
     }
-
     .media-preview video {
       max-width: 100%;
       max-height: 400px;
@@ -518,17 +403,8 @@
       border: 1px solid var(--border);
     }
 
-    .anon-name {
-      filter: blur(var(--blur-amount));
-      transition: filter 0.2s ease;
-    }
-
-    .status-msg {
-      font-size: 13px;
-      margin-top: 8px;
-      color: var(--muted);
-      min-height: 18px;
-    }
+    .anon-name { filter: blur(var(--blur-amount)); transition: filter 0.2s ease; }
+    .status-msg { font-size: 13px; margin-top: 8px; color: var(--muted); min-height: 18px; }
 
     .notice-banner {
       border-radius: 16px;
@@ -537,19 +413,12 @@
       border: 1px solid var(--border);
       background: var(--surface-subtle);
     }
-
-    .notice-banner.danger {
-      background: #fef2f2;
-      border-color: #fecaca;
-      color: #991b1b;
-    }
-
+    .notice-banner.danger { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
     [data-theme="dark"] .notice-banner.danger {
       background: rgba(127, 29, 29, 0.28);
       border-color: rgba(248, 113, 113, 0.35);
       color: #fecaca;
     }
-
     .notice-banner.ok {
       background: var(--primary-soft);
       border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
@@ -570,18 +439,8 @@
       overflow: hidden;
       flex-shrink: 0;
     }
-
-    .avatar-circle.lg {
-      width: 72px;
-      height: 72px;
-      font-size: 24px;
-    }
-
-    .avatar-circle img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    .avatar-circle.lg { width: 72px; height: 72px; font-size: 24px; }
+    .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
 
     .chart-7d {
       display: grid;
@@ -592,45 +451,13 @@
       padding-top: 14px;
       margin-bottom: 14px;
     }
+    .chart-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+    .chart-bar { width: 100%; max-width: 30px; border-radius: 8px 8px 4px 4px; background: var(--primary); min-height: 5px; }
+    .chart-lbl { font-size: 11px; color: var(--muted); }
 
-    .chart-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      height: 100%;
-      gap: 4px;
-    }
+    .qr-card { background: #fff; color: #0f172a; border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
+    .qr-holder { display: flex; justify-content: center; margin-top: 8px; }
 
-    .chart-bar {
-      width: 100%;
-      max-width: 30px;
-      border-radius: 8px 8px 4px 4px;
-      background: var(--primary);
-      min-height: 5px;
-    }
-
-    .chart-lbl {
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    .qr-card {
-      background: #fff;
-      color: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
-      margin-bottom: 10px;
-    }
-
-    .qr-holder {
-      display: flex;
-      justify-content: center;
-      margin-top: 8px;
-    }
-
-    /* Cắt khung ảnh / video */
     .crop-stage {
       position: relative;
       display: inline-block;
@@ -641,21 +468,13 @@
       user-select: none;
       touch-action: none;
     }
-
-    .crop-stage img,
-    .crop-stage video {
-      display: block;
-      max-width: 100%;
-      max-height: 300px;
-    }
-
+    .crop-stage img, .crop-stage video { display: block; max-width: 100%; max-height: 300px; }
     .crop-box {
       position: absolute;
       border: 2px solid #ffffff;
       box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.52);
       cursor: move;
     }
-
     .crop-handle {
       position: absolute;
       right: -6px;
@@ -668,28 +487,10 @@
       cursor: nwse-resize;
     }
 
-    .hidden {
-      display: none !important;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    th, td {
-      text-align: left;
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
-      font-size: 14px;
-    }
-
-    th {
-      color: var(--muted);
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
+    .hidden { display: none !important; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: 14px; }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
 
     .lightbox {
       position: fixed;
@@ -701,13 +502,7 @@
       padding: 16px;
       z-index: 999;
     }
-
-    .lightbox img {
-      max-width: 100%;
-      max-height: 90vh;
-      border-radius: 12px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-    }
+    .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 12px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); }
 
     .modal-overlay {
       position: fixed;
@@ -720,7 +515,6 @@
       padding: 16px;
       z-index: 950;
     }
-
     .modal-panel {
       width: 100%;
       max-width: 560px;
@@ -803,6 +597,7 @@
           </div>
         </div>
         <div class="row">
+          <button type="button" class="secondary small" id="soundToggleBtn" onclick="toggleSoundAlert()">🔔 Chuông: Bật</button>
           <button type="button" class="secondary small" id="headerThemeQuickBtn" onclick="quickToggleThemeMode()">🌙 Tối</button>
           <button type="button" class="secondary small" onclick="refreshAllData()">Làm mới</button>
           <button type="button" class="danger small" onclick="handleSignOut()">Đăng xuất</button>
@@ -863,7 +658,7 @@
           <div id="directCheckinRow" class="row" style="margin-bottom: 10px;">
             <select id="subjectSelect" style="flex: 2; min-width: 200px;" onchange="syncSubjectFromSelect()"></select>
             <input id="subjectInput" type="text" placeholder="Hoặc nhập môn / chủ đề đang học..." style="flex: 2; min-width: 190px;" />
-            <input id="durationInput" type="number" min="1" max="300" value="25" style="flex: 1; min-width: 105px;" />
+            <input id="durationInput" type="number" min="1" max="300" value="25" onchange="applyDurationChange()" style="flex: 1; min-width: 105px;" />
           </div>
 
           <div id="qrCheckinBox" class="hidden" style="margin-bottom: 12px;">
@@ -875,7 +670,7 @@
             </div>
             <div class="row">
               <input id="qrCodeInput" type="text" placeholder="Nhập hoặc quét mã QR môn học (VD: TOAN-01)..." style="flex: 2; min-width: 180px;" oninput="resolveQrSubjectPreview()" />
-              <input id="qrDurationInput" type="number" min="1" max="300" value="25" style="flex: 1; min-width: 105px;" />
+              <input id="qrDurationInput" type="number" min="1" max="300" value="25" onchange="applyDurationChange()" style="flex: 1; min-width: 105px;" />
             </div>
             <div id="qrScanStatus" class="status-msg"></div>
           </div>
@@ -946,7 +741,17 @@
         <div id="journalStatus" class="status-msg"></div>
 
         <hr class="divider" />
-        <h3>Nhật ký & minh chứng đã lưu</h3>
+        <div class="between" style="margin-bottom: 8px;">
+          <h3 style="margin: 0;">Nhật ký & minh chứng đã lưu</h3>
+          <div class="row">
+            <select id="journalFilterSelect" onchange="renderJournals()" style="width: auto; padding: 7px 10px; font-size: 13px;">
+              <option value="all">Tất cả</option>
+              <option value="photo">Có ảnh</option>
+              <option value="video">Có video</option>
+            </select>
+            <input id="journalSearchInput" type="text" placeholder="Tìm nhật ký..." oninput="renderJournals()" style="width: 170px; padding: 7px 10px; font-size: 13px;" />
+          </div>
+        </div>
         <div id="journalList"></div>
       </div>
 
@@ -1037,6 +842,16 @@
 
         <hr class="divider" />
 
+        <h3>Sao lưu & Khôi phục dữ liệu cá nhân (JSON)</h3>
+        <div class="row" style="margin-bottom: 12px;">
+          <button type="button" class="secondary small" onclick="exportUserBackupJson()">⬇ Tải bản sao lưu JSON</button>
+          <label style="margin: 0; width: auto;">
+            <input type="file" accept="application/json,.json" onchange="importUserBackupJson(event)" style="width: auto; padding: 6px 10px;" />
+          </label>
+        </div>
+
+        <hr class="divider" />
+
         <h3>Mã QR kích hoạt môn học</h3>
         <div class="row" style="margin-bottom: 12px;">
           <input id="newSubjectNameInput" type="text" placeholder="Tên môn học mới (VD: Vật lý 12, Anh văn...)" style="flex: 2; min-width: 200px;" />
@@ -1113,6 +928,7 @@
 
     const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
     const THEME_PREF_STORAGE_KEY = "psh_theme_mode";
+    const SOUND_PREF_STORAGE_KEY = "psh_sound_enabled";
     const DEFAULT_LOGO_SVG = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232563eb'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>📚</text></svg>";
     const DEFAULT_SHARED_SUBJECTS = [
       { name: "Toán học", code: "TOAN-01" },
@@ -1140,6 +956,42 @@
     const auth = firebase.auth();
     const db = firebase.database();
 
+    let soundEnabled = localStorage.getItem(SOUND_PREF_STORAGE_KEY) !== "false";
+
+    function syncSoundButton() {
+      const btn = document.getElementById("soundToggleBtn");
+      if (btn) btn.textContent = soundEnabled ? "🔔 Chuông: Bật" : "🔕 Chuông: Tắt";
+    }
+
+    function toggleSoundAlert() {
+      soundEnabled = !soundEnabled;
+      try { localStorage.setItem(SOUND_PREF_STORAGE_KEY, String(soundEnabled)); } catch (e) {}
+      syncSoundButton();
+      if (soundEnabled) playCompletionChime();
+    }
+
+    function playCompletionChime() {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, ctx.currentTime + i * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.16);
+          osc.stop(ctx.currentTime + i * 0.16 + 0.36);
+        });
+      } catch (e) {}
+    }
+
     function resolveEffectiveTheme(mode) {
       if (mode === "dark") return "dark";
       if (mode === "light") return "light";
@@ -1163,9 +1015,7 @@
     function applyThemeMode(mode) {
       const normalized = ["light", "dark", "system"].includes(mode) ? mode : "light";
       userState.themeMode = normalized;
-      try {
-        localStorage.setItem(THEME_PREF_STORAGE_KEY, normalized);
-      } catch (e) {}
+      try { localStorage.setItem(THEME_PREF_STORAGE_KEY, normalized); } catch (e) {}
 
       const effective = resolveEffectiveTheme(normalized);
       if (effective === "dark") {
@@ -1176,17 +1026,13 @@
       syncThemeButtonsAndSelect();
     }
 
-    function previewThemeMode(mode) {
-      applyThemeMode(mode);
-    }
+    function previewThemeMode(mode) { applyThemeMode(mode); }
 
     async function quickToggleThemeMode() {
       const currentEffective = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
       const nextMode = currentEffective === "dark" ? "light" : "dark";
       applyThemeMode(nextMode);
-      if (currentUser) {
-        await saveUserData();
-      }
+      if (currentUser) await saveUserData();
     }
 
     if (window.matchMedia) {
@@ -1199,12 +1045,8 @@
 
     async function uploadMediaToCloudinary(source, resourceType = "auto") {
       if (!source) return "";
-      if (typeof source === "string" && /^https?:\/\//i.test(source.trim())) {
-        return source.trim();
-      }
-      if (!cloudinaryConfig.cloudName || !cloudinaryConfig.uploadPreset) {
-        throw new Error("Thiếu cấu hình Cloudinary");
-      }
+      if (typeof source === "string" && /^https?:\/\//i.test(source.trim())) return source.trim();
+      if (!cloudinaryConfig.cloudName || !cloudinaryConfig.uploadPreset) throw new Error("Thiếu cấu hình Cloudinary");
 
       const formData = new FormData();
       formData.append("file", source);
@@ -1212,15 +1054,8 @@
       formData.append("folder", "personal-study-hub");
 
       const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudinaryConfig.cloudName)}/${resourceType}/upload`;
-      const response = await fetch(endpoint, {
-        method: "POST",
-        body: formData
-      });
-
-      if (!response.ok) {
-        throw new Error("Tải tệp lên Cloudinary thất bại");
-      }
-
+      const response = await fetch(endpoint, { method: "POST", body: formData });
+      if (!response.ok) throw new Error("Tải tệp lên Cloudinary thất bại");
       const data = await response.json();
       return data.secure_url || "";
     }
@@ -1243,9 +1078,15 @@
       const a = String(laterKey || "").split("-").map(Number);
       const b = String(earlierKey || "").split("-").map(Number);
       if (a.length !== 3 || b.length !== 3) return 0;
-      const t1 = Date.UTC(a[0], a[1] - 1, a[2]);
-      const t2 = Date.UTC(b[0], b[1] - 1, b[2]);
-      return Math.round((t1 - t2) / 86400000);
+      return Math.round((Date.UTC(a[0], a[1] - 1, a[2]) - Date.UTC(b[0], b[1] - 1, b[2])) / 86400000);
+    }
+
+    function formatRemaining24h(isoString) {
+      const diffMs = 86400000 - (Date.now() - new Date(isoString || Date.now()).getTime());
+      if (diffMs <= 0) return "Sắp hết hạn";
+      const hrs = Math.floor(diffMs / 3600000);
+      const mins = Math.floor((diffMs % 3600000) / 60000);
+      return `còn ${hrs}h${String(mins).padStart(2, "0")}p`;
     }
 
     function isOwnerAccount(user) {
@@ -1304,6 +1145,7 @@
     let userState = createFreshUserState();
     let timerInterval = null;
     applyThemeMode(userState.themeMode);
+    syncSoundButton();
 
     /* ==================== LOGO WEB (CHỈ CHỦ CÀI ĐẶT) ==================== */
     function renderSiteLogo() {
@@ -1472,22 +1314,11 @@
           currentRatio = ratio;
           const sw = stage.clientWidth || 240;
           const sh = stage.clientHeight || 180;
-          if (!ratio) {
-            paintBox();
-            return;
-          }
+          if (!ratio) { paintBox(); return; }
           let w = Math.min(sw * 0.85, sh * 0.85 * ratio);
           let h = w / ratio;
-          if (h > sh * 0.85) {
-            h = sh * 0.85;
-            w = h * ratio;
-          }
-          boxRect = {
-            x: (sw - w) / 2,
-            y: (sh - h) / 2,
-            w,
-            h
-          };
+          if (h > sh * 0.85) { h = sh * 0.85; w = h * ratio; }
+          boxRect = { x: (sw - w) / 2, y: (sh - h) / 2, w, h };
           paintBox();
         };
 
@@ -1519,9 +1350,7 @@
           paintBox();
         }
 
-        function onPointerUp() {
-          dragMode = null;
-        }
+        function onPointerUp() { dragMode = null; }
 
         box.addEventListener("mousedown", onPointerDown);
         box.addEventListener("touchstart", onPointerDown, { passive: false });
@@ -1550,9 +1379,7 @@
           };
           mediaEl.ontimeupdate = () => {
             const endSec = Number(document.getElementById("trimEndInput")?.value || videoDuration);
-            if (mediaEl.currentTime >= endSec) {
-              mediaEl.pause();
-            }
+            if (mediaEl.currentTime >= endSec) mediaEl.pause();
           };
         }
 
@@ -1605,9 +1432,7 @@
           URL.revokeObjectURL(objectUrl);
         };
 
-        window.keepOriginalMedia = function () {
-          finishWithFile(file);
-        };
+        window.keepOriginalMedia = function () { finishWithFile(file); };
 
         window.applyCropAndTrim = async function () {
           const statusEl = document.getElementById("editorProgressStatus");
@@ -1630,12 +1455,8 @@
             ctx.drawImage(mediaEl, nx * natW, ny * natH, nw * natW, nh * natH, 0, 0, canvas.width, canvas.height);
 
             canvas.toBlob(blob => {
-              if (!blob) {
-                finishWithFile(file);
-                return;
-              }
-              const croppedFile = new File([blob], file.name.replace(/(\.[^.]+)?$/, "_cropped.png"), { type: "image/png" });
-              finishWithFile(croppedFile);
+              if (!blob) { finishWithFile(file); return; }
+              finishWithFile(new File([blob], file.name.replace(/(\.[^.]+)?$/, "_cropped.png"), { type: "image/png" }));
             }, "image/png", 0.96);
             return;
           }
@@ -1667,19 +1488,14 @@
           }
           const recorder = mimeType ? new MediaRecorder(canvasStream, { mimeType }) : new MediaRecorder(canvasStream);
           const chunks = [];
-          recorder.ondataavailable = e => {
-            if (e.data && e.data.size > 0) chunks.push(e.data);
-          };
+          recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
 
           applyBtn.disabled = true;
           if (statusEl) statusEl.textContent = `Đang cắt đoạn ${startSec.toFixed(1)}s - ${endSec.toFixed(1)}s...`;
 
           mediaEl.currentTime = startSec;
           await new Promise(r => {
-            const onSeek = () => {
-              mediaEl.removeEventListener("seeked", onSeek);
-              r();
-            };
+            const onSeek = () => { mediaEl.removeEventListener("seeked", onSeek); r(); };
             mediaEl.addEventListener("seeked", onSeek);
           });
 
@@ -1703,8 +1519,7 @@
 
           recorder.onstop = () => {
             const outBlob = new Blob(chunks, { type: chunks[0]?.type || "video/webm" });
-            const trimmedFile = new File([outBlob], file.name.replace(/(\.[^.]+)?$/, "_trimmed.webm"), { type: outBlob.type });
-            finishWithFile(trimmedFile);
+            finishWithFile(new File([outBlob], file.name.replace(/(\.[^.]+)?$/, "_trimmed.webm"), { type: outBlob.type }));
           };
         };
       });
@@ -1794,11 +1609,9 @@
         return;
       }
       const matched = findSubjectByCode(rawCode);
-      if (matched) {
-        statusEl.textContent = `Đã kích hoạt môn: ${matched.name} (${matched.code})`;
-      } else {
-        statusEl.textContent = `Mã tùy chỉnh: ${rawCode} (sẽ dùng làm tên môn học)`;
-      }
+      statusEl.textContent = matched
+        ? `Đã kích hoạt môn: ${matched.name} (${matched.code})`
+        : `Mã tùy chỉnh: ${rawCode} (sẽ dùng làm tên môn học)`;
     }
 
     function syncSubjectFromSelect() {
@@ -1812,11 +1625,9 @@
       document.getElementById(tabId).classList.remove("hidden");
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
-      if (tabId === "boardTab") {
-        syncAnonymousUI();
-        loadLeaderboard();
-      }
+      if (tabId === "boardTab") { syncAnonymousUI(); loadLeaderboard(); }
       if (tabId === "examsTab") renderExams();
+      if (tabId === "journalTab") renderJournals();
       if (tabId === "settingsTab") {
         renderSubjectQrCards();
         renderSiteLogo();
@@ -1933,9 +1744,7 @@
       const fullWeeks = Math.floor(streakCount / 7);
       if (fullWeeks > userState.awardedWeeks.length) {
         const diffW = fullWeeks - userState.awardedWeeks.length;
-        for (let w = userState.awardedWeeks.length + 1; w <= fullWeeks; w++) {
-          userState.awardedWeeks.push(w);
-        }
+        for (let w = userState.awardedWeeks.length + 1; w <= fullWeeks; w++) userState.awardedWeeks.push(w);
         userState.streakRestores += diffW * 2;
       }
 
@@ -1982,7 +1791,6 @@
       return pool[Math.floor(Math.random() * pool.length)];
     }
 
-    /* ==================== ẢNH MINH CHỨNG CHO THỬ THÁCH & HÌNH PHẠT ==================== */
     function triggerProofPicker(onPhotoUploaded) {
       const picker = document.createElement("input");
       picker.type = "file";
@@ -1994,10 +1802,7 @@
         const finalFile = editedFile || rawFile;
         document.getElementById("syncStatus").textContent = "Đang tải ảnh minh chứng lên Cloudinary...";
         const photoUrl = await uploadMediaToCloudinary(finalFile, "image");
-        if (!photoUrl) {
-          alert("Không lấy được link ảnh minh chứng.");
-          return;
-        }
+        if (!photoUrl) { alert("Không lấy được link ảnh minh chứng."); return; }
         await onPhotoUploaded(photoUrl);
       };
       picker.click();
@@ -2008,18 +1813,14 @@
         if (!Array.isArray(userState.completedChallenges)) userState.completedChallenges = [];
         const existing = userState.completedChallenges.find(c => (typeof c === "string" ? c : c.text) === chText);
         if (!existing) {
-          userState.completedChallenges.push({
-            text: chText,
-            proofUrl: photoUrl,
-            completedAt: new Date().toLocaleString("vi-VN")
-          });
+          userState.completedChallenges.push({ text: chText, proofUrl: photoUrl, completedAt: new Date().toLocaleString("vi-VN") });
         } else if (typeof existing === "object") {
           existing.proofUrl = photoUrl;
           existing.completedAt = new Date().toLocaleString("vi-VN");
         }
         userState.journals.unshift({
           id: "ch_proof_" + Date.now(),
-          title: `Minh chứng thử thách`,
+          title: "Minh chứng thử thách",
           content: `${chText}\nĐã nộp ảnh minh chứng hoàn thành thử thách.`,
           photoUrl,
           videoUrl: "",
@@ -2043,7 +1844,7 @@
         item.completedAt = new Date().toLocaleString("vi-VN");
         userState.journals.unshift({
           id: "pen_proof_" + Date.now(),
-          title: `Minh chứng hình phạt`,
+          title: "Minh chứng hình phạt",
           content: `Hình phạt: ${item.penalty}\nLý do: ${item.reason || "Hình phạt học tập"}`,
           photoUrl,
           videoUrl: "",
@@ -2054,9 +1855,7 @@
         recalculateStreakAndPenalties();
         await saveUserData();
         renderJournals();
-        if (!document.getElementById("subModal").classList.contains("hidden")) {
-          openPenaltyListModal();
-        }
+        if (!document.getElementById("subModal").classList.contains("hidden")) openPenaltyListModal();
         alert("Đã nộp ảnh minh chứng hoàn tất hình phạt (+20 phút)!");
       });
     }
@@ -2083,14 +1882,12 @@
       alertsEl.innerHTML = alerts.join("");
 
       const penBadge = document.getElementById("openPenaltyBadge");
-      if (penBadge) {
-        penBadge.textContent = openPenalties.length > 0 ? `${openPenalties.length} đang chờ` : "0 đang chờ";
-      }
+      if (penBadge) penBadge.textContent = openPenalties.length > 0 ? `${openPenalties.length} đang chờ` : "0 đang chờ";
 
       const proofListEl = document.getElementById("pendingProofList");
       if (proofListEl) {
         proofListEl.innerHTML = (userState.pendingProofs || []).map(p =>
-          `<div class="badge-pill" style="margin-right:6px;">⏳ ${escapeHtml(p.subject || "Phiên học")} · ${Number(p.minutes || 25)} phút</div>`
+          `<div class="badge-pill" style="margin-right:6px;">⏳ ${escapeHtml(p.subject || "Phiên học")} · ${Number(p.minutes || 25)} phút (${formatRemaining24h(p.createdAt)})</div>`
         ).join("");
       }
 
@@ -2148,15 +1945,11 @@
       document.getElementById("subModal").classList.remove("hidden");
     }
 
-    function getLocalCacheKey(uid) {
-      return `psh_cache_${uid}`;
-    }
+    function getLocalCacheKey(uid) { return `psh_cache_${uid}`; }
 
     function saveLocalCache() {
       if (!currentUser) return;
-      try {
-        localStorage.setItem(getLocalCacheKey(currentUser.uid), JSON.stringify(userState));
-      } catch (e) {}
+      try { localStorage.setItem(getLocalCacheKey(currentUser.uid), JSON.stringify(userState)); } catch (e) {}
     }
 
     async function loadPublicConfig() {
@@ -2210,15 +2003,11 @@
 
       const cached = localStorage.getItem(getLocalCacheKey(uid));
       if (cached) {
-        try {
-          userState = { ...userState, ...JSON.parse(cached) };
-        } catch (e) {}
+        try { userState = { ...userState, ...JSON.parse(cached) }; } catch (e) {}
       }
 
       const snap = await db.ref(`psh_v2_users/${uid}`).get();
-      if (snap.exists()) {
-        userState = { ...userState, ...snap.val() };
-      }
+      if (snap.exists()) userState = { ...userState, ...snap.val() };
 
       if (!Array.isArray(userState.journals)) userState.journals = [];
       if (!Array.isArray(userState.exams)) userState.exams = [];
@@ -2226,12 +2015,8 @@
       if (!Array.isArray(userState.studyLogs)) userState.studyLogs = [];
       if (!Array.isArray(userState.pendingProofs)) userState.pendingProofs = [];
       if (!Array.isArray(userState.penaltyHistory)) userState.penaltyHistory = [];
-      if (!userState.displayName) {
-        userState.displayName = (currentUser.email || "Học viên").split("@")[0];
-      }
-      if (!userState.themeMode) {
-        userState.themeMode = localStorage.getItem(THEME_PREF_STORAGE_KEY) || "light";
-      }
+      if (!userState.displayName) userState.displayName = (currentUser.email || "Học viên").split("@")[0];
+      if (!userState.themeMode) userState.themeMode = localStorage.getItem(THEME_PREF_STORAGE_KEY) || "light";
 
       recalculateStreakAndPenalties();
       syncOnboardingAndSubjects();
@@ -2267,10 +2052,7 @@
       const email = document.getElementById("authEmail").value.trim();
       const password = document.getElementById("authPassword").value;
       const statusEl = document.getElementById("authStatus");
-      if (!email || !password) {
-        statusEl.textContent = "Hãy nhập đầy đủ email và mật khẩu.";
-        return;
-      }
+      if (!email || !password) { statusEl.textContent = "Hãy nhập đầy đủ email và mật khẩu."; return; }
       statusEl.textContent = isSignUpMode ? "Đang tạo tài khoản..." : "Đang đăng nhập...";
       try {
         if (isSignUpMode) {
@@ -2288,14 +2070,6 @@
       }
     }
 
-    async function handleSignUp() {
-      if (!isSignUpMode) {
-        toggleAuthMode();
-        return;
-      }
-      await handleSignIn();
-    }
-
     async function handleSignOut() {
       pauseTimer();
       await auth.signOut();
@@ -2307,9 +2081,7 @@
         const keys = [];
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
-          if (k && (k.startsWith("psh_cache_") || k.startsWith("psh_local_"))) {
-            keys.push(k);
-          }
+          if (k && (k.startsWith("psh_cache_") || k.startsWith("psh_local_"))) keys.push(k);
         }
         keys.forEach(k => localStorage.removeItem(k));
       } catch (e) {}
@@ -2320,7 +2092,6 @@
       const statusEl = document.getElementById("settingsStatus");
       const confirmWord = prompt('Nhập chính xác chữ "XOA" để xóa tài khoản và dữ liệu:');
       if (confirmWord !== "XOA") return;
-
       const pass = prompt("Nhập mật khẩu hiện tại để xác nhận xóa tài khoản:");
       if (!pass) return;
 
@@ -2350,15 +2121,23 @@
       return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
     }
 
+    function applyDurationChange() {
+      const { subject, durMin } = resolveActiveSubjectAndDuration();
+      if (userState.timer && !userState.timer.running) {
+        userState.timer.durationMin = durMin;
+        userState.timer.remainingSec = durMin * 60;
+        userState.timer.subject = subject;
+        document.getElementById("timerDisplay").textContent = formatSeconds(durMin * 60);
+        saveUserData();
+      }
+    }
+
     function syncTimerFromState() {
       clearInterval(timerInterval);
       const t = userState.timer || {};
       if (t.running && t.endAt) {
         const left = Math.max(0, Math.round((t.endAt - Date.now()) / 1000));
-        if (left <= 0) {
-          completeSession(true);
-          return;
-        }
+        if (left <= 0) { completeSession(true); return; }
         document.getElementById("timerDisplay").textContent = formatSeconds(left);
         timerInterval = setInterval(() => {
           const remain = Math.max(0, Math.round((userState.timer.endAt - Date.now()) / 1000));
@@ -2378,19 +2157,20 @@
         const code = (document.getElementById("qrCodeInput").value || "").trim();
         const match = findSubjectByCode(code);
         const subj = match ? match.name : (code || "Phiên học");
-        const durMin = Math.max(1, Number(document.getElementById("qrDurationInput").value) || 25);
+        const durMin = Math.max(1, Math.min(300, Number(document.getElementById("qrDurationInput").value) || 25));
         return { subject: subj, durMin };
       }
       const subj = (document.getElementById("subjectInput").value || document.getElementById("subjectSelect").value || "Phiên học").trim();
-      const durMin = Math.max(1, Number(document.getElementById("durationInput").value) || 25);
+      const durMin = Math.max(1, Math.min(300, Number(document.getElementById("durationInput").value) || 25));
       return { subject: subj, durMin };
     }
 
     function startTimer() {
       const { subject, durMin } = resolveActiveSubjectAndDuration();
+      const isPausedSameDur = !userState.timer?.running && userState.timer?.durationMin === durMin && Number(userState.timer?.remainingSec) > 0 && Number(userState.timer?.remainingSec) < durMin * 60;
       const currentRemain = userState.timer?.running && userState.timer?.endAt
         ? Math.max(1, Math.round((userState.timer.endAt - Date.now()) / 1000))
-        : (userState.timer?.remainingSec || durMin * 60);
+        : (isPausedSameDur ? Number(userState.timer.remainingSec) : durMin * 60);
 
       userState.timer = {
         running: true,
@@ -2436,11 +2216,16 @@
     }
 
     function completeSession(fullDuration) {
-      const mins = Number(userState.timer?.durationMin || 25);
-      const subj = userState.timer?.subject || "Phiên học";
+      const { subject, durMin } = resolveActiveSubjectAndDuration();
+      const mins = Number(userState.timer?.durationMin || durMin || 25);
+      const subj = userState.timer?.subject || subject || "Phiên học";
+      const remainSec = userState.timer?.running && userState.timer?.endAt
+        ? Math.max(0, Math.round((userState.timer.endAt - Date.now()) / 1000))
+        : Math.max(0, Number(userState.timer?.remainingSec ?? mins * 60));
+
       const elapsedMin = fullDuration
         ? mins
-        : Math.max(1, Math.round((mins * 60 - Math.max(0, Number(userState.timer?.remainingSec || 0))) / 60) || mins);
+        : Math.max(1, Math.round((mins * 60 - remainSec) / 60) || mins);
       const credited = fullDuration ? mins : Math.min(mins, elapsedMin);
 
       userState.totalMinutes = Number(userState.totalMinutes || 0) + credited;
@@ -2459,6 +2244,7 @@
       userState.timer.remainingSec = mins * 60;
       document.getElementById("timerDisplay").textContent = formatSeconds(mins * 60);
       saveUserData();
+      playCompletionChime();
       alert(`Hoàn thành phiên học ${credited} phút (${subj})! Hãy nộp ảnh minh chứng trong vòng 24 giờ.`);
     }
 
@@ -2558,10 +2344,7 @@
       const btn = document.getElementById("submitProofBtn");
       const rawFile = fileInput.files && fileInput.files[0];
 
-      if (!rawFile) {
-        statusEl.textContent = "Hãy chọn hoặc chụp một ảnh minh chứng trước.";
-        return;
-      }
+      if (!rawFile) { statusEl.textContent = "Hãy chọn hoặc chụp một ảnh minh chứng trước."; return; }
 
       btn.disabled = true;
       try {
@@ -2597,10 +2380,7 @@
       const examDate = document.getElementById("examDateInput").value || todayKey(0);
       const note = document.getElementById("examNoteInput").value.trim();
       const statusEl = document.getElementById("examStatus");
-      if (!name) {
-        statusEl.textContent = "Hãy nhập tên kỳ thi.";
-        return;
-      }
+      if (!name) { statusEl.textContent = "Hãy nhập tên kỳ thi."; return; }
       userState.exams.unshift({
         id: "exam_" + Date.now(),
         name,
@@ -2629,9 +2409,10 @@
 
     async function addExamMistake(examId) {
       const txt = (document.getElementById(`errTxt_${examId}`)?.value || "").trim();
+      const fixNote = (document.getElementById(`errFix_${examId}`)?.value || "").trim();
       const ex = (userState.exams || []).find(x => x.id === examId);
       if (!ex || !txt) return;
-      ex.mistakes.unshift({ id: "err_" + Date.now(), text: txt, done: false });
+      ex.mistakes.unshift({ id: "err_" + Date.now(), text: txt, fixNote, done: false });
       await saveUserData();
       renderExams();
     }
@@ -2680,12 +2461,16 @@
             ${(ex.subjects || []).map(s => `<div style="font-size: 13px; margin-top: 6px;">• <strong>${escapeHtml(s.name)}</strong>: ${s.score} điểm</div>`).join("")}
 
             <div class="row" style="margin-top: 10px;">
-              <input id="errTxt_${escapeHtml(ex.id)}" type="text" placeholder="Ghi lỗi sai / câu cần ôn..." style="flex: 1; min-width: 180px;" />
+              <input id="errTxt_${escapeHtml(ex.id)}" type="text" placeholder="Lỗi sai / câu cần ôn..." style="flex: 2; min-width: 160px;" />
+              <input id="errFix_${escapeHtml(ex.id)}" type="text" placeholder="Cách sửa / lưu ý..." style="flex: 2; min-width: 150px;" />
               <button type="button" class="secondary small" onclick="addExamMistake('${escapeJs(ex.id)}')">+ Lỗi sai</button>
             </div>
             ${(ex.mistakes || []).map(m => `
-              <div class="between" style="font-size: 13px; margin-top: 6px;">
-                <span style="${m.done ? "text-decoration: line-through; color: var(--muted);" : ""}">${escapeHtml(m.text)}</span>
+              <div class="between" style="font-size: 13px; margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--border);">
+                <div>
+                  <div style="${m.done ? "text-decoration: line-through; color: var(--muted);" : ""}"><strong>${escapeHtml(m.text)}</strong></div>
+                  ${m.fixNote ? `<div style="font-size: 12px; color: var(--muted);">💡 ${escapeHtml(m.fixNote)}</div>` : ""}
+                </div>
                 <button type="button" class="secondary small" onclick="toggleExamMistake('${escapeJs(ex.id)}', '${escapeJs(m.id)}')">${m.done ? "Đã ôn" : "Ôn xong"}</button>
               </div>
             `).join("")}
@@ -2779,12 +2564,25 @@
 
     function renderJournals() {
       const listEl = document.getElementById("journalList");
-      if (!userState.journals || userState.journals.length === 0) {
-        listEl.innerHTML = "<p>Chưa có nhật ký hoặc ảnh minh chứng nào.</p>";
+      const filterType = document.getElementById("journalFilterSelect")?.value || "all";
+      const kw = (document.getElementById("journalSearchInput")?.value || "").trim().toLowerCase();
+
+      let items = Array.isArray(userState.journals) ? userState.journals : [];
+      if (filterType === "photo") items = items.filter(j => Boolean(j.photoUrl));
+      if (filterType === "video") items = items.filter(j => Boolean(j.videoUrl));
+      if (kw) {
+        items = items.filter(j =>
+          String(j.title || "").toLowerCase().includes(kw) ||
+          String(j.content || "").toLowerCase().includes(kw)
+        );
+      }
+
+      if (!items.length) {
+        listEl.innerHTML = "<p>Không tìm thấy nhật ký hoặc ảnh minh chứng phù hợp.</p>";
         return;
       }
 
-      listEl.innerHTML = userState.journals.map(j => {
+      listEl.innerHTML = items.map(j => {
         const safePhoto = escapeHtml(j.photoUrl);
         const safeVideo = escapeHtml(j.videoUrl);
         const photoHtml = j.photoUrl
@@ -2874,6 +2672,42 @@
         statusEl.textContent = "";
       } catch (err) {
         statusEl.textContent = "Không tải được bảng xếp hạng: " + err.message;
+      }
+    }
+
+    /* ==================== SAO LƯU & KHÔI PHỤC JSON ==================== */
+    function exportUserBackupJson() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        uid: currentUser ? currentUser.uid : null,
+        data: userState
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `study-hub-backup-${todayKey(0)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function importUserBackupJson(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      const statusEl = document.getElementById("settingsStatus");
+      if (!file || !currentUser) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const imported = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
+        if (!imported || typeof imported !== "object") throw new Error("Định dạng JSON không hợp lệ");
+        userState = { ...createFreshUserState(), ...imported };
+        await saveUserData();
+        await loadUserData(currentUser.uid);
+        if (statusEl) statusEl.textContent = "Đã khôi phục dữ liệu từ tệp sao lưu!";
+      } catch (err) {
+        if (statusEl) statusEl.textContent = "Lỗi khôi phục JSON: " + err.message;
+      } finally {
+        ev.target.value = "";
       }
     }
 
