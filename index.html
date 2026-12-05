@@ -51,7 +51,7 @@
       min-height: 100vh;
     }
 
-    /* Hệ thống 10 kiểu hiệu ứng ánh sáng liên kết trực tiếp với màu chủ đạo (--primary) */
+    /* Hệ thống hiệu ứng ánh sáng liên kết trực tiếp với màu chủ đạo (--primary) */
     .light-fx-layer {
       position: fixed;
       inset: 0;
@@ -65,13 +65,13 @@
       position: absolute;
       border-radius: 999px;
       filter: blur(56px);
-      opacity: 0.24;
+      opacity: 0.25;
       transform: translate3d(0, 0, 0);
       will-change: transform, opacity;
     }
 
     [data-theme="dark"] .light-beam {
-      opacity: 0.19;
+      opacity: 0.2;
       filter: blur(60px);
     }
 
@@ -160,8 +160,8 @@
       100% { transform: translate3d(40px, 35px, 0) scale(1.12); }
     }
 
-    /* 7. Sương ánh sáng pha lê */
-    [data-light-fx="prism-mist"] .light-beam { width: 520px; height: 340px; filter: blur(68px); }
+    /* 7. Sương ánh sáng pha lê (Mặc định) */
+    [data-light-fx="prism-mist"] .light-beam { width: 540px; height: 350px; filter: blur(68px); }
     [data-light-fx="prism-mist"] .beam-a { top: 12%; left: -80px; animation: fxMistA 19s ease-in-out infinite alternate; }
     [data-light-fx="prism-mist"] .beam-b { bottom: 10%; right: -80px; animation: fxMistB 23s ease-in-out infinite alternate; }
     @keyframes fxMistA {
@@ -723,7 +723,7 @@
         </div>
 
         <div style="margin-bottom: 16px;">
-          <label>Chọn màu chủ đạo (tự động đồng bộ ánh sáng chuyển động)</label>
+          <label>Chọn màu chủ đạo (tự động đồng bộ sương ánh sáng pha lê)</label>
           <div class="row" id="colorSwatches" style="margin-top: 6px;">
             <button type="button" class="color-swatch active" data-color="#2563eb" style="background: #2563eb;" onclick="selectThemeColor('#2563eb', this)" aria-label="Xanh dương"></button>
             <button type="button" class="color-swatch" data-color="#0d9488" style="background: #0d9488;" onclick="selectThemeColor('#0d9488', this)" aria-label="Xanh ngọc"></button>
@@ -820,10 +820,8 @@
       uploadPreset: "psh_unsigned_preset"
     };
 
-    // Chọn 1 trong 10 kiểu hiệu ứng ánh sáng mặc định:
-    // "drift-orb" | "horizon-wave" | "breath-halo" | "diagonal-beam" | "twin-orbit"
-    // "zenith-glow" | "prism-mist" | "pulse-ring" | "tide-shift" | "still-aura"
-    const DEFAULT_LIGHT_EFFECT_STYLE = "drift-orb";
+    // Mặc định: "prism-mist" (Sương ánh sáng pha lê) — liên kết trực tiếp với màu chủ đạo
+    const DEFAULT_LIGHT_EFFECT_STYLE = "prism-mist";
 
     const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
     const THEME_PREF_STORAGE_KEY = "psh_theme_mode";
