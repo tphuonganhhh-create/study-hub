@@ -103,8 +103,25 @@
       100% { transform: translate3d(-60px, -35px, 0) scale(0.96); }
     }
 
+    /* Ánh sáng chuyển động bên trong khung kích hoạt & bộ đếm */
+    @keyframes panelLightFlowA {
+      0% { transform: translate(-25%, -25%) scale(1); }
+      50% { transform: translate(35%, 20%) scale(1.22); }
+      100% { transform: translate(-15%, 35%) scale(0.95); }
+    }
+
+    @keyframes panelLightFlowB {
+      0% { transform: translate(30%, 25%) scale(1.1); }
+      50% { transform: translate(-28%, -18%) scale(1.25); }
+      100% { transform: translate(20%, -30%) scale(0.96); }
+    }
+
     @media (prefers-reduced-motion: reduce) {
-      .ambient-orb { animation: none !important; }
+      .ambient-orb,
+      .timer-panel::before,
+      .timer-panel::after,
+      .focus-box::before,
+      .focus-box::after { animation: none !important; }
     }
 
     .container {
@@ -225,8 +242,48 @@
     .stat-label { font-size: 12px; color: var(--muted); }
 
     .timer-panel {
-      background: linear-gradient(135deg, var(--primary-soft), var(--surface));
-      border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .timer-panel::before {
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      top: -60px;
+      left: -50px;
+      border-radius: 999px;
+      background: radial-gradient(circle, color-mix(in srgb, var(--primary) 34%, transparent) 0%, transparent 72%);
+      filter: blur(22px);
+      pointer-events: none;
+      z-index: 0;
+      animation: panelLightFlowA 9s ease-in-out infinite alternate;
+    }
+
+    .timer-panel::after {
+      content: "";
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      bottom: -65px;
+      right: -45px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.32) 0%, transparent 72%);
+      filter: blur(24px);
+      pointer-events: none;
+      z-index: 0;
+      animation: panelLightFlowB 11s ease-in-out infinite alternate;
+    }
+
+    .timer-panel > * {
+      position: relative;
+      z-index: 1;
     }
 
     .timer-display {
@@ -243,9 +300,44 @@
     .focus-fullscreen .ambient-bg { opacity: 0.9; }
 
     .focus-box {
-      position: relative; z-index: 2; width: 100%; max-width: 520px;
+      position: relative; overflow: hidden; z-index: 2; width: 100%; max-width: 520px;
       background: var(--surface); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border); border-radius: 28px; padding: 32px 24px; box-shadow: var(--shadow);
+    }
+
+    .focus-box::before {
+      content: "";
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      top: -70px;
+      left: -60px;
+      border-radius: 999px;
+      background: radial-gradient(circle, color-mix(in srgb, var(--primary) 32%, transparent) 0%, transparent 72%);
+      filter: blur(26px);
+      pointer-events: none;
+      z-index: 0;
+      animation: panelLightFlowA 10s ease-in-out infinite alternate;
+    }
+
+    .focus-box::after {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      bottom: -75px;
+      right: -55px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(129, 140, 248, 0.3) 0%, transparent 72%);
+      filter: blur(28px);
+      pointer-events: none;
+      z-index: 0;
+      animation: panelLightFlowB 12s ease-in-out infinite alternate;
+    }
+
+    .focus-box > * {
+      position: relative;
+      z-index: 1;
     }
 
     .focus-timer-display {
@@ -345,8 +437,8 @@
     </div>
     <div class="focus-box">
       <div class="between" style="margin-bottom: 8px;">
-        <span class="badge-pill" id="focusLockBadge" style="margin: 0;">🔒 Đang chạy liên tục tới khi hoàn thành</span>
-        <button type="button" class="secondary small" onclick="minimizeFocusOverlay()">↙ Thu nhỏ xem web</button>
+        <span class="badge-pill" id="focusLockBadge" style="margin: 0;">Đang chạy tới khi hoàn thành</span>
+        <button type="button" class="secondary small" onclick="minimizeFocusOverlay()">Thu nhỏ xem web</button>
       </div>
       <div id="focusSubjectLabel" style="font-size: 18px; font-weight: 800; margin-top: 8px;">Phiên học</div>
       <div id="focusElapsedLabel" style="font-size: 13px; color: var(--muted);">Đã học: 0 phút 00 giây</div>
@@ -356,16 +448,15 @@
       <div class="row" style="justify-content: center;">
         <button type="button" id="focusPauseResumeBtn" onclick="togglePauseResumeFromFocus()">Tạm dừng</button>
         <button type="button" class="secondary" id="focusResetBtn" onclick="resetTimer()">Đặt lại</button>
-        <button type="button" onclick="finishSessionEarly()">✓ Hoàn thành</button>
+        <button type="button" onclick="finishSessionEarly()">Hoàn thành</button>
       </div>
     </div>
   </div>
 
   <!-- Nút thu nhỏ nổi để mở lại toàn màn hình -->
   <button type="button" id="miniFocusFab" class="mini-timer-fab hidden" onclick="expandFocusOverlay()">
-    <span>⏱</span>
     <span id="miniFocusTime">25:00</span>
-    <span style="color: var(--primary); font-size: 12px;">↗ Toàn màn hình</span>
+    <span style="color: var(--primary); font-size: 12px;">Toàn màn hình</span>
   </button>
 
   <div class="container">
@@ -376,7 +467,7 @@
           <div class="logo-square" id="authLogoBox">📚</div>
           <span class="badge-pill" id="authBrandBadge" style="margin-bottom: 0;">Personal Study Hub</span>
         </div>
-        <button type="button" class="secondary small" id="authThemeQuickBtn" onclick="quickToggleThemeMode()">🌙 Tối</button>
+        <button type="button" class="secondary small" id="authThemeQuickBtn" onclick="quickToggleThemeMode()">Tối</button>
       </div>
       <h1 id="authHeading">Chào mừng trở lại</h1>
       <p>Đăng nhập tài khoản học tập để giữ chuỗi phiên học, ảnh minh chứng, kỳ thi và nhật ký ảnh/video.</p>
@@ -385,7 +476,7 @@
         <label for="authNickname">Biệt danh</label>
         <div class="row">
           <input id="authNickname" type="text" placeholder="Tên hiển thị của bạn" style="flex: 1;" />
-          <button type="button" class="secondary small" onclick="fillRandomNick('authNickname')">🎲 Ngẫu nhiên</button>
+          <button type="button" class="secondary small" onclick="fillRandomNick('authNickname')">Ngẫu nhiên</button>
         </div>
       </div>
 
@@ -398,7 +489,7 @@
         <label for="authPassword">Mật khẩu</label>
         <div class="password-wrap">
           <input id="authPassword" type="password" placeholder="Nhập mật khẩu (ít nhất 6 ký tự)" autocomplete="current-password" />
-          <button type="button" class="eye-btn" onclick="togglePasswordVisibility('authPassword', this)" aria-label="Hiện hoặc ẩn mật khẩu">👁</button>
+          <button type="button" class="eye-btn" onclick="togglePasswordVisibility('authPassword', this)" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
         </div>
       </div>
 
@@ -417,15 +508,15 @@
           <div>
             <div class="row" style="gap: 6px; margin-bottom: 4px;">
               <span class="badge-pill" id="headerBadge" style="margin-bottom: 0;">Học tập đều đặn</span>
-              <span class="badge-pill owner hidden" id="ownerBadge" style="margin-bottom: 0;">👑 CHỦ</span>
+              <span class="badge-pill owner hidden" id="ownerBadge" style="margin-bottom: 0;">CHỦ</span>
             </div>
             <h2 id="welcomeTitle">Xin chào</h2>
             <div id="syncStatus" class="status-msg" style="margin-top: 0;">Đang kết nối...</div>
           </div>
         </div>
         <div class="row">
-          <button type="button" class="secondary small" id="soundToggleBtn" onclick="toggleSoundAlert()">🔔 Chuông: Bật</button>
-          <button type="button" class="secondary small" id="headerThemeQuickBtn" onclick="quickToggleThemeMode()">🌙 Tối</button>
+          <button type="button" class="secondary small" id="soundToggleBtn" onclick="toggleSoundAlert()">Chuông: Bật</button>
+          <button type="button" class="secondary small" id="headerThemeQuickBtn" onclick="quickToggleThemeMode()">Tối</button>
           <button type="button" class="secondary small" onclick="refreshAllData()">Làm mới</button>
           <button type="button" class="danger small" onclick="handleSignOut()">Đăng xuất</button>
         </div>
@@ -436,21 +527,21 @@
         <h3>Thiết lập lần đầu: Vai trò & Cách kích hoạt môn học</h3>
         <p>Chọn vai trò học tập và cách kích hoạt môn học khi bắt đầu phiên. Bạn luôn có thể đổi lại ở tab Giao diện & Cá nhân.</p>
         <div class="row" style="margin-bottom: 14px;">
-          <button type="button" id="roleHsBtn" onclick="pickOnboardingRole('Học sinh')">🎒 Học sinh</button>
-          <button type="button" class="secondary" id="roleSvBtn" onclick="pickOnboardingRole('Sinh viên')">🎓 Sinh viên</button>
+          <button type="button" id="roleHsBtn" onclick="pickOnboardingRole('Học sinh')">Học sinh</button>
+          <button type="button" class="secondary" id="roleSvBtn" onclick="pickOnboardingRole('Sinh viên')">Sinh viên</button>
         </div>
         <div class="row">
-          <button type="button" onclick="finishOnboarding('direct')">👆 Chọn & kích hoạt trực tiếp</button>
-          <button type="button" class="secondary" onclick="finishOnboarding('qr')">📷 Kích hoạt môn học (qua QR)</button>
+          <button type="button" onclick="finishOnboarding('direct')">Chọn & kích hoạt trực tiếp</button>
+          <button type="button" class="secondary" onclick="finishOnboarding('qr')">Kích hoạt môn học (qua QR)</button>
         </div>
       </div>
 
       <div class="tabs" id="mainTabs">
-        <button type="button" class="tab-btn active" data-tab="studyTab" onclick="switchTab('studyTab', this)">⏱ Phiên học & Minh chứng</button>
-        <button type="button" class="tab-btn" data-tab="examsTab" onclick="switchTab('examsTab', this)">🎓 Thi cử & Lỗi sai</button>
-        <button type="button" class="tab-btn" data-tab="journalTab" onclick="switchTab('journalTab', this)">📸 Nhật ký ảnh / video</button>
-        <button type="button" class="tab-btn" data-tab="boardTab" onclick="switchTab('boardTab', this)">🏆 Bảng xếp hạng</button>
-        <button type="button" class="tab-btn" data-tab="settingsTab" onclick="switchTab('settingsTab', this)">🎨 Giao diện & Cá nhân</button>
+        <button type="button" class="tab-btn active" data-tab="studyTab" onclick="switchTab('studyTab', this)">Phiên học & Minh chứng</button>
+        <button type="button" class="tab-btn" data-tab="examsTab" onclick="switchTab('examsTab', this)">Thi cử & Lỗi sai</button>
+        <button type="button" class="tab-btn" data-tab="journalTab" onclick="switchTab('journalTab', this)">Nhật ký ảnh / video</button>
+        <button type="button" class="tab-btn" data-tab="boardTab" onclick="switchTab('boardTab', this)">Bảng xếp hạng</button>
+        <button type="button" class="tab-btn" data-tab="settingsTab" onclick="switchTab('settingsTab', this)">Giao diện & Cá nhân</button>
       </div>
 
       <!-- Tab 1: Phiên học & Minh chứng -->
@@ -469,12 +560,12 @@
             <h3 style="margin: 0;">Kích hoạt môn học & Bộ đếm phiên học</h3>
             <div class="row" style="gap: 6px;">
               <span class="badge-pill" id="checkinModeBadge" style="margin: 0;">Chọn trực tiếp</span>
-              <button type="button" class="secondary small" onclick="expandFocusOverlay()">⛶ Toàn màn hình</button>
+              <button type="button" class="secondary small" onclick="expandFocusOverlay()">Toàn màn hình</button>
             </div>
           </div>
 
           <div class="row" style="margin-bottom: 10px;">
-            <button type="button" class="secondary small toggle-on" id="lockUntilCompleteBtn" onclick="toggleLockUntilComplete()">🔒 Chạy tới khi hoàn thành: Bật</button>
+            <button type="button" class="secondary small toggle-on" id="lockUntilCompleteBtn" onclick="toggleLockUntilComplete()">Chạy tới khi hoàn thành: Bật</button>
           </div>
 
           <div id="directCheckinRow" class="row" style="margin-bottom: 10px;">
@@ -485,7 +576,7 @@
 
           <div id="qrCheckinBox" class="hidden" style="margin-bottom: 12px;">
             <div class="row" style="margin-bottom: 8px;">
-              <button type="button" class="secondary small" onclick="openQrCameraModal()">📷 Quét QR kích hoạt môn</button>
+              <button type="button" class="secondary small" onclick="openQrCameraModal()">Quét QR kích hoạt môn</button>
               <label style="margin: 0; flex: 1; min-width: 180px;">
                 <input id="qrImageInput" type="file" accept="image/*" onchange="handleQrFileScan(event)" />
               </label>
@@ -502,7 +593,7 @@
             <button type="button" id="startTimerBtn" onclick="startTimer()">Bắt đầu</button>
             <button type="button" class="secondary" id="pauseTimerBtn" onclick="pauseTimer()">Tạm dừng</button>
             <button type="button" class="secondary" id="resetTimerBtn" onclick="resetTimer()">Đặt lại</button>
-            <button type="button" class="secondary" id="finishEarlyBtn" onclick="finishSessionEarly()">✓ Hoàn thành</button>
+            <button type="button" class="secondary" id="finishEarlyBtn" onclick="finishSessionEarly()">Hoàn thành</button>
           </div>
           <div id="timerHintStatus" class="status-msg">Đếm theo thời gian thực kể cả khi tắt web/điện thoại. Chỉ cộng phút khi đủ ít nhất 1 phút thực tế.</div>
         </div>
@@ -523,7 +614,7 @@
         <div id="challengesList"></div>
         <div class="row" style="margin-top: 12px;">
           <button type="button" class="penalty-proof-btn" id="openPenaltyProofBtn" onclick="openPenaltyListModal()">
-            <span>⚖️ Xem danh sách phạt & Nộp ảnh minh chứng</span>
+            <span>Xem danh sách phạt & Nộp ảnh minh chứng</span>
             <span class="badge-pill" id="openPenaltyBadge" style="margin: 0;">0 chờ</span>
           </button>
         </div>
@@ -621,7 +712,7 @@
             <label for="displayNameInput">Tên hiển thị</label>
             <div class="row">
               <input id="displayNameInput" type="text" placeholder="Tên của bạn" style="flex: 1;" />
-              <button type="button" class="secondary small" onclick="fillRandomNick('displayNameInput')">🎲</button>
+              <button type="button" class="secondary small" onclick="fillRandomNick('displayNameInput')">Ngẫu nhiên</button>
             </div>
           </div>
           <div style="flex: 1; min-width: 140px;">
@@ -641,9 +732,9 @@
           <div style="flex: 1; min-width: 155px;">
             <label for="themeModeSelect">Chế độ sáng / tối</label>
             <select id="themeModeSelect" onchange="previewThemeMode(this.value)">
-              <option value="light">☀️ Chế độ sáng</option>
-              <option value="dark">🌙 Chế độ tối</option>
-              <option value="system">💻 Theo hệ thống</option>
+              <option value="light">Chế độ sáng</option>
+              <option value="dark">Chế độ tối</option>
+              <option value="system">Theo hệ thống</option>
             </select>
           </div>
         </div>
@@ -667,7 +758,7 @@
 
         <h3>Sao lưu & Khôi phục dữ liệu cá nhân (JSON)</h3>
         <div class="row" style="margin-bottom: 12px;">
-          <button type="button" class="secondary small" onclick="exportUserBackupJson()">⬇ Tải bản sao lưu JSON</button>
+          <button type="button" class="secondary small" onclick="exportUserBackupJson()">Tải bản sao lưu JSON</button>
           <label style="margin: 0; width: auto;">
             <input type="file" accept="application/json,.json" onchange="importUserBackupJson(event)" style="width: auto; padding: 6px 10px;" />
           </label>
@@ -686,7 +777,7 @@
         <!-- Bảng điều khiển Chủ -->
         <div id="ownerPanel" class="hidden">
           <hr class="divider" />
-          <h3>👑 Bảng Điều Khiển Chủ</h3>
+          <h3>Bảng Điều Khiển Chủ</h3>
 
           <div style="margin-bottom: 14px;">
             <label style="margin-bottom: 8px;">Logo web (chỉ dành cho Chủ · Favicon & Icon ghim màn hình)</label>
@@ -717,7 +808,7 @@
         </div>
 
         <hr class="divider" />
-        <button type="button" class="danger small" id="deleteAccountBtn" onclick="handleDeleteAccount()">🗑️ Xóa tài khoản vĩnh viễn</button>
+        <button type="button" class="danger small" id="deleteAccountBtn" onclick="handleDeleteAccount()">Xóa tài khoản vĩnh viễn</button>
       </div>
     </section>
   </div>
@@ -783,7 +874,7 @@
 
     function syncSoundButton() {
       const btn = document.getElementById("soundToggleBtn");
-      if (btn) btn.textContent = soundEnabled ? "🔔 Chuông: Bật" : "🔕 Chuông: Tắt";
+      if (btn) btn.textContent = soundEnabled ? "Chuông: Bật" : "Chuông: Tắt";
     }
 
     function toggleSoundAlert() {
@@ -824,7 +915,7 @@
     function syncThemeButtonsAndSelect() {
       const mode = userState.themeMode || localStorage.getItem(THEME_PREF_STORAGE_KEY) || "light";
       const effective = resolveEffectiveTheme(mode);
-      const label = effective === "dark" ? "☀️ Sáng" : "🌙 Tối";
+      const label = effective === "dark" ? "Sáng" : "Tối";
 
       const authBtn = document.getElementById("authThemeQuickBtn");
       const headerBtn = document.getElementById("headerThemeQuickBtn");
@@ -983,8 +1074,8 @@
       const lockBtn = document.getElementById("lockUntilCompleteBtn");
       if (lockBtn) {
         lockBtn.textContent = lockUntilComplete
-          ? "🔒 Chạy tới khi hoàn thành: Bật"
-          : "🔓 Chạy tới khi hoàn thành: Tắt";
+          ? "Chạy tới khi hoàn thành: Bật"
+          : "Chạy tới khi hoàn thành: Tắt";
         lockBtn.classList.toggle("toggle-on", lockUntilComplete);
       }
 
@@ -1000,8 +1091,8 @@
       if (focusResetBtn) focusResetBtn.disabled = locked;
       if (focusBadge) {
         focusBadge.textContent = locked
-          ? "🔒 Đang chạy tới khi hoàn thành (bấm Thu nhỏ để xem web)"
-          : "🎯 Đang tập trung học";
+          ? "Đang chạy tới khi hoàn thành"
+          : "Đang tập trung học";
       }
     }
 
@@ -1159,7 +1250,7 @@
 
         document.getElementById("subModalContent").innerHTML = `
           <div class="between" style="margin-bottom: 10px;">
-            <h3 style="margin: 0;">${isVideo ? "✂️ Cắt độ dài & khung video" : "✂️ Cắt xén khung ảnh"}</h3>
+            <h3 style="margin: 0;">${isVideo ? "Cắt độ dài & khung video" : "Cắt xén khung ảnh"}</h3>
             <button type="button" class="secondary small" onclick="closeSubModal()">Hủy</button>
           </div>
           <p style="margin-bottom: 10px;">Kéo khung trắng để chọn vùng cắt, kéo chấm xanh góc dưới phải để đổi kích thước.${isVideo ? " Đặt mốc bắt đầu/kết thúc để cắt độ dài tùy chỉnh." : ""}</p>
@@ -1185,7 +1276,7 @@
           ${isVideo ? `
             <div id="videoTrimBox" style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px;">
               <div class="between" style="margin-bottom: 8px;">
-                <strong style="font-size: 13px;">⏱ Cắt độ dài video</strong>
+                <strong style="font-size: 13px;">Cắt độ dài video</strong>
                 <span id="trimDurationLabel" style="font-size: 12px; color: var(--muted);">Đang tải thời lượng...</span>
               </div>
               <div class="row" style="margin-bottom: 8px;">
@@ -1198,7 +1289,7 @@
                   <input id="trimEndInput" type="number" min="0.1" step="0.1" value="5" oninput="syncTrimInputs()" />
                 </div>
               </div>
-              <button type="button" class="secondary small" onclick="previewTrimSegment()">▶ Xem thử đoạn cắt</button>
+              <button type="button" class="secondary small" onclick="previewTrimSegment()">Xem thử đoạn cắt</button>
             </div>
           ` : ""}
 
@@ -1462,7 +1553,7 @@
       if (!input) return;
       const isHidden = input.type === "password";
       input.type = isHidden ? "text" : "password";
-      btn.textContent = isHidden ? "🙈" : "👁";
+      btn.textContent = isHidden ? "Ẩn" : "Hiện";
     }
 
     function toggleAuthMode() {
@@ -1516,7 +1607,7 @@
       }
 
       const roleText = userState.learnerType || "Học viên";
-      document.getElementById("headerBadge").textContent = `${roleText} · 🔥 ${Number(userState.streak || 0)}d`;
+      document.getElementById("headerBadge").textContent = `${roleText} · ${Number(userState.streak || 0)}d`;
       document.getElementById("ownerBadge").classList.toggle("hidden", !isOwnerAccount(currentUser));
       document.getElementById("addSharedSubjectBtn").classList.toggle("hidden", !isOwnerAccount(currentUser));
       document.getElementById("ownerPanel").classList.toggle("hidden", !isOwnerAccount(currentUser));
@@ -1801,15 +1892,15 @@
       const alertsEl = document.getElementById("studyAlerts");
       const alerts = [];
       if ((userState.pendingProofs || []).length > 0) {
-        alerts.push(`<div class="notice-banner danger"><strong>📸 Có ${userState.pendingProofs.length} phiên học chờ ảnh minh chứng trong 24 giờ!</strong> Quá hạn sẽ bị ghi nhận hình phạt.</div>`);
+        alerts.push(`<div class="notice-banner danger"><strong>Có ${userState.pendingProofs.length} phiên học chờ ảnh minh chứng trong 24 giờ.</strong> Quá hạn sẽ bị ghi nhận hình phạt.</div>`);
       }
       const openPenalties = (userState.penaltyHistory || []).filter(p => !p.completed);
       if (openPenalties.length > 0) {
-        alerts.push(`<div class="notice-banner danger"><strong>⚖️ Đang có ${openPenalties.length} hình phạt chưa hoàn tất:</strong> ${escapeHtml(openPenalties[0].penalty)}</div>`);
+        alerts.push(`<div class="notice-banner danger"><strong>Đang có ${openPenalties.length} hình phạt chưa hoàn tất:</strong> ${escapeHtml(openPenalties[0].penalty)}</div>`);
       }
       const studiedToday = (userState.studyLogs || []).some(l => l.dayKey === todayKey(0));
       if (!studiedToday && (userState.streak || 0) > 0) {
-        alerts.push(`<div class="notice-banner ok"><strong>🔥 Hôm nay bạn chưa học phiên nào.</strong> Hoàn thành 1 phiên để nối dài chuỗi ${userState.streak} ngày nhé!</div>`);
+        alerts.push(`<div class="notice-banner ok"><strong>Hôm nay bạn chưa học phiên nào.</strong> Hoàn thành 1 phiên để nối dài chuỗi ${userState.streak} ngày.</div>`);
       }
       alertsEl.innerHTML = alerts.join("");
 
@@ -1819,7 +1910,7 @@
       const proofListEl = document.getElementById("pendingProofList");
       if (proofListEl) {
         proofListEl.innerHTML = (userState.pendingProofs || []).map(p =>
-          `<div class="badge-pill" style="margin-right:6px;">⏳ ${escapeHtml(p.subject || "Phiên học")} · ${Number(p.minutes || 25)} phút (${formatRemaining24h(p.createdAt)})</div>`
+          `<div class="badge-pill" style="margin-right:6px;">${escapeHtml(p.subject || "Phiên học")} · ${Number(p.minutes || 25)} phút (${formatRemaining24h(p.createdAt)})</div>`
         ).join("");
       }
 
@@ -1840,7 +1931,7 @@
             <div style="padding: 10px 0; border-bottom: 1px solid var(--border);">
               <div class="between">
                 <span style="font-size: 14px;"><strong>#${i + 1}</strong> ${escapeHtml(ch)}</span>
-                <button type="button" class="small ${isDone ? "secondary" : ""}" onclick="completeChallengeWithProof('${escapeJs(ch)}')">${isDone ? "📸 Cập nhật minh chứng" : "📸 Minh chứng & Xong (+15p)"}</button>
+                <button type="button" class="small ${isDone ? "secondary" : ""}" onclick="completeChallengeWithProof('${escapeJs(ch)}')">${isDone ? "Cập nhật minh chứng" : "Minh chứng & Xong (+15p)"}</button>
               </div>
               ${proofUrl ? `<div class="media-preview"><img src="${escapeHtml(proofUrl)}" alt="Ảnh minh chứng thử thách" loading="lazy" onclick="openLightbox('${escapeHtml(proofUrl)}')" /></div>` : ""}
             </div>
@@ -1853,22 +1944,22 @@
       const list = userState.penaltyHistory || [];
       document.getElementById("subModalContent").innerHTML = `
         <div class="between" style="margin-bottom: 12px;">
-          <h3 style="margin: 0;">⚖️ Danh sách hình phạt & Nộp ảnh minh chứng</h3>
+          <h3 style="margin: 0;">Danh sách hình phạt & Nộp ảnh minh chứng</h3>
           <button type="button" class="secondary small" onclick="closeSubModal()">Đóng</button>
         </div>
         ${list.length ? list.map(p => `
           <div class="journal-item" style="margin-top: 8px;">
             <div class="between">
               <strong>${escapeHtml(p.reason || "Hình phạt")}</strong>
-              <span class="badge-pill" style="margin: 0;">${p.completed ? "✅ Đã nộp minh chứng" : "⏳ Chờ nộp minh chứng"}</span>
+              <span class="badge-pill" style="margin: 0;">${p.completed ? "Đã nộp minh chứng" : "Chờ nộp minh chứng"}</span>
             </div>
             <p style="margin: 6px 0; color: var(--text);">${escapeHtml(p.penalty)}</p>
             ${p.proofUrl ? `<div class="media-preview"><img src="${escapeHtml(p.proofUrl)}" alt="Ảnh minh chứng phạt" loading="lazy" onclick="openLightbox('${escapeHtml(p.proofUrl)}')" /></div>` : ""}
             <div class="between" style="margin-top: 8px;">
               <span style="font-size: 12px; color: var(--muted);">${escapeHtml(p.createdAt || "")}</span>
               ${!p.completed
-                ? `<button type="button" class="small" onclick="finishPenaltyItemWithProof('${escapeJs(p.id)}')">📸 Nộp ảnh minh chứng phạt (+20p)</button>`
-                : `<button type="button" class="secondary small" onclick="finishPenaltyItemWithProof('${escapeJs(p.id)}')">📸 Cập nhật ảnh minh chứng</button>`
+                ? `<button type="button" class="small" onclick="finishPenaltyItemWithProof('${escapeJs(p.id)}')">Nộp ảnh minh chứng phạt (+20p)</button>`
+                : `<button type="button" class="secondary small" onclick="finishPenaltyItemWithProof('${escapeJs(p.id)}')">Cập nhật ảnh minh chứng</button>`
               }
             </div>
           </div>
@@ -2300,7 +2391,7 @@
       }
       document.getElementById("subModalContent").innerHTML = `
         <div class="between" style="margin-bottom: 10px;">
-          <h3 style="margin: 0;">📷 Quét mã QR kích hoạt môn học</h3>
+          <h3 style="margin: 0;">Quét mã QR kích hoạt môn học</h3>
           <button type="button" class="secondary small" onclick="closeSubModal()">Đóng</button>
         </div>
         <video id="qrCamVideo" playsinline autoplay muted style="width:100%;max-height:280px;border-radius:12px;background:#000;"></video>
@@ -2475,7 +2566,7 @@
               <div class="between" style="font-size: 13px; margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--border);">
                 <div>
                   <div style="${m.done ? "text-decoration: line-through; color: var(--muted);" : ""}"><strong>${escapeHtml(m.text)}</strong></div>
-                  ${m.fixNote ? `<div style="font-size: 12px; color: var(--muted);">💡 ${escapeHtml(m.fixNote)}</div>` : ""}
+                  ${m.fixNote ? `<div style="font-size: 12px; color: var(--muted);">${escapeHtml(m.fixNote)}</div>` : ""}
                 </div>
                 <button type="button" class="secondary small" onclick="toggleExamMistake('${escapeJs(ex.id)}', '${escapeJs(m.id)}')">${m.done ? "Đã ôn" : "Ôn xong"}</button>
               </div>
@@ -2662,15 +2753,15 @@
         if (rows.length === 0) {
           bodyEl.innerHTML = '<tr><td colspan="4">Chưa có dữ liệu xếp hạng.</td></tr>';
         } else {
-          const medals = ["🥇", "🥈", "🥉"];
+          const medals = ["1", "2", "3"];
           bodyEl.innerHTML = rows.map((r, idx) => {
             const hideOther = r.anonymousBoard && (!currentUser || r.uid !== currentUser.uid);
             return `
               <tr>
-                <td><strong>${medals[idx] || (idx + 1)}</strong></td>
+                <td><strong>#${medals[idx] || (idx + 1)}</strong></td>
                 <td><span class="${hideOther ? "anon-name" : ""}">${escapeHtml(r.displayName)}</span></td>
                 <td><strong>${r.totalMinutes}</strong> phút</td>
-                <td>🔥 ${r.streak}d</td>
+                <td>${r.streak}d</td>
               </tr>
             `;
           }).join("");
