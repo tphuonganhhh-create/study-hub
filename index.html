@@ -150,6 +150,22 @@
       opacity: 0.16 !important;
     }
 
+    [data-effect="off"] .ambient-bg,
+    [data-effect="off"] .ambient-orb {
+      display: none !important;
+      opacity: 0 !important;
+      animation: none !important;
+    }
+
+    [data-effect="off"] .timer-panel::before,
+    [data-effect="off"] .timer-panel::after,
+    [data-effect="off"] .focus-box::before,
+    [data-effect="off"] .focus-box::after {
+      display: none !important;
+      opacity: 0 !important;
+      animation: none !important;
+    }
+
     @keyframes panelFloatA {
       0% { transform: translate3d(-12%, -12%, 0) scale(1); }
       100% { transform: translate3d(20%, 16%, 0) scale(1.15); }
@@ -536,7 +552,7 @@
           <div>
             <div class="row" style="gap: 6px; margin-bottom: 4px;">
               <span class="badge-pill" id="headerBadge" style="margin-bottom: 0;">Học tập đều đặn · 🔥 0d</span>
-              <span class="badge-pill owner hidden" id="ownerBadge" style="margin-bottom: 0;">CHỦ</span>
+              <span class="badge-pill owner hidden" id="ownerBadge" style="margin-bottom: 0;">👑 CHỦ</span>
             </div>
             <h2 id="welcomeTitle">Xin chào</h2>
             <div id="syncStatus" class="status-msg" style="margin-top: 0;">Đang kết nối...</div>
@@ -784,6 +800,7 @@
               <option value="pulse">Nhịp thở ánh sáng</option>
               <option value="aurora">Dải sáng quét chéo</option>
               <option value="minimal">Tối giản ít chuyển động</option>
+              <option value="off">Tắt hoàn toàn</option>
             </select>
           </div>
           <div style="flex: 1; min-width: 140px;">
@@ -801,6 +818,7 @@
           <button type="button" class="secondary small" onclick="applyEffectPreset('#0d9488', '#f59e0b')">Ngọc lam - Hổ phách</button>
           <button type="button" class="secondary small" onclick="applyEffectPreset('#ec4899', '#6366f1')">Hồng - Chàm</button>
           <button type="button" class="secondary small" onclick="applyEffectPreset('#10b981', '#06b6d4')">Bạc hà - Xanh ngọc</button>
+          <button type="button" class="secondary small" onclick="turnOffEffectCompletely()">Tắt hiệu ứng</button>
         </div>
 
         <button type="button" onclick="saveProfileSettings()">Lưu cài đặt</button>
@@ -822,16 +840,16 @@
         <div class="row" style="margin-bottom: 12px;">
           <input id="newSubjectNameInput" type="text" placeholder="Tên môn học mới (VD: Vật lý 12, Anh văn...)" style="flex: 2; min-width: 200px;" />
           <button type="button" class="secondary small" onclick="addPersonalSubject()">+ Thêm môn riêng</button>
-          <button type="button" class="small hidden" id="addSharedSubjectBtn" onclick="addSharedSubject()">+ Mã dùng chung (Chủ)</button>
+          <button type="button" class="small hidden" id="addSharedSubjectBtn" onclick="addSharedSubject()">+ Mã dùng chung (👑 Chủ)</button>
         </div>
         <div id="subjectQrList"></div>
 
         <div id="ownerPanel" class="hidden">
           <hr class="divider" />
-          <h3>Bảng Điều Khiển Chủ</h3>
+          <h3>👑 Bảng Điều Khiển Chủ</h3>
 
           <div style="margin-bottom: 14px;">
-            <label style="margin-bottom: 8px;">Logo web (chỉ dành cho Chủ · Favicon & Icon ghim màn hình)</label>
+            <label style="margin-bottom: 8px;">Logo web (chỉ dành cho 👑 Chủ · Favicon & Icon ghim màn hình)</label>
             <div class="row" style="gap: 14px;">
               <div class="logo-square" id="ownerLogoPreview">📚</div>
               <div style="flex: 1; min-width: 210px;">
@@ -999,7 +1017,7 @@
     }
 
     function applyEffectSettings(styleName, c1, c2) {
-      const validStyles = ["blend", "pulse", "aurora", "minimal"];
+      const validStyles = ["blend", "pulse", "aurora", "minimal", "off"];
       const style = validStyles.includes(styleName) ? styleName : "blend";
       const col1 = /^#[0-9a-fA-F]{6}$/.test(c1) ? c1 : "#7c3aed";
       const col2 = /^#[0-9a-fA-F]{6}$/.test(c2) ? c2 : "#f43f5e";
@@ -1031,7 +1049,12 @@
     }
 
     function applyEffectPreset(c1, c2) {
-      applyEffectSettings(userState.effectStyle || "blend", c1, c2);
+      const nextStyle = userState.effectStyle === "off" ? "blend" : (userState.effectStyle || "blend");
+      applyEffectSettings(nextStyle, c1, c2);
+    }
+
+    function turnOffEffectCompletely() {
+      applyEffectSettings("off", userState.effectColor1, userState.effectColor2);
     }
 
     if (window.matchMedia) {
