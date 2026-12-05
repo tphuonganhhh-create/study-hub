@@ -2948,22 +2948,54 @@
       renderSubjectQrCards();
     }
 
+    async function deleteSubjectQr(kind, idx) {
+      if (kind === "shared") {
+        if (!isOwnerAccount(currentUser)) return;
+        const target = publicConfig.sharedSubjects[idx];
+        if (!target || !confirm(`Xóa mã dùng chung "${target.name}" (${target.code})?`)) return;
+        publicConfig.sharedSubjects.splice(idx, 1);
+        await db.ref("psh_v2_public").set(publicConfig);
+        syncOnboardingAndSubjects();
+        renderSubjectQrCards();
+        document.getElementById("settingsStatus").textContent = "Đã xóa mã môn dùng chung.";
+        return;
+      }
+
+      const target = userState.personalSubjects[idx];
+      if (!target || !confirm(`Xóa môn riêng "${target.name}" (${target.code})?`)) return;
+      userState.personalSubjects.splice(idx, 1);
+      await saveUserData();
+      syncOnboardingAndSubjects();
+      renderSubjectQrCards();
+      document.getElementById("settingsStatus").textContent = "Đã xóa mã môn cá nhân.";
+    }
+
     function renderSubjectQrCards() {
       const holder = document.getElementById("subjectQrList");
       if (!holder) return;
-      const shared = (publicConfig.sharedSubjects || []).map(s => ({ ...s, kind: "Dùng chung" }));
-      const personal = (userState.personalSubjects || []).map(s => ({ ...s, kind: "Cá nhân" }));
+      const canEditShared = isOwnerAccount(currentUser);
+      const shared = (publicConfig.sharedSubjects || []).map((s, idx) => ({ ...s, kind: "shared", kindLabel: "Dùng chung", idx, canDelete: canEditShared }));
+      const personal = (userState.personalSubjects || []).map((s, idx) => ({ ...s, kind: "personal", kindLabel: "Cá nhân", idx, canDelete: true }));
       const all = [...shared, ...personal];
 
-      holder.innerHTML = all.map((s, idx) => `
+      if (!all.length) {
+        holder.innerHTML = "<p>Chưa có mã QR môn học nào.</p>";
+        return;
+      }
+
+      holder.innerHTML = all.map((s, cardIdx) => `
         <div class="qr-card">
           <div class="between">
             <div>
               <strong>${escapeHtml(s.name)}</strong>
-              <div style="font-size: 12px; color: #64748b;">[${escapeHtml(s.kind)}] Mã kích hoạt: <strong>${escapeHtml(s.code)}</strong></div>
+              <div style="font-size: 12px; color: #64748b;">[${escapeHtml(s.kindLabel)}] Mã kích hoạt: <strong>${escapeHtml(s.code)}</strong></div>
             </div>
+            ${s.canDelete
+              ? `<button type="button" class="danger small" onclick="deleteSubjectQr('${escapeJs(s.kind)}', ${Number(s.idx)})">Xóa</button>`
+              : ""
+            }
           </div>
-          <div class="qr-holder" id="qrBox_${idx}" data-qr="${escapeHtml(s.code)}"></div>
+          <div class="qr-holder" id="qrBox_${cardIdx}" data-qr="${escapeHtml(s.code)}"></div>
         </div>
       `).join("");
 
