@@ -24,7 +24,7 @@
       --danger: #ef4444;
       --success: #16a34a;
       --blur-amount: 0px;
-      --shadow: 0 8px 22px -6px rgba(15, 23, 42, 0.08);
+      --shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.07);
     }
 
     [data-theme="dark"] {
@@ -36,7 +36,7 @@
       --text: #f1f5f9;
       --muted: #94a3b8;
       --border: #1e293b;
-      --shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.42);
+      --shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.4);
     }
 
     * { box-sizing: border-box; }
@@ -48,10 +48,9 @@
       color: var(--text);
       line-height: 1.55;
       min-height: 100vh;
-      transition: background-color 0.15s ease, color 0.15s ease;
     }
 
-    /* ==================== HIỆU ỨNG ÁNH SÁNG MƯỢT (CHỈ DÙNG TRANSFORM + OPACITY) ==================== */
+    /* ==================== HIỆU ỨNG ÁNH SÁNG NHẸ (CHỈ TRANSFORM) ==================== */
     .ambient-bg {
       position: fixed;
       inset: 0;
@@ -64,48 +63,48 @@
     .ambient-orb {
       position: absolute;
       border-radius: 999px;
-      filter: blur(68px);
-      opacity: 0.36;
+      filter: blur(52px);
+      opacity: 0.32;
       transform: translate3d(0, 0, 0);
       will-change: transform;
     }
 
     [data-theme="dark"] .ambient-orb {
-      opacity: 0.24;
-      filter: blur(74px);
+      opacity: 0.22;
+      filter: blur(56px);
     }
 
     .orb-1 {
-      width: 460px; height: 460px; top: -110px; left: -100px;
+      width: 420px; height: 420px; top: -110px; left: -100px;
       background: var(--effect-c1);
       animation: smoothMoveA 18s ease-in-out infinite alternate;
     }
 
     .orb-2 {
-      width: 500px; height: 500px; top: 16%; right: -130px;
+      width: 460px; height: 460px; top: 16%; right: -130px;
       background: var(--effect-c2);
       animation: smoothMoveB 21s ease-in-out infinite alternate;
     }
 
     .orb-3 {
-      width: 480px; height: 480px; bottom: -140px; left: 18%;
+      width: 440px; height: 440px; bottom: -140px; left: 18%;
       background: color-mix(in srgb, var(--effect-c1) 55%, var(--effect-c2));
       animation: smoothMoveC 24s ease-in-out infinite alternate;
     }
 
     @keyframes smoothMoveA {
       0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(110px, 75px, 0) scale(1.12); }
+      100% { transform: translate3d(95px, 65px, 0) scale(1.1); }
     }
 
     @keyframes smoothMoveB {
-      0% { transform: translate3d(0, 0, 0) scale(1.06); }
-      100% { transform: translate3d(-115px, 70px, 0) scale(1.14); }
+      0% { transform: translate3d(0, 0, 0) scale(1.05); }
+      100% { transform: translate3d(-100px, 60px, 0) scale(1.12); }
     }
 
     @keyframes smoothMoveC {
       0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(90px, -70px, 0) scale(1.1); }
+      100% { transform: translate3d(80px, -60px, 0) scale(1.08); }
     }
 
     [data-effect="pulse"] .orb-1,
@@ -116,29 +115,17 @@
 
     @keyframes smoothPulse {
       0% { transform: translate3d(0, 0, 0) scale(0.96); }
-      100% { transform: translate3d(40px, -25px, 0) scale(1.16); }
+      100% { transform: translate3d(36px, -22px, 0) scale(1.14); }
     }
 
-    [data-effect="aurora"] .ambient-orb {
-      width: 600px;
-      height: 300px;
-    }
-    [data-effect="aurora"] .orb-1 {
-      top: -60px; left: -120px;
-      animation: smoothAurora 16s ease-in-out infinite alternate;
-    }
-    [data-effect="aurora"] .orb-2 {
-      top: 30%; right: -140px;
-      animation: smoothAurora 19s ease-in-out infinite alternate-reverse;
-    }
-    [data-effect="aurora"] .orb-3 {
-      bottom: -70px; left: 12%;
-      animation: smoothAurora 22s ease-in-out infinite alternate;
-    }
+    [data-effect="aurora"] .ambient-orb { width: 560px; height: 280px; }
+    [data-effect="aurora"] .orb-1 { top: -60px; left: -120px; animation: smoothAurora 16s ease-in-out infinite alternate; }
+    [data-effect="aurora"] .orb-2 { top: 30%; right: -140px; animation: smoothAurora 19s ease-in-out infinite alternate-reverse; }
+    [data-effect="aurora"] .orb-3 { bottom: -70px; left: 12%; animation: smoothAurora 22s ease-in-out infinite alternate; }
 
     @keyframes smoothAurora {
       0% { transform: translate3d(0, 0, 0) rotate(-4deg); }
-      100% { transform: translate3d(120px, 35px, 0) rotate(5deg); }
+      100% { transform: translate3d(105px, 30px, 0) rotate(4deg); }
     }
 
     [data-effect="minimal"] .ambient-orb,
@@ -147,16 +134,11 @@
     [data-effect="minimal"] .focus-box::before,
     [data-effect="minimal"] .focus-box::after {
       animation: none !important;
-      opacity: 0.16 !important;
+      opacity: 0.14 !important;
     }
 
     [data-effect="off"] .ambient-bg,
-    [data-effect="off"] .ambient-orb {
-      display: none !important;
-      opacity: 0 !important;
-      animation: none !important;
-    }
-
+    [data-effect="off"] .ambient-orb,
     [data-effect="off"] .timer-panel::before,
     [data-effect="off"] .timer-panel::after,
     [data-effect="off"] .focus-box::before,
@@ -167,13 +149,13 @@
     }
 
     @keyframes panelFloatA {
-      0% { transform: translate3d(-12%, -12%, 0) scale(1); }
-      100% { transform: translate3d(20%, 16%, 0) scale(1.15); }
+      0% { transform: translate3d(-10%, -10%, 0) scale(1); }
+      100% { transform: translate3d(18%, 14%, 0) scale(1.12); }
     }
 
     @keyframes panelFloatB {
-      0% { transform: translate3d(16%, 14%, 0) scale(1.08); }
-      100% { transform: translate3d(-18%, -12%, 0) scale(1.18); }
+      0% { transform: translate3d(14%, 12%, 0) scale(1.06); }
+      100% { transform: translate3d(-16%, -10%, 0) scale(1.15); }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -212,7 +194,7 @@
 
     label {
       display: block; font-size: 13px; font-weight: 600;
-      color: var(--text); opacity: 0.9; margin-bottom: 5px;
+      color: var(--text); opacity: 0.92; margin-bottom: 5px;
     }
 
     input, select, textarea {
@@ -242,6 +224,35 @@
 
     button.secondary { background: var(--surface-subtle); color: var(--text); border: 1px solid var(--border); }
     button.secondary:hover:not(:disabled) { background: var(--border); }
+
+    /* Nút Bật/Tắt hiệu ứng nổi bật hơn các nút chọn màu */
+    button.effect-power-btn {
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      padding: 7px 15px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    button.effect-power-btn.is-on {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1.5px solid #fca5a5;
+      box-shadow: 0 3px 10px -2px rgba(185, 28, 28, 0.25);
+    }
+    button.effect-power-btn.is-on:hover:not(:disabled) {
+      background: #fee2e2;
+      border-color: #ef4444;
+    }
+    [data-theme="dark"] button.effect-power-btn.is-on {
+      background: rgba(185, 28, 28, 0.24);
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.55);
+    }
+    button.effect-power-btn.is-off {
+      background: var(--primary);
+      color: #fff;
+      border: 1.5px solid var(--primary);
+    }
 
     button.penalty-proof-btn {
       display: inline-flex; align-items: center; gap: 8px;
@@ -311,32 +322,22 @@
     .timer-panel::before {
       content: "";
       position: absolute;
-      width: 280px;
-      height: 280px;
-      top: -70px;
-      left: -60px;
+      width: 260px; height: 260px; top: -70px; left: -60px;
       border-radius: 999px;
-      background: color-mix(in srgb, var(--effect-c1) 24%, transparent);
-      filter: blur(36px);
-      pointer-events: none;
-      z-index: 0;
-      will-change: transform;
+      background: color-mix(in srgb, var(--effect-c1) 22%, transparent);
+      filter: blur(32px);
+      pointer-events: none; z-index: 0; will-change: transform;
       animation: panelFloatA 14s ease-in-out infinite alternate;
     }
 
     .timer-panel::after {
       content: "";
       position: absolute;
-      width: 280px;
-      height: 280px;
-      bottom: -75px;
-      right: -60px;
+      width: 260px; height: 260px; bottom: -75px; right: -60px;
       border-radius: 999px;
-      background: color-mix(in srgb, var(--effect-c2) 24%, transparent);
-      filter: blur(36px);
-      pointer-events: none;
-      z-index: 0;
-      will-change: transform;
+      background: color-mix(in srgb, var(--effect-c2) 22%, transparent);
+      filter: blur(32px);
+      pointer-events: none; z-index: 0; will-change: transform;
       animation: panelFloatB 16s ease-in-out infinite alternate;
     }
 
@@ -363,32 +364,22 @@
     .focus-box::before {
       content: "";
       position: absolute;
-      width: 300px;
-      height: 300px;
-      top: -80px;
-      left: -70px;
+      width: 280px; height: 280px; top: -80px; left: -70px;
       border-radius: 999px;
-      background: color-mix(in srgb, var(--effect-c1) 24%, transparent);
-      filter: blur(38px);
-      pointer-events: none;
-      z-index: 0;
-      will-change: transform;
+      background: color-mix(in srgb, var(--effect-c1) 22%, transparent);
+      filter: blur(34px);
+      pointer-events: none; z-index: 0; will-change: transform;
       animation: panelFloatA 15s ease-in-out infinite alternate;
     }
 
     .focus-box::after {
       content: "";
       position: absolute;
-      width: 300px;
-      height: 300px;
-      bottom: -80px;
-      right: -70px;
+      width: 280px; height: 280px; bottom: -80px; right: -70px;
       border-radius: 999px;
-      background: color-mix(in srgb, var(--effect-c2) 24%, transparent);
-      filter: blur(38px);
-      pointer-events: none;
-      z-index: 0;
-      will-change: transform;
+      background: color-mix(in srgb, var(--effect-c2) 22%, transparent);
+      filter: blur(34px);
+      pointer-events: none; z-index: 0; will-change: transform;
       animation: panelFloatB 17s ease-in-out infinite alternate;
     }
 
@@ -791,7 +782,11 @@
 
         <hr class="divider" />
 
-        <h3>Phối màu & Hiệu ứng chuyển động giao diện</h3>
+        <div class="between" style="margin-bottom: 10px;">
+          <h3 style="margin: 0;">Phối màu & Hiệu ứng chuyển động giao diện</h3>
+          <button type="button" class="effect-power-btn is-on" id="effectPowerBtn" onclick="toggleEffectPower()" aria-pressed="true">Tắt</button>
+        </div>
+
         <div class="row" style="margin-bottom: 12px;">
           <div style="flex: 1; min-width: 170px;">
             <label for="effectStyleSelect">Kiểu hiệu ứng giao diện</label>
@@ -818,7 +813,6 @@
           <button type="button" class="secondary small" onclick="applyEffectPreset('#0d9488', '#f59e0b')">Ngọc lam - Hổ phách</button>
           <button type="button" class="secondary small" onclick="applyEffectPreset('#ec4899', '#6366f1')">Hồng - Chàm</button>
           <button type="button" class="secondary small" onclick="applyEffectPreset('#10b981', '#06b6d4')">Bạc hà - Xanh ngọc</button>
-          <button type="button" class="secondary small" onclick="turnOffEffectCompletely()">Tắt hiệu ứng</button>
         </div>
 
         <button type="button" onclick="saveProfileSettings()">Lưu cài đặt</button>
@@ -938,6 +932,7 @@
     const db = firebase.database();
 
     let soundEnabled = localStorage.getItem(SOUND_PREF_STORAGE_KEY) !== "false";
+    let lastEffectBeforeOff = "blend";
 
     function syncSoundButton() {
       const btn = document.getElementById("soundToggleBtn");
@@ -1016,9 +1011,22 @@
       if (currentUser) await saveUserData();
     }
 
+    function syncEffectPowerButton(style) {
+      const btn = document.getElementById("effectPowerBtn");
+      if (!btn) return;
+      const isOff = style === "off";
+      btn.textContent = isOff ? "Bật" : "Tắt";
+      btn.classList.toggle("is-off", isOff);
+      btn.classList.toggle("is-on", !isOff);
+      btn.setAttribute("aria-pressed", String(!isOff));
+      btn.title = isOff ? "Bật hiệu ứng chuyển động giao diện" : "Tắt hiệu ứng chuyển động giao diện";
+    }
+
     function applyEffectSettings(styleName, c1, c2) {
       const validStyles = ["blend", "pulse", "aurora", "minimal", "off"];
       const style = validStyles.includes(styleName) ? styleName : "blend";
+      if (style !== "off") lastEffectBeforeOff = style;
+
       const col1 = /^#[0-9a-fA-F]{6}$/.test(c1) ? c1 : "#7c3aed";
       const col2 = /^#[0-9a-fA-F]{6}$/.test(c2) ? c2 : "#f43f5e";
 
@@ -1036,6 +1044,13 @@
       if (styleSel) styleSel.value = style;
       if (inp1) inp1.value = col1;
       if (inp2) inp2.value = col2;
+      syncEffectPowerButton(style);
+    }
+
+    function toggleEffectPower() {
+      const isOff = userState.effectStyle === "off";
+      const nextStyle = isOff ? (lastEffectBeforeOff || "blend") : "off";
+      applyEffectSettings(nextStyle, userState.effectColor1, userState.effectColor2);
     }
 
     function previewEffectStyle(styleName) {
@@ -1049,12 +1064,8 @@
     }
 
     function applyEffectPreset(c1, c2) {
-      const nextStyle = userState.effectStyle === "off" ? "blend" : (userState.effectStyle || "blend");
+      const nextStyle = userState.effectStyle === "off" ? (lastEffectBeforeOff || "blend") : (userState.effectStyle || "blend");
       applyEffectSettings(nextStyle, c1, c2);
-    }
-
-    function turnOffEffectCompletely() {
-      applyEffectSettings("off", userState.effectColor1, userState.effectColor2);
     }
 
     if (window.matchMedia) {
@@ -1184,9 +1195,7 @@
 
       const lockBtn = document.getElementById("lockUntilCompleteBtn");
       if (lockBtn) {
-        lockBtn.textContent = lockUntilComplete
-          ? "Chạy tới khi hoàn thành: Bật"
-          : "Chạy tới khi hoàn thành: Tắt";
+        lockBtn.textContent = lockUntilComplete ? "Chạy tới khi hoàn thành: Bật" : "Chạy tới khi hoàn thành: Tắt";
         lockBtn.classList.toggle("toggle-on", lockUntilComplete);
       }
 
@@ -1200,11 +1209,7 @@
       if (resetBtn) resetBtn.disabled = locked;
       if (focusPauseBtn) focusPauseBtn.disabled = locked;
       if (focusResetBtn) focusResetBtn.disabled = locked;
-      if (focusBadge) {
-        focusBadge.textContent = locked
-          ? "Đang chạy tới khi hoàn thành"
-          : "Đang tập trung học";
-      }
+      if (focusBadge) focusBadge.textContent = locked ? "Đang chạy tới khi hoàn thành" : "Đang tập trung học";
     }
 
     function toggleLockUntilComplete() {
