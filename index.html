@@ -54,7 +54,6 @@
       min-height: 100vh;
     }
 
-    /* Hiệu ứng mesh-atelier: loang màu chủ đạo + màu loang phụ */
     .mesh-atelier-layer {
       position: fixed;
       inset: 0;
@@ -262,7 +261,6 @@
     .stat-num { font-size: 22px; font-weight: 800; color: var(--text); }
     .stat-label { font-size: 12px; color: var(--muted); }
 
-    /* Khung kích hoạt & bộ đếm loang 2 màu */
     .timer-panel {
       position: relative;
       overflow: hidden;
@@ -342,7 +340,6 @@
       color: var(--primary); margin: 8px 0 12px; letter-spacing: -0.02em;
     }
 
-    /* Chế độ xem toàn màn hình loang 2 màu */
     .focus-fullscreen {
       position: fixed;
       inset: 0;
@@ -513,7 +510,7 @@
     .qr-holder { display: flex; justify-content: center; margin-top: 8px; }
 
     .crop-stage { position: relative; display: inline-block; max-width: 100%; background: #090d16; border-radius: 12px; overflow: hidden; user-select: none; touch-action: none; }
-    .crop-stage img, .crop-stage video { display: block; max-width: 100%; max-height: 290px; }
+    .crop-stage img, .crop-stage video { display: block; max-width: 100%; max-height: 290px; transition: transform 0.16s ease; }
     .crop-box { position: absolute; border: 2px solid #ffffff; box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.52); cursor: move; }
     .crop-handle { position: absolute; right: -6px; bottom: -6px; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); border: 2px solid #fff; cursor: nwse-resize; }
 
@@ -708,7 +705,10 @@
         <p>Quá 24 giờ chưa nộp ảnh minh chứng sẽ bị ghi nhận hình phạt học tập ngẫu nhiên. Ảnh minh chứng tải thẳng lên Cloudinary.</p>
         <div id="pendingProofList" style="margin-bottom: 10px;"></div>
         <input id="proofNoteInput" type="text" placeholder="Ghi chú cho phiên học (VD: Xong 15 bài tập hàm số)..." style="margin-bottom: 10px;" />
-        <input id="proofFileInput" type="file" accept="image/*" capture="environment" style="margin-bottom: 12px;" />
+        <div class="row" style="margin-bottom: 12px;">
+          <button type="button" class="secondary small" onclick="openGalleryForProof()">Tải từ bộ sưu tập</button>
+          <input id="proofFileInput" type="file" accept="image/*" style="flex: 1; min-width: 180px;" />
+        </div>
         <button type="button" id="submitProofBtn" onclick="submitProofPhoto()">Gửi ảnh minh chứng</button>
         <div id="proofStatus" class="status-msg"></div>
 
@@ -745,11 +745,11 @@
         <textarea id="journalContentInput" placeholder="Viết cảm nghĩ, bài học hoặc khoảnh khắc đáng nhớ..." style="margin-bottom: 10px;"></textarea>
         <div class="row" style="margin-bottom: 12px;">
           <div style="flex: 1; min-width: 210px;">
-            <label for="journalPhotoInput">Ảnh nhật ký (hỗ trợ cắt khung ảnh)</label>
+            <label for="journalPhotoInput">Ảnh nhật ký (hỗ trợ xoay & cắt khung ảnh)</label>
             <input id="journalPhotoInput" type="file" accept="image/*" />
           </div>
           <div style="flex: 1; min-width: 210px;">
-            <label for="journalVideoInput">Video nhật ký (cắt khung & độ dài, giữ tiếng)</label>
+            <label for="journalVideoInput">Video nhật ký (xoay khung, cắt khung & độ dài, giữ tiếng)</label>
             <input id="journalVideoInput" type="file" accept="video/*" />
           </div>
         </div>
@@ -872,7 +872,7 @@
         <div class="row" style="margin-bottom: 12px;">
           <button type="button" class="secondary small" onclick="exportUserBackupJson()">Tải bản sao lưu JSON</button>
           <label style="margin: 0; width: auto;">
-            <input type="file" accept="application/json,.json" onchange="importUserBackupJson(event)" style="width: auto; padding: 6px 10px;" />
+            <input id="backupFileInput" type="file" accept="application/json,.json" onchange="importUserBackupJson(event)" style="width: auto; padding: 6px 10px;" />
           </label>
         </div>
 
@@ -1349,10 +1349,16 @@
 
         document.getElementById("subModalContent").innerHTML = `
           <div class="between" style="margin-bottom: 10px;">
-            <h3 style="margin: 0;">${isVideo ? "Cắt xén khung & độ dài video (giữ tiếng)" : "Cắt xén khung ảnh"}</h3>
+            <h3 style="margin: 0;">${isVideo ? "Xoay, cắt khung & độ dài video (giữ tiếng)" : "Xoay & cắt khung ảnh"}</h3>
             <button type="button" class="secondary small" onclick="closeSubModal()">Hủy</button>
           </div>
-          <p style="margin-bottom: 10px;">Kéo khung trắng để chọn vùng cắt, kéo chấm xanh góc dưới phải để đổi kích thước.${isVideo ? " Video giữ nguyên âm thanh gốc và tải nhẹ trực tiếp." : ""}</p>
+          <p style="margin-bottom: 10px;">Xoay góc ±90°, kéo khung trắng để chọn vùng cắt, kéo chấm xanh góc dưới phải để đổi kích thước.${isVideo ? " Video giữ nguyên âm thanh gốc." : ""}</p>
+
+          <div class="row" style="margin-bottom: 8px;">
+            <button type="button" class="secondary small" onclick="rotateCropStage(-90)">Xoay -90°</button>
+            <button type="button" class="secondary small" onclick="rotateCropStage(90)">Xoay +90°</button>
+            <span id="rotationAngleBadge" class="badge-pill" style="margin: 0;">Góc xoay: 0°</span>
+          </div>
 
           <div class="row" style="margin-bottom: 10px;">
             <button type="button" class="secondary small" onclick="setCropRatio(null)">Tự do</button>
@@ -1404,7 +1410,9 @@
         const mediaEl = document.getElementById("cropMediaEl");
         const box = document.getElementById("cropBox");
         const handle = document.getElementById("cropHandle");
+        const angleBadge = document.getElementById("rotationAngleBadge");
 
+        let rotationDeg = 0;
         let boxRect = { x: 10, y: 10, w: 120, h: 120 };
         let currentRatio = initialRatio;
         let dragMode = null;
@@ -1424,6 +1432,16 @@
           box.style.width = boxRect.w + "px";
           box.style.height = boxRect.h + "px";
         }
+
+        window.rotateCropStage = function (deltaDeg) {
+          rotationDeg = (((rotationDeg + deltaDeg) % 360) + 360) % 360;
+          const isSideways = rotationDeg === 90 || rotationDeg === 270;
+          mediaEl.style.transform = isSideways
+            ? `rotate(${rotationDeg}deg) scale(0.72)`
+            : `rotate(${rotationDeg}deg) scale(1)`;
+          if (angleBadge) angleBadge.textContent = `Góc xoay: ${rotationDeg}°`;
+          window.resetCropBox();
+        };
 
         window.resetCropBox = function () {
           boxRect = { x: 0, y: 0, w: stage.clientWidth || 240, h: stage.clientHeight || 180 };
@@ -1575,15 +1593,37 @@
           if (!isVideo) {
             const natW = mediaEl.naturalWidth || sw;
             const natH = mediaEl.naturalHeight || sh;
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.max(1, Math.round(nw * natW));
-            canvas.height = Math.max(1, Math.round(nh * natH));
-            canvas.getContext("2d").drawImage(mediaEl, nx * natW, ny * natH, nw * natW, nh * natH, 0, 0, canvas.width, canvas.height);
+            const isSideways = rotationDeg === 90 || rotationDeg === 270;
+            const rotW = isSideways ? natH : natW;
+            const rotH = isSideways ? natW : natH;
 
-            canvas.toBlob(blob => {
+            const rotatedCanvas = document.createElement("canvas");
+            rotatedCanvas.width = Math.max(1, rotW);
+            rotatedCanvas.height = Math.max(1, rotH);
+            const rctx = rotatedCanvas.getContext("2d");
+            rctx.translate(rotatedCanvas.width / 2, rotatedCanvas.height / 2);
+            rctx.rotate((rotationDeg * Math.PI) / 180);
+            rctx.drawImage(mediaEl, -natW / 2, -natH / 2, natW, natH);
+
+            const outCanvas = document.createElement("canvas");
+            outCanvas.width = Math.max(1, Math.round(nw * rotatedCanvas.width));
+            outCanvas.height = Math.max(1, Math.round(nh * rotatedCanvas.height));
+            outCanvas.getContext("2d").drawImage(
+              rotatedCanvas,
+              nx * rotatedCanvas.width,
+              ny * rotatedCanvas.height,
+              nw * rotatedCanvas.width,
+              nh * rotatedCanvas.height,
+              0,
+              0,
+              outCanvas.width,
+              outCanvas.height
+            );
+
+            outCanvas.toBlob(blob => {
               if (!blob) { finishWithResult({ file, transform: "" }); return; }
               finishWithResult({
-                file: new File([blob], file.name.replace(/(\.[^.]+)?$/, "_cropped.jpg"), { type: "image/jpeg" }),
+                file: new File([blob], file.name.replace(/(\.[^.]+)?$/, "_edited.jpg"), { type: "image/jpeg" }),
                 transform: ""
               });
             }, "image/jpeg", 0.9);
@@ -1592,10 +1632,17 @@
 
           const startSec = Math.max(0, Number(document.getElementById("trimStartInput")?.value || 0));
           const endSec = Math.max(startSec + 0.2, Number(document.getElementById("trimEndInput")?.value || videoDuration));
-          const vidW = mediaEl.videoWidth || 0;
-          const vidH = mediaEl.videoHeight || 0;
+          const rawVidW = mediaEl.videoWidth || 0;
+          const rawVidH = mediaEl.videoHeight || 0;
+          const isSideways = rotationDeg === 90 || rotationDeg === 270;
+          const vidW = isSideways ? rawVidH : rawVidW;
+          const vidH = isSideways ? rawVidW : rawVidH;
 
           const parts = [];
+          if (rotationDeg > 0) {
+            parts.push(`a_${rotationDeg}`);
+          }
+
           const isFullBox = nx <= 0.01 && ny <= 0.01 && nw >= 0.98 && nh >= 0.98;
           if (!isFullBox && vidW > 0 && vidH > 0) {
             const cw = Math.max(16, Math.round(nw * vidW));
@@ -1613,6 +1660,24 @@
           finishWithResult({ file, transform: parts.join("/") });
         };
       });
+    }
+
+    function openGalleryForProof() {
+      const galleryPicker = document.createElement("input");
+      galleryPicker.type = "file";
+      galleryPicker.accept = "image/*";
+      galleryPicker.onchange = () => {
+        const picked = galleryPicker.files && galleryPicker.files[0];
+        if (!picked) return;
+        const mainInput = document.getElementById("proofFileInput");
+        if (mainInput && typeof DataTransfer !== "undefined") {
+          const dt = new DataTransfer();
+          dt.items.add(picked);
+          mainInput.files = dt.files;
+        }
+        document.getElementById("proofStatus").textContent = `Đã chọn ảnh từ bộ sưu tập: ${picked.name}`;
+      };
+      galleryPicker.click();
     }
 
     function togglePasswordVisibility(inputId, btn) {
@@ -2528,7 +2593,7 @@
       const btn = document.getElementById("submitProofBtn");
       const rawFile = fileInput.files && fileInput.files[0];
 
-      if (!rawFile) { statusEl.textContent = "Hãy chọn hoặc chụp một ảnh minh chứng trước."; return; }
+      if (!rawFile) { statusEl.textContent = "Hãy chọn ảnh từ bộ sưu tập hoặc chọn tệp minh chứng trước."; return; }
 
       btn.disabled = true;
       try {
