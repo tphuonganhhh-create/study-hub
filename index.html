@@ -653,7 +653,7 @@
           <div class="stat-box"><div class="stat-num" id="statMinutes">0</div><div class="stat-label">Tổng phút tích lũy</div></div>
           <div class="stat-box"><div class="stat-num" id="statStreak">🔥 0 ngày</div><div class="stat-label">Chuỗi liên tiếp</div></div>
           <div class="stat-box"><div class="stat-num" id="statRestores">0</div><div class="stat-label">Lượt khôi phục chuỗi</div></div>
-          <div class="stat-box"><div class="stat-num" id="statJournals">0</div><div class="stat-label">Nhật ký & minh chứng</div></div>
+          <div class="stat-box"><div class="stat-num" id="statProofs">0</div><div class="stat-label">Minh chứng đã nộp</div></div>
         </div>
 
         <div class="timer-panel">
@@ -705,10 +705,7 @@
         <p>Quá 24 giờ chưa nộp ảnh minh chứng sẽ bị ghi nhận hình phạt học tập ngẫu nhiên. Ảnh minh chứng tải thẳng lên Cloudinary.</p>
         <div id="pendingProofList" style="margin-bottom: 10px;"></div>
         <input id="proofNoteInput" type="text" placeholder="Ghi chú cho phiên học (VD: Xong 15 bài tập hàm số)..." style="margin-bottom: 10px;" />
-        <div class="row" style="margin-bottom: 12px;">
-          <button type="button" class="secondary small" onclick="openGalleryForProof()">Tải từ bộ sưu tập</button>
-          <input id="proofFileInput" type="file" accept="image/*" style="flex: 1; min-width: 180px;" />
-        </div>
+        <input id="proofFileInput" type="file" accept="image/*" style="margin-bottom: 12px;" />
         <button type="button" id="submitProofBtn" onclick="submitProofPhoto()">Gửi ảnh minh chứng</button>
         <div id="proofStatus" class="status-msg"></div>
 
@@ -722,6 +719,11 @@
             <span class="badge-pill" id="openPenaltyBadge" style="margin: 0;">0 chờ</span>
           </button>
         </div>
+
+        <hr class="divider" />
+
+        <h3>Lịch sử minh chứng đã nộp</h3>
+        <div id="proofHistoryList"></div>
       </div>
 
       <div id="examsTab" class="card hidden">
@@ -758,7 +760,7 @@
 
         <hr class="divider" />
         <div class="between" style="margin-bottom: 8px;">
-          <h3 style="margin: 0;">Nhật ký & minh chứng đã lưu</h3>
+          <h3 style="margin: 0;">Nhật ký đã lưu</h3>
           <div class="row">
             <select id="journalFilterSelect" onchange="renderJournals()" style="width: auto; padding: 7px 10px; font-size: 13px;">
               <option value="all">Tất cả</option>
@@ -1161,6 +1163,7 @@
         awardedWeeks: [],
         studyLogs: [],
         pendingProofs: [],
+        proofHistory: [],
         penaltyHistory: [],
         completedChallenges: [],
         personalSubjects: [],
@@ -1183,6 +1186,54 @@
     let timerInterval = null;
     applyThemeMode(userState.themeMode);
     syncSoundButton();
+
+    function recordProofHistoryItem({ category, title, note, photoUrl }) {
+      if (!Array.isArray(userState.proofHistory)) userState.proofHistory = [];
+      userState.proofHistory.unshift({
+        id: "ph_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        category: category || "Phiên học",
+        title: title || "Minh chứng học tập",
+        note: note || "",
+        photoUrl: photoUrl || "",
+        createdAt: new Date().toLocaleString("vi-VN")
+      });
+    }
+
+    function renderProofHistory() {
+      const el = document.getElementById("proofHistoryList");
+      if (!el) return;
+      const list = Array.isArray(userState.proofHistory) ? userState.proofHistory : [];
+      if (!list.length) {
+        el.innerHTML = "<p>Chưa có ảnh minh chứng nào được lưu trong lịch sử.</p>";
+        return;
+      }
+      el.innerHTML = list.map(item => `
+        <div class="journal-item">
+          <div class="between">
+            <div>
+              <span class="badge-pill" style="margin-bottom: 4px;">${escapeHtml(item.category || "Minh chứng")}</span>
+              <div><strong>${escapeHtml(item.title || "")}</strong></div>
+            </div>
+            <span style="font-size: 12px; color: var(--muted);">${escapeHtml(item.createdAt || "")}</span>
+          </div>
+          ${item.note ? `<p style="margin: 6px 0 0; color: var(--text); white-space: pre-wrap;">${escapeHtml(item.note)}</p>` : ""}
+          ${item.photoUrl
+            ? `<div class="media-preview"><img src="${escapeHtml(item.photoUrl)}" alt="${escapeHtml(item.title || "Minh chứng")}" loading="lazy" onclick="openLightbox('${escapeHtml(item.photoUrl)}')" /></div>`
+            : ""
+          }
+          <div class="row" style="margin-top: 10px;">
+            <button type="button" class="danger small" onclick="deleteProofHistoryItem('${escapeJs(item.id)}')">Xóa minh chứng</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function deleteProofHistoryItem(id) {
+      if (!confirm("Xóa mục minh chứng này khỏi lịch sử?")) return;
+      userState.proofHistory = (userState.proofHistory || []).filter(x => x.id !== id);
+      await saveUserData();
+      renderProofHistory();
+    }
 
     function syncLockControlsUI() {
       const isRunning = Boolean(userState.timer?.running);
@@ -1662,24 +1713,6 @@
       });
     }
 
-    function openGalleryForProof() {
-      const galleryPicker = document.createElement("input");
-      galleryPicker.type = "file";
-      galleryPicker.accept = "image/*";
-      galleryPicker.onchange = () => {
-        const picked = galleryPicker.files && galleryPicker.files[0];
-        if (!picked) return;
-        const mainInput = document.getElementById("proofFileInput");
-        if (mainInput && typeof DataTransfer !== "undefined") {
-          const dt = new DataTransfer();
-          dt.items.add(picked);
-          mainInput.files = dt.files;
-        }
-        document.getElementById("proofStatus").textContent = `Đã chọn ảnh từ bộ sưu tập: ${picked.name}`;
-      };
-      galleryPicker.click();
-    }
-
     function togglePasswordVisibility(inputId, btn) {
       const input = document.getElementById(inputId);
       if (!input) return;
@@ -1780,6 +1813,7 @@
       document.getElementById(tabId).classList.remove("hidden");
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
+      if (tabId === "studyTab") renderProofHistory();
       if (tabId === "boardTab") { syncAnonymousUI(); loadLeaderboard(); }
       if (tabId === "examsTab") renderExams();
       if (tabId === "journalTab") renderJournals();
@@ -1863,6 +1897,7 @@
     function recalculateStreakAndPenalties() {
       if (!Array.isArray(userState.studyLogs)) userState.studyLogs = [];
       if (!Array.isArray(userState.pendingProofs)) userState.pendingProofs = [];
+      if (!Array.isArray(userState.proofHistory)) userState.proofHistory = [];
       if (!Array.isArray(userState.penaltyHistory)) userState.penaltyHistory = [];
       if (!Array.isArray(userState.restoredDays)) userState.restoredDays = [];
       if (!Array.isArray(userState.awardedWeeks)) userState.awardedWeeks = [];
@@ -1990,19 +2025,17 @@
           existing.proofUrl = photoUrl;
           existing.completedAt = new Date().toLocaleString("vi-VN");
         }
-        userState.journals.unshift({
-          id: "ch_proof_" + Date.now(),
-          title: "Minh chứng thử thách",
-          content: `${chText}\nĐã nộp ảnh minh chứng hoàn thành thử thách.`,
-          photoUrl,
-          videoUrl: "",
-          createdAt: new Date().toLocaleString("vi-VN")
+        recordProofHistoryItem({
+          category: "Thử thách",
+          title: chText,
+          note: "Đã nộp ảnh minh chứng hoàn thành thử thách (+15 phút).",
+          photoUrl
         });
         userState.totalMinutes = Number(userState.totalMinutes || 0) + 15;
         userState.studyLogs.push({ dayKey: todayKey(0), minutes: 15, subject: "Thử thách" });
         recalculateStreakAndPenalties();
         await saveUserData();
-        renderJournals();
+        renderProofHistory();
         alert("Đã lưu ảnh minh chứng và hoàn thành thử thách (+15 phút)!");
       });
     }
@@ -2014,19 +2047,17 @@
         item.completed = true;
         item.proofUrl = photoUrl;
         item.completedAt = new Date().toLocaleString("vi-VN");
-        userState.journals.unshift({
-          id: "pen_proof_" + Date.now(),
-          title: "Minh chứng hình phạt",
-          content: `Hình phạt: ${item.penalty}\nLý do: ${item.reason || "Hình phạt học tập"}`,
-          photoUrl,
-          videoUrl: "",
-          createdAt: new Date().toLocaleString("vi-VN")
+        recordProofHistoryItem({
+          category: "Hình phạt",
+          title: item.penalty,
+          note: `Lý do: ${item.reason || "Hình phạt học tập"} (+20 phút).`,
+          photoUrl
         });
         userState.totalMinutes = Number(userState.totalMinutes || 0) + 20;
         userState.studyLogs.push({ dayKey: todayKey(0), minutes: 20, subject: "Hoàn thành phạt" });
         recalculateStreakAndPenalties();
         await saveUserData();
-        renderJournals();
+        renderProofHistory();
         if (!document.getElementById("subModal").classList.contains("hidden")) openPenaltyListModal();
         alert("Đã nộp ảnh minh chứng hoàn tất hình phạt (+20 phút)!");
       });
@@ -2036,7 +2067,7 @@
       document.getElementById("statMinutes").textContent = Number(userState.totalMinutes || 0);
       document.getElementById("statStreak").textContent = `🔥 ${Number(userState.streak || 0)} ngày`;
       document.getElementById("statRestores").textContent = Number(userState.streakRestores || 0);
-      document.getElementById("statJournals").textContent = Array.isArray(userState.journals) ? userState.journals.length : 0;
+      document.getElementById("statProofs").textContent = Array.isArray(userState.proofHistory) ? userState.proofHistory.length : 0;
 
       const alertsEl = document.getElementById("studyAlerts");
       const alerts = [];
@@ -2087,6 +2118,8 @@
           `;
         }).join("") : "<p>Chưa có thử thách nào.</p>";
       }
+
+      renderProofHistory();
     }
 
     function openPenaltyListModal() {
@@ -2182,6 +2215,7 @@
       if (snap.exists()) userState = { ...userState, ...snap.val() };
 
       if (!Array.isArray(userState.journals)) userState.journals = [];
+      if (!Array.isArray(userState.proofHistory)) userState.proofHistory = [];
       if (!Array.isArray(userState.exams)) userState.exams = [];
       if (!Array.isArray(userState.personalSubjects)) userState.personalSubjects = [];
       if (!Array.isArray(userState.studyLogs)) userState.studyLogs = [];
@@ -2226,6 +2260,7 @@
       applyAccentColor(userState.accentColor || "#f59e0b");
 
       updateStatsUI();
+      renderProofHistory();
       renderJournals();
       renderExams();
       renderOwnerLists();
@@ -2593,7 +2628,7 @@
       const btn = document.getElementById("submitProofBtn");
       const rawFile = fileInput.files && fileInput.files[0];
 
-      if (!rawFile) { statusEl.textContent = "Hãy chọn ảnh từ bộ sưu tập hoặc chọn tệp minh chứng trước."; return; }
+      if (!rawFile) { statusEl.textContent = "Hãy chọn ảnh minh chứng trước."; return; }
 
       btn.disabled = true;
       try {
@@ -2603,16 +2638,14 @@
         const photoUrl = await uploadMediaToCloudinary(finalFile, "image");
         const firstPending = (userState.pendingProofs || []).shift();
         const subject = (firstPending && firstPending.subject) || document.getElementById("subjectInput").value.trim() || "Phiên học";
-        userState.journals.unshift({
-          id: "proof_" + Date.now(),
+        recordProofHistoryItem({
+          category: "Phiên học",
           title: `Minh chứng: ${subject}`,
-          content: note || "Đã hoàn thành phiên học và nộp ảnh minh chứng.",
-          photoUrl,
-          videoUrl: "",
-          createdAt: new Date().toLocaleString("vi-VN")
+          note: note || "Đã hoàn thành phiên học và nộp ảnh minh chứng.",
+          photoUrl
         });
         await saveUserData();
-        renderJournals();
+        renderProofHistory();
         fileInput.value = "";
         document.getElementById("proofNoteInput").value = "";
         statusEl.textContent = "Đã lưu ảnh minh chứng thành công!";
@@ -2822,7 +2855,7 @@
       }
 
       if (!items.length) {
-        listEl.innerHTML = "<p>Không tìm thấy nhật ký hoặc ảnh minh chứng phù hợp.</p>";
+        listEl.innerHTML = "<p>Không tìm thấy nhật ký phù hợp.</p>";
         return;
       }
 
