@@ -230,6 +230,22 @@
     }
     .badge-pill.owner { background: var(--primary); color: #fff; }
 
+    .proof-pending-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-subtle);
+      margin-bottom: 8px;
+    }
+    .proof-pending-item.active-proof {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .proof-countdown-clock {
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
     .tabs {
       display: flex; gap: 8px; overflow-x: auto; padding: 6px;
       margin-bottom: 16px; background: var(--surface);
@@ -699,15 +715,16 @@
           <div id="timerHintStatus" class="status-msg">Đếm theo thời gian thực kể cả khi tắt web/điện thoại. Chỉ cộng phút khi đủ ít nhất 1 phút thực tế.</div>
         </div>
 
-        <hr class="divider" />
-
-        <h3>Nộp ảnh minh chứng phiên học (Hạn 24h)</h3>
-        <p>Quá 24 giờ chưa nộp ảnh minh chứng sẽ bị ghi nhận hình phạt học tập ngẫu nhiên. Ảnh minh chứng tải thẳng lên Cloudinary.</p>
-        <div id="pendingProofList" style="margin-bottom: 10px;"></div>
-        <input id="proofNoteInput" type="text" placeholder="Ghi chú cho phiên học (VD: Xong 15 bài tập hàm số)..." style="margin-bottom: 10px;" />
-        <input id="proofFileInput" type="file" accept="image/*" style="margin-bottom: 12px;" />
-        <button type="button" id="submitProofBtn" onclick="submitProofPhoto()">Gửi ảnh minh chứng</button>
-        <div id="proofStatus" class="status-msg"></div>
+        <div id="proofSubmissionCard" class="hidden">
+          <hr class="divider" />
+          <h3>Nộp ảnh minh chứng phiên học (Hạn 24h)</h3>
+          <p>Quá 24 giờ chưa nộp ảnh minh chứng sẽ bị ghi nhận hình phạt học tập ngẫu nhiên. Ảnh minh chứng tải thẳng lên Cloudinary.</p>
+          <div id="proofCountdownBox" style="margin-bottom: 10px;"></div>
+          <input id="proofNoteInput" type="text" placeholder="Ghi chú cho phiên học (VD: Xong 15 bài tập hàm số)..." style="margin-bottom: 10px;" />
+          <input id="proofFileInput" type="file" accept="image/*" style="margin-bottom: 12px;" />
+          <button type="button" id="submitProofBtn" onclick="submitProofPhoto()">Gửi ảnh minh chứng</button>
+          <div id="proofStatus" class="status-msg"></div>
+        </div>
 
         <hr class="divider" />
 
@@ -1114,12 +1131,14 @@
       return Math.round((Date.UTC(a[0], a[1] - 1, a[2]) - Date.UTC(b[0], b[1] - 1, b[2])) / 86400000);
     }
 
-    function formatRemaining24h(isoString) {
+    function formatCountdown24h(isoString) {
       const diffMs = 86400000 - (Date.now() - new Date(isoString || Date.now()).getTime());
-      if (diffMs <= 0) return "Sắp hết hạn";
-      const hrs = Math.floor(diffMs / 3600000);
-      const mins = Math.floor((diffMs % 3600000) / 60000);
-      return `còn ${hrs}h${String(mins).padStart(2, "0")}p`;
+      if (diffMs <= 0) return "00:00:00 (Hết hạn)";
+      const totalSec = Math.floor(diffMs / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
     }
 
     function isOwnerAccount(user) {
@@ -1135,6 +1154,8 @@
     let activeMediaEditorCleanup = null;
     let focusOverlayOpen = false;
     let lockUntilComplete = true;
+    let selectedProofId = "";
+    let proofCountdownTimer = null;
 
     let publicConfig = {
       brandName: "Personal Study Hub",
@@ -1186,6 +1207,74 @@
     let timerInterval = null;
     applyThemeMode(userState.themeMode);
     syncSoundButton();
+
+    function selectPendingProof(id) {
+      selectedProofId = id || "";
+      renderProofSubmissionSection();
+    }
+
+    function updateProofCountdownsOnly() {
+      const list = Array.isArray(userState.pendingProofs) ? userState.pendingProofs : [];
+      if (!list.length) {
+        renderProofSubmissionSection();
+        return;
+      }
+      document.querySelectorAll("[data-proof-countdown]").forEach(el => {
+        const iso = el.getAttribute("data-proof-countdown");
+        el.textContent = formatCountdown24h(iso);
+      });
+    }
+
+    function ensureProofCountdownInterval() {
+      if (proofCountdownTimer) return;
+      proofCountdownTimer = setInterval(() => {
+        const list = Array.isArray(userState.pendingProofs) ? userState.pendingProofs : [];
+        if (!list.length) return;
+        const anyExpired = list.some(p => (Date.now() - new Date(p.createdAt || Date.now()).getTime()) >= 86400000);
+        if (anyExpired && currentUser) {
+          saveUserData();
+        } else {
+          updateProofCountdownsOnly();
+        }
+      }, 1000);
+    }
+
+    function renderProofSubmissionSection() {
+      const card = document.getElementById("proofSubmissionCard");
+      const box = document.getElementById("proofCountdownBox");
+      if (!card || !box) return;
+
+      const list = Array.isArray(userState.pendingProofs) ? userState.pendingProofs : [];
+      if (!list.length) {
+        selectedProofId = "";
+        card.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+
+      if (!selectedProofId || !list.some(p => p.id === selectedProofId)) {
+        selectedProofId = list[0].id;
+      }
+
+      card.classList.remove("hidden");
+      box.innerHTML = list.map(p => {
+        const isSel = p.id === selectedProofId;
+        return `
+          <div class="proof-pending-item ${isSel ? "active-proof" : ""}">
+            <div>
+              <strong>${escapeHtml(p.subject || "Phiên học")}</strong> · ${Number(p.minutes || 25)} phút
+              <div style="font-size: 12px; color: var(--muted);">
+                Hạn nộp còn: <span class="proof-countdown-clock" data-proof-countdown="${escapeHtml(p.createdAt || "")}">${escapeHtml(formatCountdown24h(p.createdAt))}</span>
+              </div>
+            </div>
+            <button type="button" class="small ${isSel ? "" : "secondary"}" onclick="selectPendingProof('${escapeJs(p.id)}')">
+              ${isSel ? "Đang chọn nộp" : "Chọn phiên này"}
+            </button>
+          </div>
+        `;
+      }).join("");
+      ensureProofCountdownInterval();
+    }
 
     function recordProofHistoryItem({ category, title, note, photoUrl }) {
       if (!Array.isArray(userState.proofHistory)) userState.proofHistory = [];
@@ -1813,7 +1902,7 @@
       document.getElementById(tabId).classList.remove("hidden");
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
-      if (tabId === "studyTab") renderProofHistory();
+      if (tabId === "studyTab") { renderProofSubmissionSection(); renderProofHistory(); }
       if (tabId === "boardTab") { syncAnonymousUI(); loadLeaderboard(); }
       if (tabId === "examsTab") renderExams();
       if (tabId === "journalTab") renderJournals();
@@ -2072,7 +2161,10 @@
       const alertsEl = document.getElementById("studyAlerts");
       const alerts = [];
       if ((userState.pendingProofs || []).length > 0) {
-        alerts.push(`<div class="notice-banner danger"><strong>Có ${userState.pendingProofs.length} phiên học chờ ảnh minh chứng trong 24 giờ.</strong> Quá hạn sẽ bị ghi nhận hình phạt.</div>`);
+        const firstProof = userState.pendingProofs[0];
+        alerts.push(
+          `<div class="notice-banner danger"><strong>Có ${userState.pendingProofs.length} phiên học chờ ảnh minh chứng.</strong> Hạn còn: <span class="proof-countdown-clock" data-proof-countdown="${escapeHtml(firstProof.createdAt || "")}">${escapeHtml(formatCountdown24h(firstProof.createdAt))}</span>.</div>`
+        );
       }
       const openPenalties = (userState.penaltyHistory || []).filter(p => !p.completed);
       if (openPenalties.length > 0) {
@@ -2087,12 +2179,7 @@
       const penBadge = document.getElementById("openPenaltyBadge");
       if (penBadge) penBadge.textContent = openPenalties.length > 0 ? `${openPenalties.length} đang chờ` : "0 đang chờ";
 
-      const proofListEl = document.getElementById("pendingProofList");
-      if (proofListEl) {
-        proofListEl.innerHTML = (userState.pendingProofs || []).map(p =>
-          `<div class="badge-pill" style="margin-right:6px;">${escapeHtml(p.subject || "Phiên học")} · ${Number(p.minutes || 25)} phút (${formatRemaining24h(p.createdAt)})</div>`
-        ).join("");
-      }
+      renderProofSubmissionSection();
 
       const chEl = document.getElementById("challengesList");
       if (chEl) {
@@ -2260,6 +2347,7 @@
       applyAccentColor(userState.accentColor || "#f59e0b");
 
       updateStatsUI();
+      renderProofSubmissionSection();
       renderProofHistory();
       renderJournals();
       renderExams();
@@ -2518,15 +2606,18 @@
       userState.completedSessions = Number(userState.completedSessions || 0) + 1;
       userState.studyLogs.push({ dayKey: todayKey(0), minutes: credited, subject: subj });
 
-      userState.pendingProofs.unshift({
+      const newProof = {
         id: "proof_" + Date.now(),
         subject: subj,
         minutes: credited,
         createdAt: new Date().toISOString()
-      });
+      };
+      userState.pendingProofs.unshift(newProof);
+      selectedProofId = newProof.id;
 
       if (hintEl) hintEl.textContent = `Đã cộng ${credited} phút (${subj}). Hãy nộp ảnh minh chứng trong 24h.`;
       saveUserData();
+      renderProofSubmissionSection();
       playCompletionChime();
       alert(`Hoàn thành phiên học ${credited} phút (${subj})! Hãy nộp ảnh minh chứng trong vòng 24 giờ.`);
     }
@@ -2636,8 +2727,14 @@
         const finalFile = res?.file || rawFile;
         statusEl.textContent = "Đang tải ảnh minh chứng lên Cloudinary...";
         const photoUrl = await uploadMediaToCloudinary(finalFile, "image");
-        const firstPending = (userState.pendingProofs || []).shift();
-        const subject = (firstPending && firstPending.subject) || document.getElementById("subjectInput").value.trim() || "Phiên học";
+
+        const list = Array.isArray(userState.pendingProofs) ? userState.pendingProofs : [];
+        let targetIdx = list.findIndex(p => p.id === selectedProofId);
+        if (targetIdx < 0 && list.length > 0) targetIdx = 0;
+        const matchedProof = targetIdx >= 0 ? list.splice(targetIdx, 1)[0] : null;
+        selectedProofId = list[0]?.id || "";
+
+        const subject = (matchedProof && matchedProof.subject) || document.getElementById("subjectInput").value.trim() || "Phiên học";
         recordProofHistoryItem({
           category: "Phiên học",
           title: `Minh chứng: ${subject}`,
@@ -2645,6 +2742,7 @@
           photoUrl
         });
         await saveUserData();
+        renderProofSubmissionSection();
         renderProofHistory();
         fileInput.value = "";
         document.getElementById("proofNoteInput").value = "";
