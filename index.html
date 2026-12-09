@@ -17,6 +17,7 @@
       --accent-blend: #f59e0b;
       --primary-soft: color-mix(in srgb, var(--primary) 16%, #ffffff);
       --pill-text: color-mix(in srgb, var(--primary) 88%, #090d16);
+      --primary-pastel: color-mix(in srgb, var(--primary) 45%, #ffffff);
       --atelier-main: color-mix(in srgb, var(--primary) 26%, transparent);
       --atelier-secondary: color-mix(in srgb, var(--accent-blend) 24%, transparent);
       --bg: #eef2f8;
@@ -428,9 +429,12 @@
 
     .timer-display {
       font-size: 48px; font-weight: 900; font-variant-numeric: tabular-nums;
-      color: var(--text); margin: 10px 0 14px; letter-spacing: -0.03em;
+      color: var(--primary); margin: 10px 0 14px; letter-spacing: -0.03em;
     }
-    [data-theme="dark"] .timer-display { color: #ffffff; }
+    [data-theme="dark"] .timer-display {
+      color: var(--primary-pastel);
+      text-shadow: 0 0 18px color-mix(in srgb, var(--primary-pastel) 35%, transparent);
+    }
 
     .focus-fullscreen {
       position: fixed; inset: 0; z-index: 980; isolation: isolate;
@@ -472,9 +476,12 @@
 
     .focus-timer-display {
       font-size: clamp(54px, 14vw, 88px); font-weight: 900; font-variant-numeric: tabular-nums;
-      color: var(--text); line-height: 1.05; margin: 14px 0 20px; letter-spacing: -0.03em;
+      color: var(--primary); line-height: 1.05; margin: 14px 0 20px; letter-spacing: -0.03em;
     }
-    [data-theme="dark"] .focus-timer-display { color: #ffffff; }
+    [data-theme="dark"] .focus-timer-display {
+      color: var(--primary-pastel);
+      text-shadow: 0 0 22px color-mix(in srgb, var(--primary-pastel) 35%, transparent);
+    }
 
     .mini-timer-fab {
       position: fixed; right: 16px; bottom: 16px; z-index: 940;
@@ -915,7 +922,7 @@
         </div>
 
         <div style="margin-bottom: 14px;">
-          <label>1. Màu chủ đạo (nút, chữ theo màu chủ đạo ở nền sáng & dải loang chính)</label>
+          <label>1. Màu chủ đạo (nút, đồng hồ & dải loang chính)</label>
           <div class="row" id="colorSwatches" style="margin-top: 6px;">
             <button type="button" class="color-swatch active" data-color="#2563eb" style="background: #2563eb;" onclick="selectThemeColor('#2563eb', this)" aria-label="Xanh dương"></button>
             <button type="button" class="color-swatch" data-color="#0d9488" style="background: #0d9488;" onclick="selectThemeColor('#0d9488', this)" aria-label="Xanh ngọc"></button>
