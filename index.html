@@ -220,13 +220,38 @@
     button.danger:hover:not(:disabled) { background: #fecaca; }
     button.small { padding: 7px 12px; font-size: 13px; border-radius: 10px; }
 
+    /* ================= 1. NHIỆM VỤ HẰNG NGÀY (CHECKLIST PLANNER) ================= */
+    .planner-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 16px; padding: 12px 14px; margin-bottom: 14px;
+    }
+    .planner-progress-wrap {
+      width: 100%; height: 8px; border-radius: 999px;
+      background: var(--border); overflow: hidden; margin-top: 8px;
+    }
+    .planner-progress-fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary), var(--accent-blend));
+      transition: width 0.25s ease;
+    }
+    .planner-quick-add {
+      background: color-mix(in srgb, var(--primary) 5%, var(--surface-subtle));
+      border: 1.5px dashed color-mix(in srgb, var(--primary) 35%, var(--border));
+      border-radius: 16px; padding: 14px;
+    }
     .task-item {
       display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-      padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px;
-      background: var(--surface-subtle); margin-top: 10px;
+      padding: 12px 14px; border: 1px solid var(--border); border-left: 4px solid var(--primary);
+      border-radius: 14px; background: var(--surface-subtle); margin-top: 10px;
     }
-    .task-item.done { opacity: 0.85; }
+    .task-item.done { border-left-color: #22c55e; opacity: 0.85; }
     .task-title.done { text-decoration: line-through; color: var(--muted); }
+    .task-tag {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary); margin-left: 6px;
+    }
     .task-status-btn.is-done {
       background: #dcfce7; color: #166534; border: 1.5px solid #86efac;
     }
@@ -235,6 +260,63 @@
     }
     .task-status-btn.is-todo {
       background: var(--surface); color: var(--text); border: 1.5px solid var(--border);
+    }
+
+    /* ================= 2. THI CỬ & LỖI SAI (SCOREBOARD & ERROR LOG) ================= */
+    .exam-create-strip {
+      background: linear-gradient(125deg, color-mix(in srgb, var(--accent-blend) 11%, var(--surface-subtle)), var(--surface-subtle));
+      border: 1px solid color-mix(in srgb, var(--accent-blend) 32%, var(--border));
+      border-radius: 16px; padding: 14px;
+    }
+    .exam-card {
+      border: 1px solid var(--border); border-radius: 18px; padding: 16px;
+      margin-top: 14px; background: var(--surface);
+    }
+    .exam-avg-pill {
+      padding: 5px 12px; border-radius: 12px; font-weight: 800; font-size: 13px;
+      background: color-mix(in srgb, var(--accent-blend) 18%, var(--surface-subtle));
+      color: var(--text); border: 1px solid color-mix(in srgb, var(--accent-blend) 45%, var(--border));
+    }
+    .exam-sub-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; margin-top: 10px;
+    }
+    .exam-score-chip {
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 12px; padding: 9px 11px;
+    }
+    .exam-mistake-box {
+      margin-top: 12px; padding: 12px; border-radius: 14px;
+      background: color-mix(in srgb, var(--danger) 5%, var(--surface-subtle));
+      border: 1px solid color-mix(in srgb, var(--danger) 24%, var(--border));
+    }
+
+    /* ================= 3. NHẬT KÝ ẢNH / VIDEO (MEMORY STUDIO) ================= */
+    .journal-composer {
+      background: linear-gradient(160deg, color-mix(in srgb, var(--primary) 7%, var(--surface-subtle)), var(--surface-subtle));
+      border: 1px solid var(--border); border-radius: 18px; padding: 16px;
+    }
+    .journal-dropzone {
+      border: 1.5px dashed var(--border); border-radius: 14px; padding: 10px 12px;
+      background: var(--surface);
+    }
+    .journal-filter-bar {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    }
+    .journal-chip-btn {
+      padding: 6px 12px; font-size: 12px; border-radius: 999px;
+      background: var(--surface-subtle); color: var(--muted); border: 1px solid var(--border);
+    }
+    .journal-chip-btn.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+    }
+    .journal-entry-card {
+      border: 1px solid var(--border); border-radius: 18px; padding: 16px;
+      margin-top: 14px; background: var(--surface-subtle);
+    }
+    .journal-date-ribbon {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary); margin-bottom: 6px;
     }
 
     .auth-box { max-width: 440px; margin: 32px auto; padding: 26px 22px; }
@@ -761,91 +843,98 @@
         <div id="proofHistoryList"></div>
       </div>
 
+      <!-- 1. NHIỆM VỤ HẰNG NGÀY: Bảng kế hoạch từng ngày + thanh tiến độ + nút Đã làm/Chưa làm -->
       <div id="dailyTasksTab" class="card hidden">
-        <div class="between" style="margin-bottom: 10px;">
+        <div class="planner-bar">
           <div>
-            <h3 style="margin: 0;">Nhiệm vụ hằng ngày</h3>
-            <p style="margin: 4px 0 0;">Đặt danh sách việc cần làm theo từng ngày và bấm trạng thái Đã làm / Chưa làm ngay cạnh mỗi nhiệm vụ.</p>
+            <div class="between" style="gap: 8px; justify-content: flex-start;">
+              <h3 style="margin: 0;">Kế hoạch nhiệm vụ theo ngày</h3>
+              <span class="badge-pill" id="taskProgressBadge" style="margin: 0;">0 / 0 đã làm (0%)</span>
+            </div>
+            <div id="taskListHeading" style="font-size: 13px; color: var(--muted); margin-top: 2px;">Nhiệm vụ hôm nay</div>
           </div>
-          <span class="badge-pill" id="taskProgressBadge" style="margin: 0;">0 / 0 đã làm</span>
-        </div>
-
-        <div class="row" style="margin-bottom: 10px;">
-          <div style="flex: 1; min-width: 150px;">
-            <label for="taskDateInput">Ngày áp dụng</label>
-            <input id="taskDateInput" type="date" onchange="renderDailyTasks()" />
+          <div class="row" style="gap: 6px;">
+            <button type="button" class="secondary small" onclick="shiftSelectedTaskDate(-1)">← Hôm qua</button>
+            <button type="button" class="secondary small" onclick="setTaskDateToToday()">Hôm nay</button>
+            <button type="button" class="secondary small" onclick="shiftSelectedTaskDate(1)">Ngày mai →</button>
           </div>
-          <div style="flex: 1; min-width: 160px;">
-            <label for="taskSubjectInput">Môn / Nhãn (tùy chọn)</label>
-            <input id="taskSubjectInput" type="text" placeholder="VD: Toán, Tiếng Anh..." />
-          </div>
-          <div style="flex: 2; min-width: 220px;">
-            <label for="taskTitleInput">Nội dung nhiệm vụ</label>
-            <input id="taskTitleInput" type="text" placeholder="VD: Làm xong 20 câu trắc nghiệm mũ - logarit..." onkeydown="if(event.key==='Enter')addDailyTask()" />
+          <div class="planner-progress-wrap">
+            <div class="planner-progress-fill" id="taskProgressBar" style="width: 0%;"></div>
           </div>
         </div>
 
-        <div class="row">
-          <button type="button" onclick="addDailyTask()">+ Thêm nhiệm vụ</button>
-          <button type="button" class="secondary small" onclick="setTaskDateToToday()">Hôm nay</button>
+        <div class="planner-quick-add">
+          <div class="row" style="margin-bottom: 10px;">
+            <div style="flex: 1; min-width: 150px;">
+              <label for="taskDateInput">Ngày xem / đặt nhiệm vụ</label>
+              <input id="taskDateInput" type="date" onchange="renderDailyTasks()" />
+            </div>
+            <div style="flex: 1; min-width: 150px;">
+              <label for="taskSubjectInput">Môn / Nhãn</label>
+              <input id="taskSubjectInput" type="text" placeholder="VD: Toán, Anh..." />
+            </div>
+            <div style="flex: 2; min-width: 220px;">
+              <label for="taskTitleInput">Đầu việc cần làm</label>
+              <input id="taskTitleInput" type="text" placeholder="VD: Làm xong 20 câu trắc nghiệm mũ - logarit..." onkeydown="if(event.key==='Enter')addDailyTask()" />
+            </div>
+          </div>
+          <div class="row">
+            <button type="button" onclick="addDailyTask()">+ Thêm vào ngày này</button>
+            <select id="taskFilterSelect" onchange="renderDailyTasks()" style="width: auto; padding: 8px 12px; font-size: 13px;">
+              <option value="all">Hiển thị: Tất cả</option>
+              <option value="todo">Chỉ: Chưa làm</option>
+              <option value="done">Chỉ: Đã làm</option>
+            </select>
+          </div>
+          <div id="dailyTaskStatus" class="status-msg"></div>
         </div>
-        <div id="dailyTaskStatus" class="status-msg"></div>
 
-        <hr class="divider" />
-
-        <div class="between" style="margin-bottom: 8px;">
-          <h3 id="taskListHeading" style="margin: 0;">Danh sách nhiệm vụ</h3>
-          <select id="taskFilterSelect" onchange="renderDailyTasks()" style="width: auto; padding: 7px 10px; font-size: 13px;">
-            <option value="all">Tất cả</option>
-            <option value="todo">Chưa làm</option>
-            <option value="done">Đã làm</option>
-          </select>
-        </div>
         <div id="dailyTasksList"></div>
       </div>
 
+      <!-- 2. THI CỬ & LỖI SAI: Thanh tạo kỳ thi ngang + thẻ điểm số & sổ tay lỗi sai tách biệt -->
       <div id="examsTab" class="card hidden">
-        <h3>Tạo kỳ thi mới</h3>
-        <div class="row" style="margin-bottom: 10px;">
-          <input id="examNameInput" type="text" placeholder="Tên kỳ thi (VD: Giữa kỳ 1, Thi thử...)" style="flex: 2; min-width: 200px;" />
-          <input id="examDateInput" type="date" style="flex: 1; min-width: 150px;" />
-          <input id="examNoteInput" type="text" placeholder="Ghi chú chặng..." style="flex: 1; min-width: 150px;" />
+        <div class="exam-create-strip">
+          <h3 style="margin: 0 0 10px;">Lên lịch kỳ thi mới</h3>
+          <div class="row" style="margin-bottom: 10px;">
+            <input id="examNameInput" type="text" placeholder="Tên kỳ thi (VD: Giữa kỳ 1, Thi thử...)" style="flex: 2; min-width: 190px;" />
+            <input id="examDateInput" type="date" style="flex: 1; min-width: 145px;" />
+            <input id="examNoteInput" type="text" placeholder="Ghi chú chặng..." style="flex: 1.4; min-width: 150px;" />
+            <button type="button" onclick="createExam()">+ Tạo kỳ thi</button>
+          </div>
+          <div id="examStatus" class="status-msg" style="margin-top: 0;"></div>
         </div>
-        <button type="button" onclick="createExam()">+ Tạo kỳ thi</button>
-        <div id="examStatus" class="status-msg"></div>
 
-        <hr class="divider" />
-        <h3>Danh sách kỳ thi, Điểm môn & Sổ tay lỗi sai</h3>
         <div id="examsList"></div>
       </div>
 
+      <!-- 3. NHẬT KÝ ẢNH / VIDEO: Khung sáng tác nhật ký + bộ lọc chip + thẻ nhật ký có nhãn thời gian -->
       <div id="journalTab" class="card hidden">
-        <h3>Đăng nhật ký mới</h3>
-        <input id="journalTitleInput" type="text" placeholder="Tiêu đề nhật ký hôm nay..." style="margin-bottom: 10px;" />
-        <textarea id="journalContentInput" placeholder="Viết cảm nghĩ, bài học hoặc khoảnh khắc đáng nhớ..." style="margin-bottom: 10px;"></textarea>
-        <div class="row" style="margin-bottom: 12px;">
-          <div style="flex: 1; min-width: 210px;">
-            <label for="journalPhotoInput">Ảnh nhật ký (hỗ trợ xoay & cắt khung ảnh)</label>
-            <input id="journalPhotoInput" type="file" accept="image/*" />
+        <div class="journal-composer">
+          <h3 style="margin: 0 0 10px;">Ghi chép nhật ký & Kỷ niệm</h3>
+          <input id="journalTitleInput" type="text" placeholder="Tiêu đề nhật ký hôm nay..." style="margin-bottom: 10px;" />
+          <textarea id="journalContentInput" placeholder="Viết cảm nghĩ, bài học hoặc khoảnh khắc đáng nhớ..." style="margin-bottom: 10px;"></textarea>
+          <div class="row" style="margin-bottom: 12px;">
+            <div class="journal-dropzone" style="flex: 1; min-width: 210px;">
+              <label for="journalPhotoInput">📷 Ảnh nhật ký (xoay & cắt khung)</label>
+              <input id="journalPhotoInput" type="file" accept="image/*" />
+            </div>
+            <div class="journal-dropzone" style="flex: 1; min-width: 210px;">
+              <label for="journalVideoInput">🎬 Video nhật ký (xoay, cắt khung & độ dài)</label>
+              <input id="journalVideoInput" type="file" accept="video/*" />
+            </div>
           </div>
-          <div style="flex: 1; min-width: 210px;">
-            <label for="journalVideoInput">Video nhật ký (xoay khung, cắt khung & độ dài, giữ tiếng)</label>
-            <input id="journalVideoInput" type="file" accept="video/*" />
-          </div>
+          <button type="button" id="addJournalBtn" onclick="addJournalEntry()">Đăng nhật ký</button>
+          <div id="journalStatus" class="status-msg"></div>
         </div>
-        <button type="button" id="addJournalBtn" onclick="addJournalEntry()">Lưu nhật ký</button>
-        <div id="journalStatus" class="status-msg"></div>
 
-        <hr class="divider" />
-        <div class="between" style="margin-bottom: 8px;">
-          <h3 style="margin: 0;">Nhật ký đã lưu</h3>
-          <div class="row">
-            <select id="journalFilterSelect" onchange="renderJournals()" style="width: auto; padding: 7px 10px; font-size: 13px;">
-              <option value="all">Tất cả</option>
-              <option value="photo">Có ảnh</option>
-              <option value="video">Có video</option>
-            </select>
-            <input id="journalSearchInput" type="text" placeholder="Tìm nhật ký..." oninput="renderJournals()" style="width: 170px; padding: 7px 10px; font-size: 13px;" />
+        <div class="between" style="margin: 18px 0 6px;">
+          <h3 style="margin: 0;">Dòng nhật ký đã lưu</h3>
+          <div class="journal-filter-bar">
+            <button type="button" class="journal-chip-btn active" data-jfilter="all" onclick="setJournalFilter('all', this)">Tất cả</button>
+            <button type="button" class="journal-chip-btn" data-jfilter="photo" onclick="setJournalFilter('photo', this)">Có ảnh</button>
+            <button type="button" class="journal-chip-btn" data-jfilter="video" onclick="setJournalFilter('video', this)">Có video</button>
+            <input id="journalSearchInput" type="text" placeholder="Tìm nhật ký..." oninput="renderJournals()" style="width: 165px; padding: 7px 11px; font-size: 13px; border-radius: 999px;" />
           </div>
         </div>
         <div id="journalList"></div>
@@ -1217,6 +1306,7 @@
     let lockUntilComplete = true;
     let selectedProofId = "";
     let proofCountdownTimer = null;
+    let activeJournalFilter = "all";
 
     let publicConfig = {
       brandName: "Personal Study Hub",
@@ -1276,6 +1366,14 @@
         inp.value = todayKey(0);
         renderDailyTasks();
       }
+    }
+
+    function shiftSelectedTaskDate(delta) {
+      const inp = document.getElementById("taskDateInput");
+      if (!inp) return;
+      const cur = inp.value || todayKey(0);
+      inp.value = shiftDayKey(cur, delta);
+      renderDailyTasks();
     }
 
     async function addDailyTask() {
@@ -1353,14 +1451,19 @@
         .filter(t => (t.dayKey || todayKey(0)) === selectedDay);
 
       const doneCount = allForDay.filter(t => Boolean(t.done)).length;
+      const pct = allForDay.length ? Math.round((doneCount / allForDay.length) * 100) : 0;
+
       const badgeEl = document.getElementById("taskProgressBadge");
-      if (badgeEl) badgeEl.textContent = `${doneCount} / ${allForDay.length} đã làm`;
+      if (badgeEl) badgeEl.textContent = `${doneCount} / ${allForDay.length} đã làm (${pct}%)`;
+
+      const barEl = document.getElementById("taskProgressBar");
+      if (barEl) barEl.style.width = `${pct}%`;
 
       const headingEl = document.getElementById("taskListHeading");
       if (headingEl) {
         headingEl.textContent = selectedDay === todayKey(0)
-          ? `Nhiệm vụ hôm nay (${selectedDay})`
-          : `Nhiệm vụ ngày ${selectedDay}`;
+          ? `Đang xem hôm nay (${selectedDay})`
+          : `Đang xem ngày ${selectedDay}`;
       }
 
       let visibleItems = allForDay;
@@ -1368,7 +1471,7 @@
       if (filterVal === "todo") visibleItems = allForDay.filter(t => !Boolean(t.done));
 
       if (!visibleItems.length) {
-        listEl.innerHTML = `<p>Chưa có nhiệm vụ nào phù hợp cho ngày ${escapeHtml(selectedDay)}.</p>`;
+        listEl.innerHTML = `<p style="margin-top: 12px;">Chưa có nhiệm vụ nào phù hợp cho ngày ${escapeHtml(selectedDay)}.</p>`;
         return;
       }
 
@@ -1377,9 +1480,12 @@
         return `
           <div class="task-item ${isDone ? "done" : ""}">
             <div style="flex: 1; min-width: 200px;">
-              <div class="task-title ${isDone ? "done" : ""}" style="font-weight: 600; font-size: 15px;">${escapeHtml(t.title)}</div>
-              <div style="font-size: 12px; color: var(--muted); margin-top: 3px;">
-                Ngày: ${escapeHtml(t.dayKey || selectedDay)}${t.subject ? ` · Môn: <strong>${escapeHtml(t.subject)}</strong>` : ""}
+              <div class="task-title ${isDone ? "done" : ""}" style="font-weight: 600; font-size: 15px;">
+                ${escapeHtml(t.title)}
+                ${t.subject ? `<span class="task-tag">${escapeHtml(t.subject)}</span>` : ""}
+              </div>
+              <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">
+                Ngày: ${escapeHtml(t.dayKey || selectedDay)}
               </div>
             </div>
             <div class="row" style="gap: 6px;">
@@ -3067,60 +3173,84 @@
       if (!el) return;
       const list = userState.exams || [];
       if (!list.length) {
-        el.innerHTML = "<p>Chưa có kỳ thi nào. Hãy tạo kỳ thi để theo dõi điểm và sổ tay lỗi sai.</p>";
+        el.innerHTML = "<p style='margin-top: 12px;'>Chưa có kỳ thi nào. Hãy tạo kỳ thi để theo dõi điểm và sổ tay lỗi sai.</p>";
         return;
       }
       el.innerHTML = list.map(ex => {
         const scores = (ex.subjects || []).map(s => Number(s.score)).filter(n => !Number.isNaN(n));
         const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2) : "—";
+        const daysLeft = ex.examDate ? diffDays(ex.examDate, todayKey(0)) : null;
+        const countdownLabel = daysLeft === null ? ""
+          : daysLeft > 0 ? `Còn ${daysLeft} ngày`
+          : daysLeft === 0 ? "Hôm nay thi"
+          : `Đã qua ${Math.abs(daysLeft)} ngày`;
+
         return `
-          <div class="journal-item">
+          <div class="exam-card">
             <div class="between">
               <div>
-                <strong>${escapeHtml(ex.name)}</strong>
-                <div style="font-size: 12px; color: var(--muted);">${escapeHtml(ex.examDate || "")} ${ex.note ? `· ${escapeHtml(ex.note)}` : ""} · Điểm TB: <strong>${avg}</strong></div>
+                <div class="row" style="gap: 8px; margin-bottom: 4px;">
+                  <strong style="font-size: 16px;">${escapeHtml(ex.name)}</strong>
+                  ${countdownLabel ? `<span class="badge-pill" style="margin: 0;">${escapeHtml(countdownLabel)}</span>` : ""}
+                </div>
+                <div style="font-size: 12px; color: var(--muted);">Ngày thi: ${escapeHtml(ex.examDate || "")} ${ex.note ? `· ${escapeHtml(ex.note)}` : ""}</div>
               </div>
               <div class="row" style="gap: 6px;">
+                <span class="exam-avg-pill">ĐTB: ${avg}</span>
                 <button type="button" class="secondary small" onclick="editExam('${escapeJs(ex.id)}')">Sửa</button>
                 <button type="button" class="danger small" onclick="deleteExam('${escapeJs(ex.id)}')">Xóa</button>
               </div>
             </div>
-            <div class="row" style="margin-top: 10px;">
-              <input id="subName_${escapeHtml(ex.id)}" type="text" placeholder="Tên môn..." style="flex: 2; min-width: 140px;" />
-              <input id="subScore_${escapeHtml(ex.id)}" type="text" inputmode="decimal" placeholder="Điểm (VD: 8.5)" style="flex: 1; min-width: 110px;" />
-              <button type="button" class="small" onclick="addExamScore('${escapeJs(ex.id)}')">+ Điểm</button>
-            </div>
-            ${(ex.subjects || []).map(s => `
-              <div class="between" style="font-size: 13px; margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--border);">
-                <div>• <strong>${escapeHtml(s.name)}</strong>: ${s.score} điểm</div>
-                <div class="row" style="gap: 6px;">
-                  <button type="button" class="secondary small" onclick="editExamScore('${escapeJs(ex.id)}', '${escapeJs(s.id)}')">Sửa</button>
-                  <button type="button" class="danger small" onclick="deleteExamScore('${escapeJs(ex.id)}', '${escapeJs(s.id)}')">Xóa</button>
-                </div>
-              </div>
-            `).join("")}
 
             <div class="row" style="margin-top: 12px;">
-              <input id="errTxt_${escapeHtml(ex.id)}" type="text" placeholder="Lỗi sai / câu cần ôn..." style="flex: 2; min-width: 160px;" />
-              <input id="errFix_${escapeHtml(ex.id)}" type="text" placeholder="Cách sửa / lưu ý..." style="flex: 2; min-width: 150px;" />
-              <button type="button" class="secondary small" onclick="addExamMistake('${escapeJs(ex.id)}')">+ Lỗi sai</button>
+              <input id="subName_${escapeHtml(ex.id)}" type="text" placeholder="Tên môn..." style="flex: 2; min-width: 135px;" />
+              <input id="subScore_${escapeHtml(ex.id)}" type="text" inputmode="decimal" placeholder="Điểm (VD: 8.5)" style="flex: 1; min-width: 105px;" />
+              <button type="button" class="small" onclick="addExamScore('${escapeJs(ex.id)}')">+ Điểm</button>
             </div>
-            ${(ex.mistakes || []).map(m => `
-              <div class="between" style="font-size: 13px; margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--border);">
-                <div>
-                  <div style="${m.done ? "text-decoration: line-through; color: var(--muted);" : ""}"><strong>${escapeHtml(m.text)}</strong></div>
-                  ${m.fixNote ? `<div style="font-size: 12px; color: var(--muted);">${escapeHtml(m.fixNote)}</div>` : ""}
+            <div class="exam-sub-grid">
+              ${(ex.subjects || []).map(s => `
+                <div class="exam-score-chip">
+                  <div style="font-size: 12px; color: var(--muted);">${escapeHtml(s.name)}</div>
+                  <div style="font-size: 17px; font-weight: 800; margin: 2px 0;">${s.score} <span style="font-size: 12px; font-weight: 500; color: var(--muted);">điểm</span></div>
+                  <div class="row" style="gap: 4px; margin-top: 6px;">
+                    <button type="button" class="secondary small" style="padding: 4px 8px; font-size: 11px;" onclick="editExamScore('${escapeJs(ex.id)}', '${escapeJs(s.id)}')">Sửa</button>
+                    <button type="button" class="danger small" style="padding: 4px 8px; font-size: 11px;" onclick="deleteExamScore('${escapeJs(ex.id)}', '${escapeJs(s.id)}')">Xóa</button>
+                  </div>
                 </div>
-                <div class="row" style="gap: 6px;">
-                  <button type="button" class="secondary small" onclick="toggleExamMistake('${escapeJs(ex.id)}', '${escapeJs(m.id)}')">${m.done ? "Đã ôn" : "Ôn xong"}</button>
-                  <button type="button" class="secondary small" onclick="editExamMistake('${escapeJs(ex.id)}', '${escapeJs(m.id)}')">Sửa</button>
-                  <button type="button" class="danger small" onclick="deleteExamMistake('${escapeJs(ex.id)}', '${escapeJs(m.id)}')">Xóa</button>
-                </div>
+              `).join("")}
+            </div>
+
+            <div class="exam-mistake-box">
+              <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px;">Sổ tay lỗi sai kỳ thi</div>
+              <div class="row">
+                <input id="errTxt_${escapeHtml(ex.id)}" type="text" placeholder="Lỗi sai / câu cần ôn..." style="flex: 2; min-width: 150px;" />
+                <input id="errFix_${escapeHtml(ex.id)}" type="text" placeholder="Cách sửa / lưu ý..." style="flex: 2; min-width: 140px;" />
+                <button type="button" class="secondary small" onclick="addExamMistake('${escapeJs(ex.id)}')">+ Lỗi sai</button>
               </div>
-            `).join("")}
+              ${(ex.mistakes || []).map(m => `
+                <div class="between" style="font-size: 13px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);">
+                  <div>
+                    <div style="${m.done ? "text-decoration: line-through; color: var(--muted);" : ""}"><strong>${escapeHtml(m.text)}</strong></div>
+                    ${m.fixNote ? `<div style="font-size: 12px; color: var(--muted);">${escapeHtml(m.fixNote)}</div>` : ""}
+                  </div>
+                  <div class="row" style="gap: 6px;">
+                    <button type="button" class="secondary small" onclick="toggleExamMistake('${escapeJs(ex.id)}', '${escapeJs(m.id)}')">${m.done ? "Đã ôn" : "Ôn xong"}</button>
+                    <button type="button" class="secondary small" onclick="editExamMistake('${escapeJs(ex.id)}', '${escapeJs(m.id)}')">Sửa</button>
+                    <button type="button" class="danger small" onclick="deleteExamMistake('${escapeJs(ex.id)}', '${escapeJs(m.id)}')">Xóa</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
           </div>
         `;
       }).join("");
+    }
+
+    function setJournalFilter(filterVal, btn) {
+      activeJournalFilter = filterVal || "all";
+      document.querySelectorAll(".journal-chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderJournals();
     }
 
     async function addJournalEntry() {
@@ -3211,7 +3341,7 @@
 
     function renderJournals() {
       const listEl = document.getElementById("journalList");
-      const filterType = document.getElementById("journalFilterSelect")?.value || "all";
+      const filterType = activeJournalFilter || "all";
       const kw = (document.getElementById("journalSearchInput")?.value || "").trim().toLowerCase();
 
       let items = Array.isArray(userState.journals) ? userState.journals : [];
@@ -3225,7 +3355,7 @@
       }
 
       if (!items.length) {
-        listEl.innerHTML = "<p>Không tìm thấy nhật ký phù hợp.</p>";
+        listEl.innerHTML = "<p>Chưa có nhật ký nào phù hợp với bộ lọc hiện tại.</p>";
         return;
       }
 
@@ -3238,13 +3368,14 @@
         const videoHtml = j.videoUrl
           ? `<div class="media-preview"><video src="${safeVideo}" controls playsinline preload="metadata"></video></div>`
           : "";
+        const mediaTag = j.videoUrl && j.photoUrl ? "Ảnh + Video" : (j.videoUrl ? "Video" : (j.photoUrl ? "Ảnh" : "Ghi chép"));
 
         return `
-          <div class="journal-item">
+          <div class="journal-entry-card">
             <div class="between">
-              <strong>${escapeHtml(j.title)}</strong>
-              <span style="font-size: 12px; color: var(--muted);">${escapeHtml(j.createdAt || "")}</span>
+              <span class="journal-date-ribbon">${escapeHtml(j.createdAt || "")} · ${escapeHtml(mediaTag)}</span>
             </div>
+            <div style="font-size: 16px; font-weight: 700;">${escapeHtml(j.title)}</div>
             <p style="margin-top: 6px; color: var(--text); white-space: pre-wrap;">${escapeHtml(j.content)}</p>
             ${photoHtml}
             ${videoHtml}
