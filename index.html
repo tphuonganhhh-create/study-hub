@@ -134,6 +134,36 @@
       background: linear-gradient(90deg, var(--primary), var(--accent-blend), var(--primary));
     }
 
+    .profile-hero-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .profile-hero-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .profile-hero-info h2 {
+      font-size: clamp(14.5px, 4.4vw, 20px);
+      line-height: 1.25;
+      margin: 0 0 2px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .profile-hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      width: 100%;
+      margin-top: 12px;
+    }
+
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 
@@ -636,10 +666,10 @@
     </section>
 
     <section id="appSection" class="hidden">
-      <div class="card hero-header-card between">
-        <div class="row">
+      <div class="card hero-header-card">
+        <div class="profile-hero-top">
           <div class="avatar-circle" id="headerAvatar">📚</div>
-          <div>
+          <div class="profile-hero-info">
             <div class="row" style="gap: 6px; margin-bottom: 4px;">
               <span class="badge-pill" id="headerBadge" style="margin-bottom: 0;">Học tập đều đặn · 🔥 0d</span>
               <span class="badge-pill owner hidden" id="ownerBadge" style="margin-bottom: 0;">👑 CHỦ</span>
@@ -648,7 +678,7 @@
             <div id="syncStatus" class="status-msg" style="margin-top: 0;">Đang kết nối...</div>
           </div>
         </div>
-        <div class="row">
+        <div class="profile-hero-actions">
           <button type="button" class="secondary small" id="soundToggleBtn" onclick="toggleSoundAlert()">Chuông: Bật</button>
           <button type="button" class="secondary small" id="headerThemeQuickBtn" onclick="quickToggleThemeMode()">Tối</button>
           <button type="button" class="secondary small" onclick="refreshAllData()">Làm mới</button>
@@ -1090,6 +1120,22 @@
     }
     const auth = firebase.auth();
     const db = firebase.database();
+
+    function fitWelcomeTitleSize() {
+      const el = document.getElementById("welcomeTitle");
+      if (!el) return;
+      el.style.fontSize = "";
+      const maxPx = window.innerWidth <= 480 ? 17 : 20;
+      const minPx = 12;
+      let size = maxPx;
+      el.style.fontSize = size + "px";
+      while (el.scrollWidth > el.clientWidth && size > minPx) {
+        size -= 0.5;
+        el.style.fontSize = size + "px";
+      }
+    }
+
+    window.addEventListener("resize", fitWelcomeTitleSize);
 
     let soundEnabled = localStorage.getItem(SOUND_PREF_STORAGE_KEY) !== "false";
 
@@ -2608,6 +2654,7 @@
       syncOnboardingAndSubjects();
 
       document.getElementById("welcomeTitle").textContent = `Xin chào, ${userState.displayName}`;
+      fitWelcomeTitleSize();
       document.getElementById("displayNameInput").value = userState.displayName;
       document.getElementById("learnerTypeSelect").value = userState.learnerType || "Học sinh";
       document.getElementById("checkinMethodSelect").value = userState.checkinMethod || "direct";
@@ -3551,6 +3598,7 @@
       applyAccentColor(userState.accentColor || "#f59e0b");
 
       document.getElementById("welcomeTitle").textContent = `Xin chào, ${userState.displayName}`;
+      fitWelcomeTitleSize();
       renderAvatarBadge(document.getElementById("headerAvatar"), userState.displayName, userState.avatarUrl);
       renderAvatarBadge(document.getElementById("settingsAvatar"), userState.displayName, userState.avatarUrl);
       renderSiteLogo();
@@ -3739,6 +3787,7 @@
         document.getElementById("authSection").classList.add("hidden");
         document.getElementById("appSection").classList.remove("hidden");
         await loadUserData(user.uid);
+        fitWelcomeTitleSize();
       } else {
         setFocusOverlayVisible(false);
         userState = createFreshUserState();
