@@ -220,6 +220,23 @@
     button.danger:hover:not(:disabled) { background: #fecaca; }
     button.small { padding: 7px 12px; font-size: 13px; border-radius: 10px; }
 
+    .task-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px;
+      background: var(--surface-subtle); margin-top: 10px;
+    }
+    .task-item.done { opacity: 0.85; }
+    .task-title.done { text-decoration: line-through; color: var(--muted); }
+    .task-status-btn.is-done {
+      background: #dcfce7; color: #166534; border: 1.5px solid #86efac;
+    }
+    [data-theme="dark"] .task-status-btn.is-done {
+      background: rgba(22, 101, 52, 0.35); color: #86efac; border-color: rgba(134, 239, 172, 0.45);
+    }
+    .task-status-btn.is-todo {
+      background: var(--surface); color: var(--text); border: 1.5px solid var(--border);
+    }
+
     .auth-box { max-width: 440px; margin: 32px auto; padding: 26px 22px; }
 
     .badge-pill {
@@ -656,6 +673,7 @@
 
       <div class="tabs" id="mainTabs">
         <button type="button" class="tab-btn active" data-tab="studyTab" onclick="switchTab('studyTab', this)">Phiên học & Minh chứng</button>
+        <button type="button" class="tab-btn" data-tab="dailyTasksTab" onclick="switchTab('dailyTasksTab', this)">Nhiệm vụ hằng ngày</button>
         <button type="button" class="tab-btn" data-tab="examsTab" onclick="switchTab('examsTab', this)">Thi cử & Lỗi sai</button>
         <button type="button" class="tab-btn" data-tab="journalTab" onclick="switchTab('journalTab', this)">Nhật ký ảnh / video</button>
         <button type="button" class="tab-btn" data-tab="boardTab" onclick="switchTab('boardTab', this)">Bảng xếp hạng</button>
@@ -741,6 +759,49 @@
 
         <h3>Lịch sử minh chứng đã nộp</h3>
         <div id="proofHistoryList"></div>
+      </div>
+
+      <div id="dailyTasksTab" class="card hidden">
+        <div class="between" style="margin-bottom: 10px;">
+          <div>
+            <h3 style="margin: 0;">Nhiệm vụ hằng ngày</h3>
+            <p style="margin: 4px 0 0;">Đặt danh sách việc cần làm theo từng ngày và bấm trạng thái Đã làm / Chưa làm ngay cạnh mỗi nhiệm vụ.</p>
+          </div>
+          <span class="badge-pill" id="taskProgressBadge" style="margin: 0;">0 / 0 đã làm</span>
+        </div>
+
+        <div class="row" style="margin-bottom: 10px;">
+          <div style="flex: 1; min-width: 150px;">
+            <label for="taskDateInput">Ngày áp dụng</label>
+            <input id="taskDateInput" type="date" onchange="renderDailyTasks()" />
+          </div>
+          <div style="flex: 1; min-width: 160px;">
+            <label for="taskSubjectInput">Môn / Nhãn (tùy chọn)</label>
+            <input id="taskSubjectInput" type="text" placeholder="VD: Toán, Tiếng Anh..." />
+          </div>
+          <div style="flex: 2; min-width: 220px;">
+            <label for="taskTitleInput">Nội dung nhiệm vụ</label>
+            <input id="taskTitleInput" type="text" placeholder="VD: Làm xong 20 câu trắc nghiệm mũ - logarit..." onkeydown="if(event.key==='Enter')addDailyTask()" />
+          </div>
+        </div>
+
+        <div class="row">
+          <button type="button" onclick="addDailyTask()">+ Thêm nhiệm vụ</button>
+          <button type="button" class="secondary small" onclick="setTaskDateToToday()">Hôm nay</button>
+        </div>
+        <div id="dailyTaskStatus" class="status-msg"></div>
+
+        <hr class="divider" />
+
+        <div class="between" style="margin-bottom: 8px;">
+          <h3 id="taskListHeading" style="margin: 0;">Danh sách nhiệm vụ</h3>
+          <select id="taskFilterSelect" onchange="renderDailyTasks()" style="width: auto; padding: 7px 10px; font-size: 13px;">
+            <option value="all">Tất cả</option>
+            <option value="todo">Chưa làm</option>
+            <option value="done">Đã làm</option>
+          </select>
+        </div>
+        <div id="dailyTasksList"></div>
       </div>
 
       <div id="examsTab" class="card hidden">
@@ -1188,6 +1249,7 @@
         penaltyHistory: [],
         completedChallenges: [],
         personalSubjects: [],
+        dailyTasks: [],
         exams: [],
         journals: [],
         timer: {
@@ -1207,6 +1269,130 @@
     let timerInterval = null;
     applyThemeMode(userState.themeMode);
     syncSoundButton();
+
+    function setTaskDateToToday() {
+      const inp = document.getElementById("taskDateInput");
+      if (inp) {
+        inp.value = todayKey(0);
+        renderDailyTasks();
+      }
+    }
+
+    async function addDailyTask() {
+      const dateInp = document.getElementById("taskDateInput");
+      const subjInp = document.getElementById("taskSubjectInput");
+      const titleInp = document.getElementById("taskTitleInput");
+      const statusEl = document.getElementById("dailyTaskStatus");
+
+      const dayKey = (dateInp && dateInp.value) || todayKey(0);
+      const subject = (subjInp && subjInp.value.trim()) || "";
+      const title = (titleInp && titleInp.value.trim()) || "";
+
+      if (!title) {
+        if (statusEl) statusEl.textContent = "Hãy nhập nội dung nhiệm vụ trước.";
+        return;
+      }
+
+      if (!Array.isArray(userState.dailyTasks)) userState.dailyTasks = [];
+      userState.dailyTasks.unshift({
+        id: "task_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        dayKey,
+        subject,
+        title,
+        done: false
+      });
+
+      if (titleInp) titleInp.value = "";
+      if (statusEl) statusEl.textContent = `Đã thêm nhiệm vụ cho ngày ${dayKey}.`;
+      await saveUserData();
+      renderDailyTasks();
+    }
+
+    async function toggleDailyTaskDone(taskId) {
+      const item = (userState.dailyTasks || []).find(t => t.id === taskId);
+      if (!item) return;
+      item.done = !Boolean(item.done);
+      await saveUserData();
+      renderDailyTasks();
+    }
+
+    async function editDailyTask(taskId) {
+      const item = (userState.dailyTasks || []).find(t => t.id === taskId);
+      if (!item) return;
+      const nextTitle = prompt("Sửa nội dung nhiệm vụ:", item.title || "");
+      if (nextTitle === null) return;
+      const nextSubj = prompt("Sửa môn / nhãn (để trống nếu không cần):", item.subject || "");
+      if (nextSubj === null) return;
+      const nextDay = prompt("Sửa ngày áp dụng (YYYY-MM-DD):", item.dayKey || todayKey(0));
+      if (nextDay === null) return;
+
+      item.title = nextTitle.trim() || item.title;
+      item.subject = nextSubj.trim();
+      item.dayKey = nextDay.trim() || item.dayKey;
+      await saveUserData();
+      renderDailyTasks();
+    }
+
+    async function deleteDailyTask(taskId) {
+      if (!confirm("Xóa nhiệm vụ này?")) return;
+      userState.dailyTasks = (userState.dailyTasks || []).filter(t => t.id !== taskId);
+      await saveUserData();
+      renderDailyTasks();
+    }
+
+    function renderDailyTasks() {
+      const listEl = document.getElementById("dailyTasksList");
+      if (!listEl) return;
+
+      const dateInp = document.getElementById("taskDateInput");
+      if (dateInp && !dateInp.value) dateInp.value = todayKey(0);
+      const selectedDay = (dateInp && dateInp.value) || todayKey(0);
+      const filterVal = document.getElementById("taskFilterSelect")?.value || "all";
+
+      const allForDay = (Array.isArray(userState.dailyTasks) ? userState.dailyTasks : [])
+        .filter(t => (t.dayKey || todayKey(0)) === selectedDay);
+
+      const doneCount = allForDay.filter(t => Boolean(t.done)).length;
+      const badgeEl = document.getElementById("taskProgressBadge");
+      if (badgeEl) badgeEl.textContent = `${doneCount} / ${allForDay.length} đã làm`;
+
+      const headingEl = document.getElementById("taskListHeading");
+      if (headingEl) {
+        headingEl.textContent = selectedDay === todayKey(0)
+          ? `Nhiệm vụ hôm nay (${selectedDay})`
+          : `Nhiệm vụ ngày ${selectedDay}`;
+      }
+
+      let visibleItems = allForDay;
+      if (filterVal === "done") visibleItems = allForDay.filter(t => Boolean(t.done));
+      if (filterVal === "todo") visibleItems = allForDay.filter(t => !Boolean(t.done));
+
+      if (!visibleItems.length) {
+        listEl.innerHTML = `<p>Chưa có nhiệm vụ nào phù hợp cho ngày ${escapeHtml(selectedDay)}.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = visibleItems.map(t => {
+        const isDone = Boolean(t.done);
+        return `
+          <div class="task-item ${isDone ? "done" : ""}">
+            <div style="flex: 1; min-width: 200px;">
+              <div class="task-title ${isDone ? "done" : ""}" style="font-weight: 600; font-size: 15px;">${escapeHtml(t.title)}</div>
+              <div style="font-size: 12px; color: var(--muted); margin-top: 3px;">
+                Ngày: ${escapeHtml(t.dayKey || selectedDay)}${t.subject ? ` · Môn: <strong>${escapeHtml(t.subject)}</strong>` : ""}
+              </div>
+            </div>
+            <div class="row" style="gap: 6px;">
+              <button type="button" class="small task-status-btn ${isDone ? "is-done" : "is-todo"}" onclick="toggleDailyTaskDone('${escapeJs(t.id)}')">
+                ${isDone ? "✓ Đã làm" : "Chưa làm"}
+              </button>
+              <button type="button" class="secondary small" onclick="editDailyTask('${escapeJs(t.id)}')">Sửa</button>
+              <button type="button" class="danger small" onclick="deleteDailyTask('${escapeJs(t.id)}')">Xóa</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
 
     function selectPendingProof(id) {
       selectedProofId = id || "";
@@ -1903,6 +2089,7 @@
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
       if (tabId === "studyTab") { renderProofSubmissionSection(); renderProofHistory(); }
+      if (tabId === "dailyTasksTab") renderDailyTasks();
       if (tabId === "boardTab") { syncAnonymousUI(); loadLeaderboard(); }
       if (tabId === "examsTab") renderExams();
       if (tabId === "journalTab") renderJournals();
@@ -2303,6 +2490,7 @@
 
       if (!Array.isArray(userState.journals)) userState.journals = [];
       if (!Array.isArray(userState.proofHistory)) userState.proofHistory = [];
+      if (!Array.isArray(userState.dailyTasks)) userState.dailyTasks = [];
       if (!Array.isArray(userState.exams)) userState.exams = [];
       if (!Array.isArray(userState.personalSubjects)) userState.personalSubjects = [];
       if (!Array.isArray(userState.studyLogs)) userState.studyLogs = [];
@@ -2333,6 +2521,7 @@
       document.getElementById("subjectInput").value = userState.timer?.subject || "";
       document.getElementById("durationInput").value = userState.timer?.durationMin || 25;
       document.getElementById("qrDurationInput").value = userState.timer?.durationMin || 25;
+      document.getElementById("taskDateInput").value = todayKey(0);
       document.getElementById("examDateInput").value = todayKey(0);
       document.getElementById("brandNameInput").value = publicConfig.brandName;
       document.getElementById("brandSubInput").value = publicConfig.brandSub;
@@ -2349,6 +2538,7 @@
       updateStatsUI();
       renderProofSubmissionSection();
       renderProofHistory();
+      renderDailyTasks();
       renderJournals();
       renderExams();
       renderOwnerLists();
