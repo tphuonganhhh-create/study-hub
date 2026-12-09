@@ -15,7 +15,8 @@
     :root {
       --primary: #2563eb;
       --accent-blend: #f59e0b;
-      --primary-soft: color-mix(in srgb, var(--primary) 13%, white);
+      --primary-soft: color-mix(in srgb, var(--primary) 14%, #ffffff);
+      --pill-text: color-mix(in srgb, var(--primary) 82%, #0b1324);
       --primary-hover: color-mix(in srgb, var(--primary) 86%, black);
       --atelier-main: color-mix(in srgb, var(--primary) 36%, transparent);
       --atelier-secondary: color-mix(in srgb, var(--accent-blend) 36%, transparent);
@@ -33,7 +34,8 @@
     }
 
     [data-theme="dark"] {
-      --primary-soft: color-mix(in srgb, var(--primary) 24%, #0b1222);
+      --primary-soft: color-mix(in srgb, var(--primary) 30%, #090f1d);
+      --pill-text: #f8fafc;
       --primary-hover: color-mix(in srgb, var(--primary) 85%, white);
       --atelier-main: color-mix(in srgb, var(--primary) 34%, transparent);
       --atelier-secondary: color-mix(in srgb, var(--accent-blend) 32%, transparent);
@@ -42,8 +44,8 @@
       --surface: #0e1629;
       --surface-subtle: #141f38;
       --text: #f3f6fc;
-      --muted: #93a3bf;
-      --border: #1e2c49;
+      --muted: #a5b4cf;
+      --border: #243454;
       --shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.56), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
       --shadow-hover: 0 24px 46px -14px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
     }
@@ -221,7 +223,7 @@
 
     label {
       display: block; font-size: 12px; font-weight: 700;
-      color: var(--text); opacity: 0.92; margin-bottom: 6px; letter-spacing: 0.02em;
+      color: var(--text); opacity: 0.94; margin-bottom: 6px; letter-spacing: 0.02em;
     }
 
     input, select, textarea {
@@ -246,7 +248,8 @@
       font-size: 13.8px; font-weight: 700; cursor: pointer;
       font-family: inherit;
       background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 78%, var(--accent-blend)));
-      color: #fff;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
       box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--primary) 48%, transparent);
       transition: transform 0.13s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background-color 0.14s ease, opacity 0.14s ease;
     }
@@ -260,36 +263,57 @@
 
     button.secondary {
       background: var(--surface); color: var(--text);
-      border: 1.5px solid var(--border); box-shadow: 0 2px 6px rgba(11, 19, 36, 0.03);
+      text-shadow: none;
+      border: 1.5px solid var(--border); box-shadow: 0 2px 6px rgba(11, 19, 36, 0.06);
+    }
+    [data-theme="dark"] button.secondary {
+      background: #131f38;
+      color: #f8fafc;
+      border-color: #2b3d63;
     }
     button.secondary:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--primary) 9%, var(--surface));
-      border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
-      box-shadow: 0 6px 14px -6px rgba(11, 19, 36, 0.12);
+      background: color-mix(in srgb, var(--primary) 16%, var(--surface));
+      border-color: color-mix(in srgb, var(--primary) 52%, var(--border));
+      box-shadow: 0 6px 14px -6px rgba(11, 19, 36, 0.16);
     }
 
     button.penalty-proof-btn {
       display: inline-flex; align-items: center; gap: 8px;
-      background: var(--primary-soft); color: var(--primary);
-      border: 1.5px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+      background: var(--primary-soft); color: var(--pill-text);
+      text-shadow: none;
+      border: 1.5px solid color-mix(in srgb, var(--primary) 52%, var(--border));
       padding: 10px 17px; border-radius: 14px; font-weight: 700; box-shadow: none;
     }
     button.penalty-proof-btn:hover:not(:disabled) {
-      background: var(--primary); color: #fff; border-color: var(--primary);
+      background: var(--primary); color: #ffffff; border-color: var(--primary);
     }
 
     button.toggle-on {
-      background: var(--primary-soft); color: var(--primary);
-      border: 1.5px solid var(--primary); box-shadow: none;
+      background: color-mix(in srgb, var(--primary) 22%, var(--surface)) !important;
+      color: var(--pill-text) !important;
+      text-shadow: none !important;
+      border: 1.5px solid color-mix(in srgb, var(--primary) 75%, #ffffff) !important;
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 22%, transparent) !important;
     }
+    [data-theme="dark"] button.toggle-on {
+      background: color-mix(in srgb, var(--primary) 38%, #101b33) !important;
+      color: #ffffff !important;
+      border-color: color-mix(in srgb, var(--primary) 70%, #93c5fd) !important;
+    }
+
     button.danger {
-      background: color-mix(in srgb, var(--danger) 14%, var(--surface));
-      color: #dc2626; border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+      background: color-mix(in srgb, var(--danger) 15%, var(--surface));
+      color: #dc2626; text-shadow: none;
+      border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
       box-shadow: none;
     }
-    [data-theme="dark"] button.danger { color: #fca5a5; }
+    [data-theme="dark"] button.danger {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fecaca;
+      border-color: rgba(248, 113, 113, 0.45);
+    }
     button.danger:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--danger) 24%, var(--surface)); box-shadow: none;
+      background: color-mix(in srgb, var(--danger) 25%, var(--surface)); box-shadow: none;
     }
     button.small { padding: 7px 13px; font-size: 12.8px; border-radius: 11px; }
 
@@ -322,21 +346,21 @@
       transition: transform 0.15s ease, box-shadow 0.18s ease, border-color 0.18s ease;
     }
     .task-item:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
-    .task-item.done { border-left-color: #22c55e; background: var(--surface-subtle); opacity: 0.86; }
+    .task-item.done { border-left-color: #22c55e; background: var(--surface-subtle); opacity: 0.88; }
     .task-title.done { text-decoration: line-through; color: var(--muted); }
     .task-tag {
       display: inline-block; font-size: 11px; font-weight: 700;
       padding: 2.5px 10px; border-radius: 999px;
-      background: var(--primary-soft); color: var(--primary); margin-left: 6px;
+      background: var(--primary-soft); color: var(--pill-text); margin-left: 6px;
     }
     .task-status-btn.is-done {
-      background: #dcfce7; color: #166534; border: 1.5px solid #86efac; box-shadow: none;
+      background: #dcfce7; color: #166534; border: 1.5px solid #86efac; box-shadow: none; text-shadow: none;
     }
     [data-theme="dark"] .task-status-btn.is-done {
-      background: rgba(22, 101, 52, 0.35); color: #86efac; border-color: rgba(134, 239, 172, 0.45);
+      background: rgba(22, 101, 52, 0.42); color: #bbf7d0; border-color: rgba(134, 239, 172, 0.5);
     }
     .task-status-btn.is-todo {
-      background: var(--surface-subtle); color: var(--text); border: 1.5px solid var(--border); box-shadow: none;
+      background: var(--surface-subtle); color: var(--text); border: 1.5px solid var(--border); box-shadow: none; text-shadow: none;
     }
 
     .exam-create-strip {
@@ -354,8 +378,8 @@
     .exam-avg-pill {
       padding: 6px 13px; border-radius: 13px; font-weight: 800; font-size: 13px;
       font-variant-numeric: tabular-nums;
-      background: color-mix(in srgb, var(--accent-blend) 20%, var(--surface-subtle));
-      color: var(--text); border: 1px solid color-mix(in srgb, var(--accent-blend) 48%, var(--border));
+      background: color-mix(in srgb, var(--accent-blend) 22%, var(--surface-subtle));
+      color: var(--text); border: 1px solid color-mix(in srgb, var(--accent-blend) 52%, var(--border));
     }
     .exam-sub-grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px; margin-top: 12px;
@@ -386,12 +410,12 @@
     .journal-filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .journal-chip-btn {
       padding: 6.5px 14px; font-size: 12px; border-radius: 999px;
-      background: var(--surface); color: var(--muted); border: 1.5px solid var(--border); box-shadow: none;
+      background: var(--surface); color: var(--muted); border: 1.5px solid var(--border); box-shadow: none; text-shadow: none;
     }
     .journal-chip-btn:hover { color: var(--text); border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); box-shadow: none; }
     .journal-chip-btn.active {
       background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 80%, var(--accent-blend)));
-      color: #fff; border-color: transparent;
+      color: #ffffff; border-color: transparent; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
     }
     .journal-entry-card {
       border: 1px solid var(--border); border-radius: 20px; padding: 17px;
@@ -403,7 +427,7 @@
     .journal-date-ribbon {
       display: inline-block; font-size: 11px; font-weight: 700;
       padding: 3.5px 11px; border-radius: 999px;
-      background: var(--primary-soft); color: var(--primary); margin-bottom: 7px;
+      background: var(--primary-soft); color: var(--pill-text); margin-bottom: 7px;
     }
 
     .auth-box { max-width: 450px; margin: 34px auto; padding: 28px 24px; }
@@ -411,11 +435,20 @@
     .badge-pill {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 4.5px 12px; border-radius: 999px;
-      background: var(--primary-soft); color: var(--primary);
+      background: var(--primary-soft); color: var(--pill-text);
+      border: 1px solid color-mix(in srgb, var(--primary) 42%, var(--border));
       font-size: 12px; font-weight: 700; margin-bottom: 10px;
     }
+    [data-theme="dark"] .badge-pill {
+      background: color-mix(in srgb, var(--primary) 36%, #111c36);
+      color: #ffffff;
+      border-color: color-mix(in srgb, var(--primary) 65%, #93c5fd);
+    }
     .badge-pill.owner {
-      background: linear-gradient(135deg, var(--primary), var(--accent-blend)); color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--accent-blend));
+      color: #ffffff;
+      border-color: transparent;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
     }
 
     .proof-pending-item {
@@ -428,7 +461,7 @@
       border-color: var(--primary); background: var(--primary-soft);
     }
     .proof-countdown-clock {
-      font-variant-numeric: tabular-nums; font-weight: 800; color: var(--primary);
+      font-variant-numeric: tabular-nums; font-weight: 800; color: var(--pill-text);
     }
 
     .tabs {
@@ -442,20 +475,21 @@
     .tabs::-webkit-scrollbar { display: none; }
 
     .tab-btn {
-      background: transparent; color: var(--muted); white-space: nowrap;
+      background: transparent; color: var(--muted); white-space: nowrap; text-shadow: none;
       border-radius: 14px; padding: 9.5px 15px; box-shadow: none;
     }
     .tab-btn:hover { background: var(--surface-subtle); color: var(--text); box-shadow: none; transform: none; }
     .tab-btn.active {
       background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 80%, var(--accent-blend)));
-      color: #fff;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
       box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--primary) 52%, transparent);
     }
 
     .password-wrap { position: relative; display: flex; align-items: center; width: 100%; }
     .password-wrap input { padding-right: 52px; }
     .eye-btn {
-      position: absolute; right: 6px; background: transparent;
+      position: absolute; right: 6px; background: transparent; text-shadow: none;
       color: var(--muted); padding: 6px 10px; font-size: 12.5px; border-radius: 9px; box-shadow: none;
     }
     .eye-btn:hover { background: var(--surface); color: var(--text); box-shadow: none; transform: none; }
@@ -553,8 +587,12 @@
 
     .timer-display {
       font-size: 50px; font-weight: 900; font-variant-numeric: tabular-nums;
-      color: var(--primary); margin: 10px 0 14px; letter-spacing: -0.035em;
-      text-shadow: 0 6px 24px color-mix(in srgb, var(--primary) 26%, transparent);
+      color: var(--text); margin: 10px 0 14px; letter-spacing: -0.035em;
+      text-shadow: 0 2px 14px color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    [data-theme="dark"] .timer-display {
+      color: #ffffff;
+      text-shadow: 0 0 22px color-mix(in srgb, var(--primary) 55%, transparent);
     }
 
     .focus-fullscreen {
@@ -640,13 +678,16 @@
 
     .focus-timer-display {
       font-size: clamp(56px, 15vw, 92px); font-weight: 900; font-variant-numeric: tabular-nums;
-      color: var(--primary); line-height: 1.05; margin: 14px 0 22px; letter-spacing: -0.03em;
+      color: var(--text); line-height: 1.05; margin: 14px 0 22px; letter-spacing: -0.03em;
+    }
+    [data-theme="dark"] .focus-timer-display {
+      color: #ffffff;
     }
 
     .mini-timer-fab {
       position: fixed; right: 16px; bottom: 16px; z-index: 940;
       display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px;
-      border-radius: 999px; background: var(--surface); color: var(--text);
+      border-radius: 999px; background: var(--surface); color: var(--text); text-shadow: none;
       border: 1.5px solid var(--primary); box-shadow: var(--shadow-hover); font-weight: 700;
     }
     .mini-timer-fab:hover { background: var(--primary-soft); color: var(--text); }
@@ -655,7 +696,7 @@
 
     .logo-square {
       width: 56px; height: 56px; border-radius: 16px;
-      background: var(--primary-soft); color: var(--primary);
+      background: var(--primary-soft); color: var(--pill-text);
       border: 1.5px solid var(--border); display: grid; place-items: center;
       font-weight: 800; font-size: 24px; overflow: hidden; flex-shrink: 0;
     }
@@ -675,12 +716,12 @@
 
     .notice-banner { border-radius: 17px; padding: 14px 16px; margin-bottom: 14px; border: 1px solid var(--border); background: var(--surface-subtle); }
     .notice-banner.danger { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
-    [data-theme="dark"] .notice-banner.danger { background: rgba(127, 29, 29, 0.28); border-color: rgba(248, 113, 113, 0.35); color: #fecaca; }
-    .notice-banner.ok { background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 28%, var(--border)); color: var(--text); }
+    [data-theme="dark"] .notice-banner.danger { background: rgba(127, 29, 29, 0.34); border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }
+    .notice-banner.ok { background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); color: var(--text); }
 
     .avatar-circle {
       width: 54px; height: 54px; border-radius: 50%;
-      background: var(--primary-soft); color: var(--primary);
+      background: var(--primary-soft); color: var(--pill-text);
       border: 2px solid var(--primary); display: grid; place-items: center;
       font-weight: 800; font-size: 18px; overflow: hidden; flex-shrink: 0;
     }
@@ -757,7 +798,7 @@
 
   <button type="button" id="miniFocusFab" class="mini-timer-fab hidden" onclick="expandFocusOverlay()">
     <span id="miniFocusTime">25:00</span>
-    <span style="color: var(--primary); font-size: 12px;">Toàn màn hình</span>
+    <span style="color: var(--pill-text); font-size: 12px;">Toàn màn hình</span>
   </button>
 
   <div class="container">
@@ -1417,6 +1458,7 @@
     let activeJournalFilter = "all";
 
     let publicConfig = {
+      initializedConfig: false,
       brandName: "Personal Study Hub",
       brandSub: "Học tập đều đặn · Đồng bộ đám mây",
       siteLogoUrl: "",
@@ -1446,6 +1488,7 @@
         proofHistory: [],
         penaltyHistory: [],
         completedChallenges: [],
+        initializedSubjects: false,
         personalSubjects: [],
         dailyTasks: [],
         exams: [],
@@ -1838,7 +1881,7 @@
         statusEl.textContent = "Đang tải ảnh logo web lên Cloudinary...";
         const url = await uploadMediaToCloudinary(finalFile, "image");
         publicConfig.siteLogoUrl = url;
-        await db.ref("psh_v2_public").set(publicConfig);
+        await savePublicConfig();
         renderSiteLogo();
         ev.target.value = "";
         statusEl.textContent = "Đã cập nhật logo web cho toàn bộ hệ thống!";
@@ -1850,7 +1893,7 @@
     async function resetSiteLogo() {
       if (!isOwnerAccount(currentUser)) return;
       publicConfig.siteLogoUrl = "";
-      await db.ref("psh_v2_public").set(publicConfig);
+      await savePublicConfig();
       renderSiteLogo();
       document.getElementById("settingsStatus").textContent = "Đã khôi phục logo mặc định.";
     }
@@ -2317,6 +2360,7 @@
         renderSubjectQrCards();
         renderSiteLogo();
         syncThemeButtonsAndSelect();
+        renderOwnerLists();
       }
     }
 
@@ -2404,14 +2448,17 @@
       for (const p of userState.pendingProofs) {
         const createdMs = new Date(p.createdAt || now).getTime();
         if (now - createdMs >= 86400000) {
-          userState.penaltyHistory.unshift({
-            id: "pen_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-            reason: `Quá 24h chưa nộp ảnh minh chứng (${p.subject || "Phiên học"})`,
-            penalty: pickRandomPenaltyText(),
-            createdAt: new Date().toLocaleString("vi-VN"),
-            completed: false,
-            proofUrl: ""
-          });
+          const penText = pickRandomPenaltyText();
+          if (penText) {
+            userState.penaltyHistory.unshift({
+              id: "pen_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+              reason: `Quá 24h chưa nộp ảnh minh chứng (${p.subject || "Phiên học"})`,
+              penalty: penText,
+              createdAt: new Date().toLocaleString("vi-VN"),
+              completed: false,
+              proofUrl: ""
+            });
+          }
         } else {
           keptProofs.push(p);
         }
@@ -2452,7 +2499,9 @@
       }
 
       const yestPenId = "pen_day_" + yesterday;
+      const yestPenText = pickRandomPenaltyText();
       if (
+        yestPenText &&
         studiedDays.size > 0 &&
         !studiedDays.has(yesterday) &&
         !restoredSet.has(yesterday) &&
@@ -2462,7 +2511,7 @@
           id: yestPenId,
           dayKey: yesterday,
           reason: `Ngày ${yesterday} không có phiên học nào`,
-          penalty: pickRandomPenaltyText(),
+          penalty: yestPenText,
           createdAt: new Date().toLocaleString("vi-VN"),
           completed: false,
           proofUrl: ""
@@ -2473,12 +2522,13 @@
         const baseDay = root.dayKey || today;
         const ovdDays = diffDays(today, baseDay);
         const ovdId = `pen_ovd_${root.id}_${today}`;
-        if (ovdDays >= 1 && !userState.penaltyHistory.some(x => x.id === ovdId)) {
+        const ovdPenText = pickRandomPenaltyText();
+        if (ovdPenText && ovdDays >= 1 && !userState.penaltyHistory.some(x => x.id === ovdId)) {
           userState.penaltyHistory.unshift({
             id: ovdId,
             isOverdue: true,
             reason: `Chưa hoàn thành phạt từ ngày ${baseDay} (trễ ${ovdDays} ngày)`,
-            penalty: pickRandomPenaltyText(),
+            penalty: ovdPenText,
             createdAt: new Date().toLocaleString("vi-VN"),
             completed: false,
             proofUrl: ""
@@ -2488,9 +2538,8 @@
     }
 
     function pickRandomPenaltyText() {
-      const pool = Array.isArray(publicConfig.penalties) && publicConfig.penalties.length
-        ? publicConfig.penalties
-        : DEFAULT_PENALTIES;
+      const pool = Array.isArray(publicConfig.penalties) ? publicConfig.penalties : [];
+      if (!pool.length) return "";
       return pool[Math.floor(Math.random() * pool.length)];
     }
 
@@ -2610,7 +2659,7 @@
               ${proofUrl ? `<div class="media-preview"><img src="${escapeHtml(proofUrl)}" alt="Ảnh minh chứng thử thách" loading="lazy" onclick="openLightbox('${escapeHtml(proofUrl)}')" /></div>` : ""}
             </div>
           `;
-        }).join("") : "<p>Chưa có thử thách nào.</p>";
+        }).join("") : "<p>Hiện chưa có thử thách nào.</p>";
       }
 
       renderProofHistory();
@@ -2651,18 +2700,50 @@
       try { localStorage.setItem(getLocalCacheKey(currentUser.uid), JSON.stringify(userState)); } catch (e) {}
     }
 
+    function normalizeArrayField(rawVal, initializedFlag, fallbackDefaults) {
+      if (Array.isArray(rawVal)) {
+        return rawVal.filter(x => x !== null && x !== undefined);
+      }
+      if (rawVal && typeof rawVal === "object") {
+        return Object.values(rawVal).filter(x => x !== null && x !== undefined);
+      }
+      return initializedFlag ? [] : fallbackDefaults.slice();
+    }
+
+    async function savePublicConfig() {
+      publicConfig.initializedConfig = true;
+      publicConfig.sharedSubjects = Array.isArray(publicConfig.sharedSubjects) ? publicConfig.sharedSubjects : [];
+      publicConfig.penalties = Array.isArray(publicConfig.penalties) ? publicConfig.penalties : [];
+      publicConfig.challenges = Array.isArray(publicConfig.challenges) ? publicConfig.challenges : [];
+      await db.ref("psh_v2_public").set(publicConfig);
+    }
+
     async function loadPublicConfig() {
       try {
         const snap = await db.ref("psh_v2_public").get();
         if (snap.exists()) {
           const val = snap.val() || {};
+          const wasInitialized = Boolean(val.initializedConfig) || (
+            val.sharedSubjects !== undefined || val.penalties !== undefined || val.challenges !== undefined
+          );
           publicConfig = {
+            initializedConfig: true,
             brandName: val.brandName || "Personal Study Hub",
             brandSub: val.brandSub || "Học tập đều đặn · Đồng bộ đám mây",
             siteLogoUrl: val.siteLogoUrl || "",
-            sharedSubjects: Array.isArray(val.sharedSubjects) ? val.sharedSubjects : DEFAULT_SHARED_SUBJECTS.slice(),
-            penalties: Array.isArray(val.penalties) ? val.penalties : DEFAULT_PENALTIES.slice(),
-            challenges: Array.isArray(val.challenges) ? val.challenges : DEFAULT_CHALLENGES.slice()
+            sharedSubjects: normalizeArrayField(val.sharedSubjects, wasInitialized, DEFAULT_SHARED_SUBJECTS),
+            penalties: normalizeArrayField(val.penalties, wasInitialized, DEFAULT_PENALTIES),
+            challenges: normalizeArrayField(val.challenges, wasInitialized, DEFAULT_CHALLENGES)
+          };
+        } else {
+          publicConfig = {
+            initializedConfig: false,
+            brandName: "Personal Study Hub",
+            brandSub: "Học tập đều đặn · Đồng bộ đám mây",
+            siteLogoUrl: "",
+            sharedSubjects: DEFAULT_SHARED_SUBJECTS.slice(),
+            penalties: DEFAULT_PENALTIES.slice(),
+            challenges: DEFAULT_CHALLENGES.slice()
           };
         }
       } catch (e) {}
@@ -2677,6 +2758,8 @@
       if (!currentUser) return;
       recalculateStreakAndPenalties();
       updateStatsUI();
+      userState.initializedSubjects = true;
+      userState.personalSubjects = Array.isArray(userState.personalSubjects) ? userState.personalSubjects : [];
       saveLocalCache();
       const uid = currentUser.uid;
       try {
@@ -2698,21 +2781,30 @@
 
     async function loadUserData(uid) {
       await loadPublicConfig();
-      userState = createFreshUserState();
+      const fresh = createFreshUserState();
 
       const cached = localStorage.getItem(getLocalCacheKey(uid));
+      let cachedObj = null;
       if (cached) {
-        try { userState = { ...userState, ...JSON.parse(cached) }; } catch (e) {}
+        try { cachedObj = JSON.parse(cached); } catch (e) {}
       }
 
       const snap = await db.ref(`psh_v2_users/${uid}`).get();
-      if (snap.exists()) userState = { ...userState, ...snap.val() };
+      const dbObj = snap.exists() ? (snap.val() || {}) : null;
+
+      userState = { ...fresh, ...(dbObj || {}), ...(cachedObj || {}) };
+      if (dbObj && (!cachedObj || (dbObj.updatedAt || 0) >= (cachedObj.updatedAt || 0))) {
+        userState = { ...fresh, ...dbObj };
+      }
+
+      const hasSubInit = Boolean(userState.initializedSubjects) || userState.personalSubjects !== undefined;
+      userState.initializedSubjects = true;
+      userState.personalSubjects = normalizeArrayField(userState.personalSubjects, hasSubInit, []);
 
       if (!Array.isArray(userState.journals)) userState.journals = [];
       if (!Array.isArray(userState.proofHistory)) userState.proofHistory = [];
       if (!Array.isArray(userState.dailyTasks)) userState.dailyTasks = [];
       if (!Array.isArray(userState.exams)) userState.exams = [];
-      if (!Array.isArray(userState.personalSubjects)) userState.personalSubjects = [];
       if (!Array.isArray(userState.studyLogs)) userState.studyLogs = [];
       if (!Array.isArray(userState.pendingProofs)) userState.pendingProofs = [];
       if (!Array.isArray(userState.penaltyHistory)) userState.penaltyHistory = [];
@@ -2762,6 +2854,7 @@
       renderJournals();
       renderExams();
       renderOwnerLists();
+      renderSubjectQrCards();
       syncTimerFromState();
       if (userState.timer?.running) setFocusOverlayVisible(true);
       document.getElementById("syncStatus").textContent = "Đã đồng bộ dữ liệu mới nhất";
@@ -2779,6 +2872,7 @@
           const cred = await auth.createUserWithEmailAndPassword(email, password);
           const fresh = createFreshUserState();
           fresh.displayName = nick;
+          fresh.initializedSubjects = true;
           await db.ref(`psh_v2_users/${cred.user.uid}`).set(fresh);
         } else {
           await auth.signInWithEmailAndPassword(email, password);
@@ -3633,7 +3727,7 @@
         const parsed = JSON.parse(text);
         const imported = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
         if (!imported || typeof imported !== "object") throw new Error("Định dạng JSON không hợp lệ");
-        userState = { ...createFreshUserState(), ...imported };
+        userState = { ...createFreshUserState(), ...imported, initializedSubjects: true };
         await saveUserData();
         await loadUserData(currentUser.uid);
         if (statusEl) statusEl.textContent = "Đã khôi phục dữ liệu từ tệp sao lưu!";
@@ -3694,6 +3788,7 @@
     async function addPersonalSubject() {
       const name = (document.getElementById("newSubjectNameInput").value || "").trim();
       if (!name) return;
+      userState.initializedSubjects = true;
       userState.personalSubjects.unshift({ name, code: makeCode(name) });
       document.getElementById("newSubjectNameInput").value = "";
       await saveUserData();
@@ -3707,7 +3802,7 @@
       if (!name) return;
       publicConfig.sharedSubjects.unshift({ name, code: makeCode(name) });
       document.getElementById("newSubjectNameInput").value = "";
-      await db.ref("psh_v2_public").set(publicConfig);
+      await savePublicConfig();
       syncOnboardingAndSubjects();
       renderSubjectQrCards();
     }
@@ -3718,7 +3813,7 @@
         const target = publicConfig.sharedSubjects[idx];
         if (!target || !confirm(`Xóa mã dùng chung "${target.name}" (${target.code})?`)) return;
         publicConfig.sharedSubjects.splice(idx, 1);
-        await db.ref("psh_v2_public").set(publicConfig);
+        await savePublicConfig();
         syncOnboardingAndSubjects();
         renderSubjectQrCards();
         document.getElementById("settingsStatus").textContent = "Đã xóa mã môn dùng chung.";
@@ -3728,6 +3823,7 @@
       const target = userState.personalSubjects[idx];
       if (!target || !confirm(`Xóa môn riêng "${target.name}" (${target.code})?`)) return;
       userState.personalSubjects.splice(idx, 1);
+      userState.initializedSubjects = true;
       await saveUserData();
       syncOnboardingAndSubjects();
       renderSubjectQrCards();
@@ -3777,20 +3873,24 @@
       const pEl = document.getElementById("penaltyRulesList");
       const cEl = document.getElementById("challengeRulesList");
       if (pEl) {
-        pEl.innerHTML = (publicConfig.penalties || []).map((txt, idx) => `
-          <div class="between" style="font-size: 13px; padding: 4px 0;">
-            <span>• ${escapeHtml(txt)}</span>
-            <button type="button" class="danger small" onclick="removePenaltyRule(${idx})">Xóa</button>
-          </div>
-        `).join("");
+        pEl.innerHTML = (publicConfig.penalties || []).length
+          ? (publicConfig.penalties || []).map((txt, idx) => `
+              <div class="between" style="font-size: 13px; padding: 4px 0;">
+                <span>• ${escapeHtml(txt)}</span>
+                <button type="button" class="danger small" onclick="removePenaltyRule(${idx})">Xóa</button>
+              </div>
+            `).join("")
+          : "<p style='font-size: 13px;'>Chưa có hình phạt nào.</p>";
       }
       if (cEl) {
-        cEl.innerHTML = (publicConfig.challenges || []).map((txt, idx) => `
-          <div class="between" style="font-size: 13px; padding: 4px 0;">
-            <span>• ${escapeHtml(txt)}</span>
-            <button type="button" class="danger small" onclick="removeChallengeRule(${idx})">Xóa</button>
-          </div>
-        `).join("");
+        cEl.innerHTML = (publicConfig.challenges || []).length
+          ? (publicConfig.challenges || []).map((txt, idx) => `
+              <div class="between" style="font-size: 13px; padding: 4px 0;">
+                <span>• ${escapeHtml(txt)}</span>
+                <button type="button" class="danger small" onclick="removeChallengeRule(${idx})">Xóa</button>
+              </div>
+            `).join("")
+          : "<p style='font-size: 13px;'>Chưa có thử thách nào.</p>";
       }
     }
 
@@ -3798,7 +3898,7 @@
       if (!isOwnerAccount(currentUser)) return;
       publicConfig.brandName = (document.getElementById("brandNameInput").value || "").trim() || "Personal Study Hub";
       publicConfig.brandSub = (document.getElementById("brandSubInput").value || "").trim() || "Học tập đều đặn";
-      await db.ref("psh_v2_public").set(publicConfig);
+      await savePublicConfig();
       document.title = publicConfig.brandName;
       const appleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
       if (appleMeta) appleMeta.content = publicConfig.brandName;
@@ -3811,15 +3911,17 @@
       if (!txt) return;
       publicConfig.penalties.unshift(txt);
       document.getElementById("newPenaltyRuleInput").value = "";
-      await db.ref("psh_v2_public").set(publicConfig);
+      await savePublicConfig();
       renderOwnerLists();
+      updateStatsUI();
     }
 
     async function removePenaltyRule(idx) {
       if (!isOwnerAccount(currentUser)) return;
       publicConfig.penalties.splice(idx, 1);
-      await db.ref("psh_v2_public").set(publicConfig);
+      await savePublicConfig();
       renderOwnerLists();
+      updateStatsUI();
     }
 
     async function addChallengeRule() {
@@ -3828,15 +3930,17 @@
       if (!txt) return;
       publicConfig.challenges.unshift(txt);
       document.getElementById("newChallengeRuleInput").value = "";
-      await db.ref("psh_v2_public").set(publicConfig);
+      await savePublicConfig();
       renderOwnerLists();
+      updateStatsUI();
     }
 
     async function removeChallengeRule(idx) {
       if (!isOwnerAccount(currentUser)) return;
       publicConfig.challenges.splice(idx, 1);
-      await db.ref("psh_v2_public").set(publicConfig);
+      await savePublicConfig();
       renderOwnerLists();
+      updateStatsUI();
     }
 
     async function refreshAllData() {
