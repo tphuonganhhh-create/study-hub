@@ -47,6 +47,36 @@
       --shadow-hover: 0 18px 34px -14px rgba(0, 0, 0, 0.72);
     }
 
+    :root[data-light-primary="true"] {
+      --primary-soft: color-mix(in srgb, var(--primary) 45%, var(--surface-subtle));
+      --pill-text: #0b1324;
+    }
+
+    :root[data-light-primary="true"] button,
+    :root[data-light-primary="true"] .tab-btn.active,
+    :root[data-light-primary="true"] .badge-pill.owner {
+      color: #0b1324;
+      text-shadow: none;
+      border: 1.5px solid color-mix(in srgb, var(--accent-blend) 55%, #94a3b8);
+    }
+
+    :root[data-light-primary="true"] .timer-display,
+    :root[data-light-primary="true"] .focus-timer-display {
+      color: #0b1324;
+    }
+
+    :root[data-light-primary="true"] button.toggle-on {
+      background: color-mix(in srgb, var(--accent-blend) 24%, var(--surface)) !important;
+      color: #0b1324 !important;
+      border: 1.5px solid var(--accent-blend) !important;
+    }
+
+    [data-theme="dark"]:root[data-light-primary="true"] .timer-display,
+    [data-theme="dark"]:root[data-light-primary="true"] .focus-timer-display {
+      color: #ffffff;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+    }
+
     * { box-sizing: border-box; }
 
     body {
@@ -959,6 +989,7 @@
             <button type="button" class="color-swatch" data-color="#7c3aed" style="background: #7c3aed;" onclick="selectThemeColor('#7c3aed', this)" aria-label="Tím"></button>
             <button type="button" class="color-swatch" data-color="#db2777" style="background: #db2777;" onclick="selectThemeColor('#db2777', this)" aria-label="Hồng"></button>
             <button type="button" class="color-swatch" data-color="#ea580c" style="background: #ea580c;" onclick="selectThemeColor('#ea580c', this)" aria-label="Cam"></button>
+            <button type="button" class="color-swatch" data-color="#ffffff" style="background: #ffffff;" onclick="selectThemeColor('#ffffff', this)" aria-label="Trắng"></button>
             <input id="customColorPicker" type="color" value="#2563eb" style="width: 42px; height: 32px; padding: 2px; border-radius: 999px;" oninput="selectThemeColor(this.value, null)" aria-label="Màu chủ đạo tùy chỉnh" />
           </div>
         </div>
@@ -1136,6 +1167,21 @@
     }
 
     window.addEventListener("resize", fitWelcomeTitleSize);
+
+    function isLightHexColor(hex) {
+      const m = /^#?([0-9a-fA-F]{6})$/.exec(String(hex || "").trim());
+      if (!m) return false;
+      const num = parseInt(m[1], 16);
+      const toLin = c => {
+        const s = c / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      const r = toLin((num >> 16) & 255);
+      const g = toLin((num >> 8) & 255);
+      const b = toLin(num & 255);
+      const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      return luminance >= 0.72;
+    }
 
     let soundEnabled = localStorage.getItem(SOUND_PREF_STORAGE_KEY) !== "false";
 
@@ -2199,6 +2245,11 @@
       const validColor = /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#2563eb";
       userState.themeColor = validColor;
       document.documentElement.style.setProperty("--primary", validColor);
+      if (isLightHexColor(validColor)) {
+        document.documentElement.setAttribute("data-light-primary", "true");
+      } else {
+        document.documentElement.removeAttribute("data-light-primary");
+      }
       const picker = document.getElementById("customColorPicker");
       if (picker) picker.value = validColor;
       document.querySelectorAll("#colorSwatches .color-swatch").forEach(swatch => {
