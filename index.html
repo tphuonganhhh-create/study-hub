@@ -1697,14 +1697,25 @@
       else startTimer();
     }
 
-    function getCurrentElapsedSeconds() {
-      const t = userState.timer || {};
+    function getElapsedSecondsFromTimer(t) {
+      if (!t) return 0;
+      const totalSec = Math.max(60, Number(t.durationMin || 25) * 60);
       let acc = Math.max(0, Number(t.accumulatedSec || 0));
+
+      if (t.running && t.endAt) {
+        const remainNow = Math.max(0, Math.round((Number(t.endAt) - Date.now()) / 1000));
+        const elapsedSinceStart = Math.max(0, totalSec - remainNow);
+        return Math.min(totalSec, Math.max(acc, elapsedSinceStart));
+      }
+
       if (t.running && t.lastTickAt) {
         acc += Math.max(0, Math.round((Date.now() - Number(t.lastTickAt)) / 1000));
       }
-      const maxSec = Math.max(60, Number(t.durationMin || 25) * 60);
-      return Math.min(maxSec, acc);
+      return Math.min(totalSec, acc);
+    }
+
+    function getCurrentElapsedSeconds() {
+      return getElapsedSecondsFromTimer(userState.timer || {});
     }
 
     function syncFocusAndMiniUI(remainSecOverride = null) {
@@ -1713,7 +1724,7 @@
       const remainSec = remainSecOverride !== null
         ? Math.max(0, remainSecOverride)
         : (t.running && t.endAt
-          ? Math.max(0, Math.round((t.endAt - Date.now()) / 1000))
+          ? Math.max(0, Math.round((Number(t.endAt) - Date.now()) / 1000))
           : Math.max(0, Number(t.remainingSec ?? mins * 60)));
 
       const formatted = formatSeconds(remainSec);
@@ -2880,12 +2891,12 @@
       clearInterval(timerInterval);
       const t = userState.timer || {};
       if (t.running && t.endAt) {
-        const left = Math.max(0, Math.round((t.endAt - Date.now()) / 1000));
+        const left = Math.max(0, Math.round((Number(t.endAt) - Date.now()) / 1000));
         if (left <= 0) { completeSession(true); return; }
         document.getElementById("timerDisplay").textContent = formatSeconds(left);
         syncFocusAndMiniUI(left);
         timerInterval = setInterval(() => {
-          const remain = Math.max(0, Math.round((userState.timer.endAt - Date.now()) / 1000));
+          const remain = Math.max(0, Math.round((Number(userState.timer.endAt) - Date.now()) / 1000));
           const formatted = formatSeconds(remain);
           document.getElementById("timerDisplay").textContent = formatted;
           const focusDisp = document.getElementById("focusTimerDisplay");
@@ -2929,7 +2940,7 @@
       const prev = userState.timer || {};
       const canResume = !prev.running && prev.durationMin === durMin && Number(prev.remainingSec) > 0 && Number(prev.remainingSec) < durMin * 60;
       const currentRemain = prev.running && prev.endAt
-        ? Math.max(1, Math.round((prev.endAt - Date.now()) / 1000))
+        ? Math.max(1, Math.round((Number(prev.endAt) - Date.now()) / 1000))
         : (canResume ? Number(prev.remainingSec) : durMin * 60);
 
       const now = Date.now();
@@ -2944,6 +2955,7 @@
         startedAt: prev.startedAt || now
       };
       saveLocalCache();
+      if (currentUser) saveUserData();
       syncTimerFromState();
       setFocusOverlayVisible(true);
     }
@@ -2961,7 +2973,7 @@
           t.accumulatedSec = Math.max(0, Number(t.accumulatedSec || 0)) + Math.max(0, Math.round((now - Number(t.lastTickAt)) / 1000));
         }
         if (t.endAt) {
-          t.remainingSec = Math.max(0, Math.round((t.endAt - now) / 1000));
+          t.remainingSec = Math.max(0, Math.round((Number(t.endAt) - now) / 1000));
         }
       }
       t.running = false;
