@@ -1226,30 +1226,31 @@
 
     let bgmEnabled = localStorage.getItem(BGM_PREF_STORAGE_KEY) !== "false";
     let bgmAudioCtx = null;
+    let bgmMasterGain = null;
     let bgmLoopTimer = null;
     let bgmStepIndex = 0;
     let bgmUnlocked = false;
 
     const BGM_PATTERN = [
-      { freq: 1046.50, type: "sine", gain: 0.045, len: 0.14, sparkle: true },
-      { freq: 1318.51, type: "sine", gain: 0.045, len: 0.14, sparkle: true },
-      { freq: 1567.98, type: "sine", gain: 0.050, len: 0.18, sparkle: true },
-      { freq: 523.25,  type: "triangle", gain: 0.032, len: 0.16, sparkle: false },
+      { freq: 1046.50, gain: 0.045, len: 0.13 },
+      { freq: 1318.51, gain: 0.045, len: 0.13 },
+      { freq: 1567.98, gain: 0.050, len: 0.17 },
+      { freq: 523.25,  gain: 0.028, len: 0.15 },
 
-      { freq: 1318.51, type: "sine", gain: 0.042, len: 0.14, sparkle: true },
-      { freq: 1174.66, type: "sine", gain: 0.042, len: 0.14, sparkle: true },
-      { freq: 1046.50, type: "sine", gain: 0.048, len: 0.20, sparkle: true },
-      { freq: 392.00,  type: "triangle", gain: 0.030, len: 0.16, sparkle: false },
+      { freq: 1318.51, gain: 0.042, len: 0.13 },
+      { freq: 1174.66, gain: 0.042, len: 0.13 },
+      { freq: 1046.50, gain: 0.048, len: 0.18 },
+      { freq: 392.00,  gain: 0.026, len: 0.15 },
 
-      { freq: 880.00,  type: "sine", gain: 0.044, len: 0.14, sparkle: true },
-      { freq: 1046.50, type: "sine", gain: 0.044, len: 0.14, sparkle: true },
-      { freq: 1318.51, type: "sine", gain: 0.050, len: 0.18, sparkle: true },
-      { freq: 440.00,  type: "triangle", gain: 0.030, len: 0.16, sparkle: false },
+      { freq: 880.00,  gain: 0.044, len: 0.13 },
+      { freq: 1046.50, gain: 0.044, len: 0.13 },
+      { freq: 1318.51, gain: 0.050, len: 0.17 },
+      { freq: 440.00,  gain: 0.026, len: 0.15 },
 
-      { freq: 1174.66, type: "sine", gain: 0.042, len: 0.14, sparkle: true },
-      { freq: 987.77,  type: "sine", gain: 0.040, len: 0.14, sparkle: true },
-      { freq: 783.99,  type: "sine", gain: 0.045, len: 0.22, sparkle: false },
-      { freq: null,    type: "sine", gain: 0,     len: 0.18, sparkle: false }
+      { freq: 1174.66, gain: 0.042, len: 0.13 },
+      { freq: 987.77,  gain: 0.040, len: 0.13 },
+      { freq: 783.99,  gain: 0.044, len: 0.20 },
+      { freq: null,    gain: 0,     len: 0.16 }
     ];
 
     function syncBgmButton() {
@@ -1266,10 +1267,14 @@
     }
 
     function ensureBgmContext() {
+      if (!bgmEnabled) return null;
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
       if (!bgmAudioCtx) {
         bgmAudioCtx = new AudioCtx();
+        bgmMasterGain = bgmAudioCtx.createGain();
+        bgmMasterGain.gain.value = 1;
+        bgmMasterGain.connect(bgmAudioCtx.destination);
       }
       if (bgmAudioCtx.state === "suspended") {
         bgmAudioCtx.resume().catch(() => {});
@@ -1278,54 +1283,51 @@
     }
 
     function playBgmNote(note) {
-      if (!note || !note.freq) return;
+      if (!bgmEnabled || !note || !note.freq) return;
+      if (document.visibilityState === "hidden") return;
       const ctx = ensureBgmContext();
-      if (!ctx || ctx.state !== "running") return;
+      if (!ctx || ctx.state !== "running" || !bgmMasterGain) return;
 
       const now = ctx.currentTime;
+      const dur = note.len || 0.14;
       const osc = ctx.createOscillator();
-      const gainNode = ctx.createGain();
-      osc.type = note.type || "sine";
+      const env = ctx.createGain();
+
+      osc.type = "sine";
       osc.frequency.setValueAtTime(note.freq, now);
 
-      gainNode.gain.setValueAtTime(0.0001, now);
-      gainNode.gain.linearRampToValueAtTime(note.gain || 0.04, now + 0.012);
-      gainNode.gain.exponentialRampToValueAtTime(0.0001, now + (note.len || 0.16));
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(note.gain || 0.04, now + 0.01);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
-      osc.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      osc.connect(env);
+      env.connect(bgmMasterGain);
+
       osc.start(now);
-      osc.stop(now + (note.len || 0.16) + 0.02);
-
-      if (note.sparkle) {
-        const overtone = ctx.createOscillator();
-        const overGain = ctx.createGain();
-        overtone.type = "sine";
-        overtone.frequency.setValueAtTime(note.freq * 2, now);
-
-        overGain.gain.setValueAtTime(0.0001, now);
-        overGain.gain.linearRampToValueAtTime((note.gain || 0.04) * 0.35, now + 0.008);
-        overGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
-
-        overtone.connect(overGain);
-        overGain.connect(ctx.destination);
-        overtone.start(now);
-        overtone.stop(now + 0.11);
-      }
+      osc.stop(now + dur + 0.015);
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          env.disconnect();
+        } catch (e) {}
+      };
     }
 
     function startBackgroundBgmLoop() {
       stopBackgroundBgmLoop();
-      if (!bgmEnabled) return;
+      if (!bgmEnabled || document.visibilityState === "hidden") return;
       const ctx = ensureBgmContext();
       if (!ctx) return;
 
       const tick = () => {
-        if (!bgmEnabled) return;
+        if (!bgmEnabled || document.visibilityState === "hidden") {
+          bgmLoopTimer = null;
+          return;
+        }
         const note = BGM_PATTERN[bgmStepIndex % BGM_PATTERN.length];
-        bgmStepIndex += 1;
+        bgmStepIndex = (bgmStepIndex + 1) % BGM_PATTERN.length;
         playBgmNote(note);
-        const nextDelayMs = Math.round(((note && note.len) || 0.16) * 1000) + 75;
+        const nextDelayMs = Math.round(((note && note.len) || 0.14) * 1000) + 70;
         bgmLoopTimer = setTimeout(tick, nextDelayMs);
       };
 
@@ -1353,20 +1355,41 @@
         }
       } else {
         stopBackgroundBgmLoop();
+        if (bgmAudioCtx && bgmAudioCtx.state === "running") {
+          bgmAudioCtx.suspend().catch(() => {});
+        }
       }
     }
 
     function unlockBgmOnFirstGesture() {
       if (bgmUnlocked) return;
       bgmUnlocked = true;
+      if (!bgmEnabled) return;
       const ctx = ensureBgmContext();
-      if (ctx && bgmEnabled) {
+      if (ctx) {
         ctx.resume().then(() => startBackgroundBgmLoop()).catch(() => startBackgroundBgmLoop());
       }
     }
 
-    document.addEventListener("pointerdown", unlockBgmOnFirstGesture, { once: true });
-    document.addEventListener("keydown", unlockBgmOnFirstGesture, { once: true });
+    document.addEventListener("pointerdown", unlockBgmOnFirstGesture, { once: true, passive: true });
+    document.addEventListener("keydown", unlockBgmOnFirstGesture, { once: true, passive: true });
+    document.addEventListener("visibilitychange", () => {
+      if (bgmEnabled) {
+        if (document.visibilityState === "hidden") {
+          stopBackgroundBgmLoop();
+          if (bgmAudioCtx && bgmAudioCtx.state === "running") {
+            bgmAudioCtx.suspend().catch(() => {});
+          }
+        } else if (bgmUnlocked) {
+          startBackgroundBgmLoop();
+        }
+      }
+      if (document.visibilityState === "visible" && currentUser && userState.timer?.running) {
+        syncTimerFromState();
+        setFocusOverlayVisible(true);
+      }
+    });
+
     syncBgmButton();
 
     function resolveEffectiveTheme(mode) {
@@ -3064,13 +3087,6 @@
         syncFocusAndMiniUI(sec);
       }
     }
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && currentUser && userState.timer?.running) {
-        syncTimerFromState();
-        setFocusOverlayVisible(true);
-      }
-    });
 
     function resolveActiveSubjectAndDuration() {
       if (userState.checkinMethod === "qr") {
