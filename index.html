@@ -662,7 +662,10 @@
           <div class="logo-square" id="authLogoBox">📚</div>
           <span class="badge-pill" id="authBrandBadge" style="margin-bottom: 0;">Personal Study Hub</span>
         </div>
-        <button type="button" class="secondary small" id="authThemeQuickBtn" onclick="quickToggleThemeMode()">Tối</button>
+        <div class="row" style="gap: 6px; margin-bottom: 0;">
+          <button type="button" class="secondary small" id="authBgmQuickBtn" onclick="toggleBackgroundBgm()">Nhạc: Bật</button>
+          <button type="button" class="secondary small" id="authThemeQuickBtn" onclick="quickToggleThemeMode()">Tối</button>
+        </div>
       </div>
       <h1 id="authHeading">Chào mừng trở lại</h1>
       <p>Đăng nhập tài khoản học tập để giữ chuỗi phiên học, ảnh minh chứng, kỳ thi và nhật ký ảnh/video.</p>
@@ -709,6 +712,7 @@
           </div>
         </div>
         <div class="profile-hero-actions">
+          <button type="button" class="secondary small" id="bgmToggleBtn" onclick="toggleBackgroundBgm()">Nhạc nền: Bật</button>
           <button type="button" class="secondary small" id="soundToggleBtn" onclick="toggleSoundAlert()">Chuông: Bật</button>
           <button type="button" class="secondary small" id="headerThemeQuickBtn" onclick="quickToggleThemeMode()">Tối</button>
           <button type="button" class="secondary small" onclick="refreshAllData()">Làm mới</button>
@@ -1125,6 +1129,7 @@
     const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
     const THEME_PREF_STORAGE_KEY = "psh_theme_mode";
     const SOUND_PREF_STORAGE_KEY = "psh_sound_enabled";
+    const BGM_PREF_STORAGE_KEY = "psh_bgm_enabled";
     const DEFAULT_LOGO_SVG = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232563eb'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>📚</text></svg>";
     const DEFAULT_SHARED_SUBJECTS = [
       { name: "Toán học", code: "TOAN-01" },
@@ -1218,6 +1223,151 @@
         });
       } catch (e) {}
     }
+
+    let bgmEnabled = localStorage.getItem(BGM_PREF_STORAGE_KEY) !== "false";
+    let bgmAudioCtx = null;
+    let bgmLoopTimer = null;
+    let bgmStepIndex = 0;
+    let bgmUnlocked = false;
+
+    const BGM_PATTERN = [
+      { freq: 1046.50, type: "sine", gain: 0.045, len: 0.14, sparkle: true },
+      { freq: 1318.51, type: "sine", gain: 0.045, len: 0.14, sparkle: true },
+      { freq: 1567.98, type: "sine", gain: 0.050, len: 0.18, sparkle: true },
+      { freq: 523.25,  type: "triangle", gain: 0.032, len: 0.16, sparkle: false },
+
+      { freq: 1318.51, type: "sine", gain: 0.042, len: 0.14, sparkle: true },
+      { freq: 1174.66, type: "sine", gain: 0.042, len: 0.14, sparkle: true },
+      { freq: 1046.50, type: "sine", gain: 0.048, len: 0.20, sparkle: true },
+      { freq: 392.00,  type: "triangle", gain: 0.030, len: 0.16, sparkle: false },
+
+      { freq: 880.00,  type: "sine", gain: 0.044, len: 0.14, sparkle: true },
+      { freq: 1046.50, type: "sine", gain: 0.044, len: 0.14, sparkle: true },
+      { freq: 1318.51, type: "sine", gain: 0.050, len: 0.18, sparkle: true },
+      { freq: 440.00,  type: "triangle", gain: 0.030, len: 0.16, sparkle: false },
+
+      { freq: 1174.66, type: "sine", gain: 0.042, len: 0.14, sparkle: true },
+      { freq: 987.77,  type: "sine", gain: 0.040, len: 0.14, sparkle: true },
+      { freq: 783.99,  type: "sine", gain: 0.045, len: 0.22, sparkle: false },
+      { freq: null,    type: "sine", gain: 0,     len: 0.18, sparkle: false }
+    ];
+
+    function syncBgmButton() {
+      const btn = document.getElementById("bgmToggleBtn");
+      if (btn) {
+        btn.textContent = bgmEnabled ? "Nhạc nền: Bật" : "Nhạc nền: Tắt";
+        btn.classList.toggle("toggle-on", bgmEnabled);
+      }
+      const authBtn = document.getElementById("authBgmQuickBtn");
+      if (authBtn) {
+        authBtn.textContent = bgmEnabled ? "Nhạc: Bật" : "Nhạc: Tắt";
+        authBtn.classList.toggle("toggle-on", bgmEnabled);
+      }
+    }
+
+    function ensureBgmContext() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!bgmAudioCtx) {
+        bgmAudioCtx = new AudioCtx();
+      }
+      if (bgmAudioCtx.state === "suspended") {
+        bgmAudioCtx.resume().catch(() => {});
+      }
+      return bgmAudioCtx;
+    }
+
+    function playBgmNote(note) {
+      if (!note || !note.freq) return;
+      const ctx = ensureBgmContext();
+      if (!ctx || ctx.state !== "running") return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+      osc.type = note.type || "sine";
+      osc.frequency.setValueAtTime(note.freq, now);
+
+      gainNode.gain.setValueAtTime(0.0001, now);
+      gainNode.gain.linearRampToValueAtTime(note.gain || 0.04, now + 0.012);
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, now + (note.len || 0.16));
+
+      osc.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + (note.len || 0.16) + 0.02);
+
+      if (note.sparkle) {
+        const overtone = ctx.createOscillator();
+        const overGain = ctx.createGain();
+        overtone.type = "sine";
+        overtone.frequency.setValueAtTime(note.freq * 2, now);
+
+        overGain.gain.setValueAtTime(0.0001, now);
+        overGain.gain.linearRampToValueAtTime((note.gain || 0.04) * 0.35, now + 0.008);
+        overGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+
+        overtone.connect(overGain);
+        overGain.connect(ctx.destination);
+        overtone.start(now);
+        overtone.stop(now + 0.11);
+      }
+    }
+
+    function startBackgroundBgmLoop() {
+      stopBackgroundBgmLoop();
+      if (!bgmEnabled) return;
+      const ctx = ensureBgmContext();
+      if (!ctx) return;
+
+      const tick = () => {
+        if (!bgmEnabled) return;
+        const note = BGM_PATTERN[bgmStepIndex % BGM_PATTERN.length];
+        bgmStepIndex += 1;
+        playBgmNote(note);
+        const nextDelayMs = Math.round(((note && note.len) || 0.16) * 1000) + 75;
+        bgmLoopTimer = setTimeout(tick, nextDelayMs);
+      };
+
+      tick();
+    }
+
+    function stopBackgroundBgmLoop() {
+      if (bgmLoopTimer) {
+        clearTimeout(bgmLoopTimer);
+        bgmLoopTimer = null;
+      }
+    }
+
+    function toggleBackgroundBgm() {
+      bgmEnabled = !bgmEnabled;
+      try { localStorage.setItem(BGM_PREF_STORAGE_KEY, String(bgmEnabled)); } catch (e) {}
+      syncBgmButton();
+      if (bgmEnabled) {
+        bgmUnlocked = true;
+        const ctx = ensureBgmContext();
+        if (ctx) {
+          ctx.resume().then(() => startBackgroundBgmLoop()).catch(() => startBackgroundBgmLoop());
+        } else {
+          startBackgroundBgmLoop();
+        }
+      } else {
+        stopBackgroundBgmLoop();
+      }
+    }
+
+    function unlockBgmOnFirstGesture() {
+      if (bgmUnlocked) return;
+      bgmUnlocked = true;
+      const ctx = ensureBgmContext();
+      if (ctx && bgmEnabled) {
+        ctx.resume().then(() => startBackgroundBgmLoop()).catch(() => startBackgroundBgmLoop());
+      }
+    }
+
+    document.addEventListener("pointerdown", unlockBgmOnFirstGesture, { once: true });
+    document.addEventListener("keydown", unlockBgmOnFirstGesture, { once: true });
+    syncBgmButton();
 
     function resolveEffectiveTheme(mode) {
       if (mode === "dark") return "dark";
