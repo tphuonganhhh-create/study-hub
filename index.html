@@ -102,7 +102,7 @@
       left: -20%;
       right: -20%;
       height: 42vh;
-      filter: blur(48px);
+      filter: blur(36px);
       transform: translate3d(0, 0, 0);
       will-change: transform;
     }
@@ -216,6 +216,18 @@
       transition: border-color 0.14s ease, box-shadow 0.14s ease;
     }
 
+    input[type="range"] {
+      padding: 6px 2px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    input[type="range"]:focus {
+      box-shadow: none;
+    }
+
     input:focus, select:focus, textarea:focus {
       outline: none; border-color: var(--primary);
       background: var(--surface);
@@ -286,6 +298,14 @@
       border-color: rgba(248, 113, 113, 0.45);
     }
     button.small { padding: 7px 12px; font-size: 12.5px; border-radius: 11px; }
+
+    .volume-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
 
     .planner-bar {
       display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
@@ -713,16 +733,14 @@
         </div>
         <div class="profile-hero-actions">
           <button type="button" class="secondary small" id="bgmToggleBtn" onclick="toggleBackgroundBgm()">Nhạc nền: Bật</button>
-          <button type="button" class="secondary small" id="soundToggleBtn" onclick="toggleSoundAlert()">Chuông: Bật</button>
           <button type="button" class="secondary small" id="headerThemeQuickBtn" onclick="quickToggleThemeMode()">Tối</button>
           <button type="button" class="secondary small" onclick="refreshAllData()">Làm mới</button>
-          <button type="button" class="danger small" onclick="handleSignOut()">Đăng xuất</button>
         </div>
       </div>
 
       <div id="onboardingCard" class="card hidden">
         <h3>Thiết lập lần đầu: Vai trò & Cách kích hoạt môn học</h3>
-        <p>Chọn vai trò học tập và cách kích hoạt môn học khi bắt đầu phiên. Bạn luôn có thể đổi lại ở tab Giao diện & Cá nhân.</p>
+        <p>Chọn vai trò học tập và cách kích hoạt môn học khi bắt đầu phiên. Bạn luôn có thể đổi lại ở tab Cài đặt.</p>
         <div class="row" style="margin-bottom: 14px;">
           <button type="button" id="roleHsBtn" onclick="pickOnboardingRole('Học sinh')">Học sinh</button>
           <button type="button" class="secondary" id="roleSvBtn" onclick="pickOnboardingRole('Sinh viên')">Sinh viên</button>
@@ -739,7 +757,7 @@
         <button type="button" class="tab-btn" data-tab="examsTab" onclick="switchTab('examsTab', this)">Thi cử & Lỗi sai</button>
         <button type="button" class="tab-btn" data-tab="journalTab" onclick="switchTab('journalTab', this)">Nhật ký ảnh / video</button>
         <button type="button" class="tab-btn" data-tab="boardTab" onclick="switchTab('boardTab', this)">Bảng xếp hạng</button>
-        <button type="button" class="tab-btn" data-tab="settingsTab" onclick="switchTab('settingsTab', this)">Giao diện & Cá nhân</button>
+        <button type="button" class="tab-btn" data-tab="settingsTab" onclick="switchTab('settingsTab', this)">Cài đặt</button>
       </div>
 
       <div id="studyTab" class="card">
@@ -944,6 +962,21 @@
       </div>
 
       <div id="settingsTab" class="card hidden">
+        <h3>Âm thanh, Nhạc nền & Âm lượng</h3>
+        <div class="volume-box">
+          <div class="between" style="margin-bottom: 8px;">
+            <label for="volumeSlider" style="margin: 0; font-size: 13.5px;">Âm lượng tổng (nhạc nền & tiếng bấm nút)</label>
+            <span class="badge-pill" id="volumePercentBadge" style="margin: 0;">85%</span>
+          </div>
+          <input id="volumeSlider" type="range" min="0" max="100" step="1" value="85" oninput="handleVolumeSliderInput(this.value)" onchange="handleVolumeSliderChange(this.value)" />
+          <div class="row" style="margin-top: 10px;">
+            <button type="button" class="secondary small toggle-on" id="clickSoundToggleBtn" onclick="toggleClickSound()">Tiếng bấm nút: Bật</button>
+            <button type="button" class="secondary small" onclick="playButtonClickSound(true)">Nghe thử tiếng nút</button>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
         <h3>Thông tin hiển thị, Chế độ sáng/tối & Màu chủ đạo</h3>
         <div class="row" style="margin-bottom: 14px; gap: 14px;">
           <div class="avatar-circle lg" id="settingsAvatar">📚</div>
@@ -1096,7 +1129,12 @@
         <div id="changePassStatus" class="status-msg"></div>
 
         <hr class="divider" />
-        <button type="button" class="danger small" id="deleteAccountBtn" onclick="handleDeleteAccount()">Xóa tài khoản vĩnh viễn</button>
+
+        <h3>Tài khoản</h3>
+        <div class="row">
+          <button type="button" class="danger small" onclick="handleSignOut()">Đăng xuất</button>
+          <button type="button" class="danger small" id="deleteAccountBtn" onclick="handleDeleteAccount()">Xóa tài khoản vĩnh viễn</button>
+        </div>
       </div>
     </section>
   </div>
@@ -1128,8 +1166,9 @@
 
     const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
     const THEME_PREF_STORAGE_KEY = "psh_theme_mode";
-    const SOUND_PREF_STORAGE_KEY = "psh_sound_enabled";
     const BGM_PREF_STORAGE_KEY = "psh_bgm_enabled";
+    const CLICK_SOUND_PREF_STORAGE_KEY = "psh_click_sound_enabled";
+    const VOLUME_PREF_STORAGE_KEY = "psh_volume_pct";
     const DEFAULT_LOGO_SVG = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232563eb'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>📚</text></svg>";
     const DEFAULT_SHARED_SUBJECTS = [
       { name: "Toán học", code: "TOAN-01" },
@@ -1188,92 +1227,50 @@
       return luminance >= 0.72;
     }
 
-    let soundEnabled = localStorage.getItem(SOUND_PREF_STORAGE_KEY) !== "false";
-
-    function syncSoundButton() {
-      const btn = document.getElementById("soundToggleBtn");
-      if (btn) btn.textContent = soundEnabled ? "Chuông: Bật" : "Chuông: Tắt";
-    }
-
-    function toggleSoundAlert() {
-      soundEnabled = !soundEnabled;
-      try { localStorage.setItem(SOUND_PREF_STORAGE_KEY, String(soundEnabled)); } catch (e) {}
-      syncSoundButton();
-      if (soundEnabled) playCompletionChime();
-    }
-
-    function playCompletionChime() {
-      if (!soundEnabled) return;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const notes = [523.25, 659.25, 783.99];
-        notes.forEach((freq, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.08, ctx.currentTime + i * 0.16);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.35);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + i * 0.16);
-          osc.stop(ctx.currentTime + i * 0.16 + 0.36);
-        });
-      } catch (e) {}
-    }
-
     let bgmEnabled = localStorage.getItem(BGM_PREF_STORAGE_KEY) !== "false";
+    let clickSoundEnabled = localStorage.getItem(CLICK_SOUND_PREF_STORAGE_KEY) !== "false";
+    let volumePercent = Math.max(0, Math.min(100, Number(localStorage.getItem(VOLUME_PREF_STORAGE_KEY) ?? 85) || 0));
+
     let bgmAudioCtx = null;
     let bgmMasterGain = null;
     let bgmLoopTimer = null;
     let bgmStepIndex = 0;
     let bgmUnlocked = false;
+    let lastClickSoundAt = 0;
 
     const BGM_PATTERN = [
-      { freq: 1046.50, gain: 0.045, len: 0.13 },
-      { freq: 1318.51, gain: 0.045, len: 0.13 },
-      { freq: 1567.98, gain: 0.050, len: 0.17 },
-      { freq: 523.25,  gain: 0.028, len: 0.15 },
+      { freq: 1046.50, gain: 0.14, len: 0.13 },
+      { freq: 1318.51, gain: 0.14, len: 0.13 },
+      { freq: 1567.98, gain: 0.16, len: 0.17 },
+      { freq: 523.25,  gain: 0.09, len: 0.15 },
 
-      { freq: 1318.51, gain: 0.042, len: 0.13 },
-      { freq: 1174.66, gain: 0.042, len: 0.13 },
-      { freq: 1046.50, gain: 0.048, len: 0.18 },
-      { freq: 392.00,  gain: 0.026, len: 0.15 },
+      { freq: 1318.51, gain: 0.13, len: 0.13 },
+      { freq: 1174.66, gain: 0.13, len: 0.13 },
+      { freq: 1046.50, gain: 0.15, len: 0.18 },
+      { freq: 392.00,  gain: 0.08, len: 0.15 },
 
-      { freq: 880.00,  gain: 0.044, len: 0.13 },
-      { freq: 1046.50, gain: 0.044, len: 0.13 },
-      { freq: 1318.51, gain: 0.050, len: 0.17 },
-      { freq: 440.00,  gain: 0.026, len: 0.15 },
+      { freq: 880.00,  gain: 0.14, len: 0.13 },
+      { freq: 1046.50, gain: 0.14, len: 0.13 },
+      { freq: 1318.51, gain: 0.16, len: 0.17 },
+      { freq: 440.00,  gain: 0.08, len: 0.15 },
 
-      { freq: 1174.66, gain: 0.042, len: 0.13 },
-      { freq: 987.77,  gain: 0.040, len: 0.13 },
-      { freq: 783.99,  gain: 0.044, len: 0.20 },
-      { freq: null,    gain: 0,     len: 0.16 }
+      { freq: 1174.66, gain: 0.13, len: 0.13 },
+      { freq: 987.77,  gain: 0.12, len: 0.13 },
+      { freq: 783.99,  gain: 0.14, len: 0.20 },
+      { freq: null,    gain: 0,    len: 0.16 }
     ];
 
-    function syncBgmButton() {
-      const btn = document.getElementById("bgmToggleBtn");
-      if (btn) {
-        btn.textContent = bgmEnabled ? "Nhạc nền: Bật" : "Nhạc nền: Tắt";
-        btn.classList.toggle("toggle-on", bgmEnabled);
-      }
-      const authBtn = document.getElementById("authBgmQuickBtn");
-      if (authBtn) {
-        authBtn.textContent = bgmEnabled ? "Nhạc: Bật" : "Nhạc: Tắt";
-        authBtn.classList.toggle("toggle-on", bgmEnabled);
-      }
+    function getVolumeScale() {
+      return Math.max(0, Math.min(1, volumePercent / 100));
     }
 
-    function ensureBgmContext() {
-      if (!bgmEnabled) return null;
+    function ensureSharedAudioCtx() {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
       if (!bgmAudioCtx) {
         bgmAudioCtx = new AudioCtx();
         bgmMasterGain = bgmAudioCtx.createGain();
-        bgmMasterGain.gain.value = 1;
+        bgmMasterGain.gain.value = getVolumeScale();
         bgmMasterGain.connect(bgmAudioCtx.destination);
       }
       if (bgmAudioCtx.state === "suspended") {
@@ -1282,10 +1279,102 @@
       return bgmAudioCtx;
     }
 
+    function syncAudioControlsUI() {
+      const bgmBtn = document.getElementById("bgmToggleBtn");
+      if (bgmBtn) {
+        bgmBtn.textContent = bgmEnabled ? "Nhạc nền: Bật" : "Nhạc nền: Tắt";
+        bgmBtn.classList.toggle("toggle-on", bgmEnabled);
+      }
+      const authBgmBtn = document.getElementById("authBgmQuickBtn");
+      if (authBgmBtn) {
+        authBgmBtn.textContent = bgmEnabled ? "Nhạc: Bật" : "Nhạc: Tắt";
+        authBgmBtn.classList.toggle("toggle-on", bgmEnabled);
+      }
+      const clickBtn = document.getElementById("clickSoundToggleBtn");
+      if (clickBtn) {
+        clickBtn.textContent = clickSoundEnabled ? "Tiếng bấm nút: Bật" : "Tiếng bấm nút: Tắt";
+        clickBtn.classList.toggle("toggle-on", clickSoundEnabled);
+      }
+      const slider = document.getElementById("volumeSlider");
+      if (slider && Number(slider.value) !== volumePercent) {
+        slider.value = String(volumePercent);
+      }
+      const badge = document.getElementById("volumePercentBadge");
+      if (badge) {
+        badge.textContent = `${volumePercent}%`;
+      }
+      if (bgmMasterGain && bgmAudioCtx) {
+        bgmMasterGain.gain.setTargetAtTime(getVolumeScale(), bgmAudioCtx.currentTime, 0.02);
+      }
+    }
+
+    function playButtonClickSound(forceTest = false) {
+      if (!forceTest && !clickSoundEnabled) return;
+      if (volumePercent <= 0) return;
+      const nowMs = Date.now();
+      if (!forceTest && nowMs - lastClickSoundAt < 45) return;
+      lastClickSoundAt = nowMs;
+
+      const ctx = ensureSharedAudioCtx();
+      if (!ctx || !bgmMasterGain) return;
+
+      const startPlay = () => {
+        if (ctx.state !== "running") return;
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(620, t);
+        osc.frequency.exponentialRampToValueAtTime(220, t + 0.045);
+
+        const peak = Math.min(0.95, getVolumeScale() * 1.15);
+        env.gain.setValueAtTime(0.001, t);
+        env.gain.linearRampToValueAtTime(peak, t + 0.006);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+
+        osc.connect(env);
+        env.connect(bgmMasterGain);
+
+        osc.start(t);
+        osc.stop(t + 0.055);
+        osc.onended = () => {
+          try {
+            osc.disconnect();
+            env.disconnect();
+          } catch (e) {}
+        };
+      };
+
+      if (ctx.state === "suspended") {
+        ctx.resume().then(startPlay).catch(() => {});
+      } else {
+        startPlay();
+      }
+    }
+
+    function handleVolumeSliderInput(val) {
+      volumePercent = Math.max(0, Math.min(100, Number(val) || 0));
+      try { localStorage.setItem(VOLUME_PREF_STORAGE_KEY, String(volumePercent)); } catch (e) {}
+      syncAudioControlsUI();
+    }
+
+    function handleVolumeSliderChange(val) {
+      handleVolumeSliderInput(val);
+      playButtonClickSound(true);
+    }
+
+    function toggleClickSound() {
+      clickSoundEnabled = !clickSoundEnabled;
+      try { localStorage.setItem(CLICK_SOUND_PREF_STORAGE_KEY, String(clickSoundEnabled)); } catch (e) {}
+      syncAudioControlsUI();
+      if (clickSoundEnabled) playButtonClickSound(true);
+    }
+
     function playBgmNote(note) {
-      if (!bgmEnabled || !note || !note.freq) return;
+      if (!bgmEnabled || volumePercent <= 0 || !note || !note.freq) return;
       if (document.visibilityState === "hidden") return;
-      const ctx = ensureBgmContext();
+      const ctx = ensureSharedAudioCtx();
       if (!ctx || ctx.state !== "running" || !bgmMasterGain) return;
 
       const now = ctx.currentTime;
@@ -1297,7 +1386,7 @@
       osc.frequency.setValueAtTime(note.freq, now);
 
       env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(note.gain || 0.04, now + 0.01);
+      env.gain.linearRampToValueAtTime(note.gain || 0.12, now + 0.01);
       env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
       osc.connect(env);
@@ -1315,12 +1404,12 @@
 
     function startBackgroundBgmLoop() {
       stopBackgroundBgmLoop();
-      if (!bgmEnabled || document.visibilityState === "hidden") return;
-      const ctx = ensureBgmContext();
+      if (!bgmEnabled || volumePercent <= 0 || document.visibilityState === "hidden") return;
+      const ctx = ensureSharedAudioCtx();
       if (!ctx) return;
 
       const tick = () => {
-        if (!bgmEnabled || document.visibilityState === "hidden") {
+        if (!bgmEnabled || volumePercent <= 0 || document.visibilityState === "hidden") {
           bgmLoopTimer = null;
           return;
         }
@@ -1344,10 +1433,10 @@
     function toggleBackgroundBgm() {
       bgmEnabled = !bgmEnabled;
       try { localStorage.setItem(BGM_PREF_STORAGE_KEY, String(bgmEnabled)); } catch (e) {}
-      syncBgmButton();
+      syncAudioControlsUI();
       if (bgmEnabled) {
         bgmUnlocked = true;
-        const ctx = ensureBgmContext();
+        const ctx = ensureSharedAudioCtx();
         if (ctx) {
           ctx.resume().then(() => startBackgroundBgmLoop()).catch(() => startBackgroundBgmLoop());
         } else {
@@ -1355,21 +1444,23 @@
         }
       } else {
         stopBackgroundBgmLoop();
-        if (bgmAudioCtx && bgmAudioCtx.state === "running") {
-          bgmAudioCtx.suspend().catch(() => {});
-        }
       }
     }
 
     function unlockBgmOnFirstGesture() {
       if (bgmUnlocked) return;
       bgmUnlocked = true;
-      if (!bgmEnabled) return;
-      const ctx = ensureBgmContext();
-      if (ctx) {
+      const ctx = ensureSharedAudioCtx();
+      if (ctx && bgmEnabled) {
         ctx.resume().then(() => startBackgroundBgmLoop()).catch(() => startBackgroundBgmLoop());
       }
     }
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn || btn.disabled) return;
+      playButtonClickSound(false);
+    }, { passive: true });
 
     document.addEventListener("pointerdown", unlockBgmOnFirstGesture, { once: true, passive: true });
     document.addEventListener("keydown", unlockBgmOnFirstGesture, { once: true, passive: true });
@@ -1377,11 +1468,13 @@
       if (bgmEnabled) {
         if (document.visibilityState === "hidden") {
           stopBackgroundBgmLoop();
-          if (bgmAudioCtx && bgmAudioCtx.state === "running") {
-            bgmAudioCtx.suspend().catch(() => {});
-          }
         } else if (bgmUnlocked) {
-          startBackgroundBgmLoop();
+          const ctx = ensureSharedAudioCtx();
+          if (ctx) {
+            ctx.resume().then(() => startBackgroundBgmLoop()).catch(() => startBackgroundBgmLoop());
+          } else {
+            startBackgroundBgmLoop();
+          }
         }
       }
       if (document.visibilityState === "visible" && currentUser && userState.timer?.running) {
@@ -1390,7 +1483,7 @@
       }
     });
 
-    syncBgmButton();
+    syncAudioControlsUI();
 
     function resolveEffectiveTheme(mode) {
       if (mode === "dark") return "dark";
@@ -1568,7 +1661,6 @@
     let userState = createFreshUserState();
     let timerInterval = null;
     applyThemeMode(userState.themeMode);
-    syncSoundButton();
 
     function setTaskDateToToday() {
       const inp = document.getElementById("taskDateInput");
@@ -2418,6 +2510,7 @@
       if (tabId === "examsTab") renderExams();
       if (tabId === "journalTab") renderJournals();
       if (tabId === "settingsTab") {
+        syncAudioControlsUI();
         renderSubjectQrCards();
         renderSiteLogo();
         syncThemeButtonsAndSelect();
@@ -2905,6 +2998,7 @@
       renderAvatarBadge(document.getElementById("settingsAvatar"), userState.displayName, userState.avatarUrl);
       renderSiteLogo();
 
+      syncAudioControlsUI();
       syncAnonymousUI();
       applyThemeMode(userState.themeMode);
       applyThemeColor(userState.themeColor || "#2563eb");
@@ -3226,7 +3320,6 @@
       if (hintEl) hintEl.textContent = `Đã cộng ${credited} phút (${subj}). Hãy nộp ảnh minh chứng trong 24h.`;
       saveUserData();
       renderProofSubmissionSection();
-      playCompletionChime();
       alert(`Hoàn thành phiên học ${credited} phút (${subj})! Hãy nộp ảnh minh chứng trong vòng 24 giờ.`);
     }
 
