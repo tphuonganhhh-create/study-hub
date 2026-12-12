@@ -1238,31 +1238,33 @@
     let bgmUnlocked = false;
     let lastClickSoundAt = 0;
 
-    // Nhạc nền nhẹ nhàng kiểu hộp nhạc / lo-fi chậm rãi (Cmaj7 -> Am7 -> Fmaj7 -> G6)
+    // Nhạc nền nhẹ nhàng kiểu hộp nhạc / lo-fi chậm rãi (Cmaj7 -> Am7 -> Fmaj7 -> G6) - cân bằng độ nghe rõ
     const BGM_PATTERN = [
-      { freq: 523.25, pad: 261.63, gain: 0.11, len: 0.42 },
-      { freq: 659.25, pad: 329.63, gain: 0.10, len: 0.42 },
-      { freq: 783.99, pad: 392.00, gain: 0.11, len: 0.46 },
-      { freq: 987.77, pad: 261.63, gain: 0.09, len: 0.52 },
+      { freq: 523.25, pad: 261.63, gain: 0.28, len: 0.42 },
+      { freq: 659.25, pad: 329.63, gain: 0.25, len: 0.42 },
+      { freq: 783.99, pad: 392.00, gain: 0.28, len: 0.46 },
+      { freq: 987.77, pad: 261.63, gain: 0.23, len: 0.52 },
 
-      { freq: 440.00, pad: 220.00, gain: 0.11, len: 0.42 },
-      { freq: 523.25, pad: 261.63, gain: 0.10, len: 0.42 },
-      { freq: 659.25, pad: 329.63, gain: 0.11, len: 0.46 },
-      { freq: 783.99, pad: 220.00, gain: 0.09, len: 0.52 },
+      { freq: 440.00, pad: 220.00, gain: 0.28, len: 0.42 },
+      { freq: 523.25, pad: 261.63, gain: 0.25, len: 0.42 },
+      { freq: 659.25, pad: 329.63, gain: 0.28, len: 0.46 },
+      { freq: 783.99, pad: 220.00, gain: 0.23, len: 0.52 },
 
-      { freq: 349.23, pad: 174.61, gain: 0.11, len: 0.42 },
-      { freq: 440.00, pad: 220.00, gain: 0.10, len: 0.42 },
-      { freq: 523.25, pad: 261.63, gain: 0.11, len: 0.46 },
-      { freq: 659.25, pad: 174.61, gain: 0.09, len: 0.52 },
+      { freq: 349.23, pad: 174.61, gain: 0.28, len: 0.42 },
+      { freq: 440.00, pad: 220.00, gain: 0.25, len: 0.42 },
+      { freq: 523.25, pad: 261.63, gain: 0.28, len: 0.46 },
+      { freq: 659.25, pad: 174.61, gain: 0.23, len: 0.52 },
 
-      { freq: 392.00, pad: 196.00, gain: 0.11, len: 0.42 },
-      { freq: 493.88, pad: 246.94, gain: 0.10, len: 0.42 },
-      { freq: 587.33, pad: 293.66, gain: 0.10, len: 0.46 },
-      { freq: 659.25, pad: 196.00, gain: 0.09, len: 0.56 }
+      { freq: 392.00, pad: 196.00, gain: 0.28, len: 0.42 },
+      { freq: 493.88, pad: 246.94, gain: 0.25, len: 0.42 },
+      { freq: 587.33, pad: 293.66, gain: 0.25, len: 0.46 },
+      { freq: 659.25, pad: 196.00, gain: 0.23, len: 0.56 }
     ];
 
     function getVolumeScale() {
-      return Math.max(0, Math.min(1, volumePercent / 100));
+      const linear = Math.max(0, Math.min(1, volumePercent / 100));
+      if (linear <= 0) return 0;
+      return Math.min(1.6, Math.pow(linear, 0.72) * 1.45);
     }
 
     function ensureSharedAudioCtx() {
@@ -1309,7 +1311,6 @@
       }
     }
 
-    // Tiếng bấm nút cute kiểu bong bóng nhỏ / phím đàn dịu, hòa hợp với nhạc nền
     function playButtonClickSound(forceTest = false) {
       if (!forceTest && !clickSoundEnabled) return;
       if (volumePercent <= 0) return;
@@ -1336,7 +1337,7 @@
         osc2.frequency.setValueAtTime(1080, t + 0.01);
         osc2.frequency.exponentialRampToValueAtTime(1320, t + 0.06);
 
-        const peak = Math.min(0.9, getVolumeScale() * 0.95);
+        const peak = Math.min(0.85, Math.max(0.08, (volumePercent / 100) * 0.75));
         env1.gain.setValueAtTime(0.0001, t);
         env1.gain.linearRampToValueAtTime(peak, t + 0.008);
         env1.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
@@ -1378,7 +1379,12 @@
 
     function handleVolumeSliderChange(val) {
       handleVolumeSliderInput(val);
-      playButtonClickSound(true);
+      if (volumePercent > 0) {
+        if (bgmEnabled) startBackgroundBgmLoop();
+        playButtonClickSound(true);
+      } else {
+        stopBackgroundBgmLoop();
+      }
     }
 
     function toggleClickSound() {
@@ -1403,7 +1409,7 @@
       osc.frequency.setValueAtTime(note.freq, now);
 
       env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(note.gain || 0.1, now + 0.035);
+      env.gain.linearRampToValueAtTime(note.gain || 0.25, now + 0.03);
       env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
       osc.connect(env);
@@ -1421,7 +1427,7 @@
         padOsc.frequency.setValueAtTime(note.pad, now);
 
         padEnv.gain.setValueAtTime(0.0001, now);
-        padEnv.gain.linearRampToValueAtTime((note.gain || 0.1) * 0.45, now + 0.06);
+        padEnv.gain.linearRampToValueAtTime((note.gain || 0.25) * 0.5, now + 0.05);
         padEnv.gain.exponentialRampToValueAtTime(0.0001, now + dur * 1.15);
 
         padOsc.connect(padEnv);
@@ -1448,7 +1454,7 @@
         const note = BGM_PATTERN[bgmStepIndex % BGM_PATTERN.length];
         bgmStepIndex = (bgmStepIndex + 1) % BGM_PATTERN.length;
         playBgmNote(note);
-        const nextDelayMs = Math.round(((note && note.len) || 0.44) * 1000) + 120;
+        const nextDelayMs = Math.round(((note && note.len) || 0.44) * 1000) + 115;
         bgmLoopTimer = setTimeout(tick, nextDelayMs);
       };
 
@@ -1480,22 +1486,36 @@
     }
 
     function unlockBgmOnFirstGesture() {
-      if (bgmUnlocked) return;
-      bgmUnlocked = true;
       const ctx = ensureSharedAudioCtx();
-      if (ctx && bgmEnabled) {
-        ctx.resume().then(() => startBackgroundBgmLoop()).catch(() => startBackgroundBgmLoop());
+      if (!ctx) return;
+      const launchIfRunning = () => {
+        if (ctx.state === "running") {
+          bgmUnlocked = true;
+          if (bgmEnabled && !bgmLoopTimer) {
+            startBackgroundBgmLoop();
+          }
+          document.removeEventListener("pointerdown", unlockBgmOnFirstGesture);
+          document.removeEventListener("keydown", unlockBgmOnFirstGesture);
+          document.removeEventListener("touchstart", unlockBgmOnFirstGesture);
+        }
+      };
+      if (ctx.state === "suspended") {
+        ctx.resume().then(launchIfRunning).catch(() => {});
+      } else {
+        launchIfRunning();
       }
     }
 
     document.addEventListener("click", (e) => {
+      unlockBgmOnFirstGesture();
       const btn = e.target.closest("button");
       if (!btn || btn.disabled) return;
       playButtonClickSound(false);
     }, { passive: true });
 
-    document.addEventListener("pointerdown", unlockBgmOnFirstGesture, { once: true, passive: true });
-    document.addEventListener("keydown", unlockBgmOnFirstGesture, { once: true, passive: true });
+    document.addEventListener("pointerdown", unlockBgmOnFirstGesture, { passive: true });
+    document.addEventListener("touchstart", unlockBgmOnFirstGesture, { passive: true });
+    document.addEventListener("keydown", unlockBgmOnFirstGesture, { passive: true });
     document.addEventListener("visibilitychange", () => {
       if (bgmEnabled) {
         if (document.visibilityState === "hidden") {
@@ -1516,6 +1536,7 @@
     });
 
     syncAudioControlsUI();
+    ensureSharedAudioCtx();
 
     function resolveEffectiveTheme(mode) {
       if (mode === "dark") return "dark";
