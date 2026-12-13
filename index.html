@@ -683,7 +683,6 @@
           <span class="badge-pill" id="authBrandBadge" style="margin-bottom: 0;">Personal Study Hub</span>
         </div>
         <div class="row" style="gap: 6px; margin-bottom: 0;">
-          <button type="button" class="secondary small" id="authBgmQuickBtn" onclick="toggleBackgroundBgm()">Nhạc: Bật</button>
           <button type="button" class="secondary small" id="authThemeQuickBtn" onclick="quickToggleThemeMode()">Tối</button>
         </div>
       </div>
@@ -732,7 +731,6 @@
           </div>
         </div>
         <div class="profile-hero-actions">
-          <button type="button" class="secondary small" id="bgmToggleBtn" onclick="toggleBackgroundBgm()">Nhạc nền: Bật</button>
           <button type="button" class="secondary small" id="headerThemeQuickBtn" onclick="quickToggleThemeMode()">Tối</button>
           <button type="button" class="secondary small" onclick="refreshAllData()">Làm mới</button>
         </div>
@@ -962,10 +960,10 @@
       </div>
 
       <div id="settingsTab" class="card hidden">
-        <h3>Âm thanh, Nhạc nền & Âm lượng</h3>
+        <h3>Âm thanh bấm nút & Âm lượng</h3>
         <div class="volume-box">
           <div class="between" style="margin-bottom: 8px;">
-            <label for="volumeSlider" style="margin: 0; font-size: 13.5px;">Âm lượng tổng (nhạc nền & tiếng bấm nút)</label>
+            <label for="volumeSlider" style="margin: 0; font-size: 13.5px;">Âm lượng tiếng bấm nút</label>
             <span class="badge-pill" id="volumePercentBadge" style="margin: 0;">85%</span>
           </div>
           <input id="volumeSlider" type="range" min="0" max="100" step="1" value="85" oninput="handleVolumeSliderInput(this.value)" onchange="handleVolumeSliderChange(this.value)" />
@@ -1166,7 +1164,6 @@
 
     const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
     const THEME_PREF_STORAGE_KEY = "psh_theme_mode";
-    const BGM_PREF_STORAGE_KEY = "psh_bgm_enabled";
     const CLICK_SOUND_PREF_STORAGE_KEY = "psh_click_sound_enabled";
     const VOLUME_PREF_STORAGE_KEY = "psh_volume_pct";
     const DEFAULT_LOGO_SVG = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232563eb'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>📚</text></svg>";
@@ -1227,39 +1224,12 @@
       return luminance >= 0.72;
     }
 
-    let bgmEnabled = localStorage.getItem(BGM_PREF_STORAGE_KEY) !== "false";
     let clickSoundEnabled = localStorage.getItem(CLICK_SOUND_PREF_STORAGE_KEY) !== "false";
     let volumePercent = Math.max(0, Math.min(100, Number(localStorage.getItem(VOLUME_PREF_STORAGE_KEY) ?? 85) || 0));
 
-    let bgmAudioCtx = null;
-    let bgmMasterGain = null;
-    let bgmLoopTimer = null;
-    let bgmStepIndex = 0;
-    let bgmUnlocked = false;
+    let clickAudioCtx = null;
+    let clickMasterGain = null;
     let lastClickSoundAt = 0;
-
-    // Nhạc nền nhẹ nhàng kiểu hộp nhạc / lo-fi chậm rãi (Cmaj7 -> Am7 -> Fmaj7 -> G6) - cân bằng độ nghe rõ
-    const BGM_PATTERN = [
-      { freq: 523.25, pad: 261.63, gain: 0.28, len: 0.42 },
-      { freq: 659.25, pad: 329.63, gain: 0.25, len: 0.42 },
-      { freq: 783.99, pad: 392.00, gain: 0.28, len: 0.46 },
-      { freq: 987.77, pad: 261.63, gain: 0.23, len: 0.52 },
-
-      { freq: 440.00, pad: 220.00, gain: 0.28, len: 0.42 },
-      { freq: 523.25, pad: 261.63, gain: 0.25, len: 0.42 },
-      { freq: 659.25, pad: 329.63, gain: 0.28, len: 0.46 },
-      { freq: 783.99, pad: 220.00, gain: 0.23, len: 0.52 },
-
-      { freq: 349.23, pad: 174.61, gain: 0.28, len: 0.42 },
-      { freq: 440.00, pad: 220.00, gain: 0.25, len: 0.42 },
-      { freq: 523.25, pad: 261.63, gain: 0.28, len: 0.46 },
-      { freq: 659.25, pad: 174.61, gain: 0.23, len: 0.52 },
-
-      { freq: 392.00, pad: 196.00, gain: 0.28, len: 0.42 },
-      { freq: 493.88, pad: 246.94, gain: 0.25, len: 0.42 },
-      { freq: 587.33, pad: 293.66, gain: 0.25, len: 0.46 },
-      { freq: 659.25, pad: 196.00, gain: 0.23, len: 0.56 }
-    ];
 
     function getVolumeScale() {
       const linear = Math.max(0, Math.min(1, volumePercent / 100));
@@ -1267,32 +1237,22 @@
       return Math.min(1.6, Math.pow(linear, 0.72) * 1.45);
     }
 
-    function ensureSharedAudioCtx() {
+    function ensureClickAudioCtx() {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
-      if (!bgmAudioCtx) {
-        bgmAudioCtx = new AudioCtx();
-        bgmMasterGain = bgmAudioCtx.createGain();
-        bgmMasterGain.gain.value = getVolumeScale();
-        bgmMasterGain.connect(bgmAudioCtx.destination);
+      if (!clickAudioCtx) {
+        clickAudioCtx = new AudioCtx();
+        clickMasterGain = clickAudioCtx.createGain();
+        clickMasterGain.gain.value = getVolumeScale();
+        clickMasterGain.connect(clickAudioCtx.destination);
       }
-      if (bgmAudioCtx.state === "suspended") {
-        bgmAudioCtx.resume().catch(() => {});
+      if (clickAudioCtx.state === "suspended") {
+        clickAudioCtx.resume().catch(() => {});
       }
-      return bgmAudioCtx;
+      return clickAudioCtx;
     }
 
     function syncAudioControlsUI() {
-      const bgmBtn = document.getElementById("bgmToggleBtn");
-      if (bgmBtn) {
-        bgmBtn.textContent = bgmEnabled ? "Nhạc nền: Bật" : "Nhạc nền: Tắt";
-        bgmBtn.classList.toggle("toggle-on", bgmEnabled);
-      }
-      const authBgmBtn = document.getElementById("authBgmQuickBtn");
-      if (authBgmBtn) {
-        authBgmBtn.textContent = bgmEnabled ? "Nhạc: Bật" : "Nhạc: Tắt";
-        authBgmBtn.classList.toggle("toggle-on", bgmEnabled);
-      }
       const clickBtn = document.getElementById("clickSoundToggleBtn");
       if (clickBtn) {
         clickBtn.textContent = clickSoundEnabled ? "Tiếng bấm nút: Bật" : "Tiếng bấm nút: Tắt";
@@ -1306,8 +1266,8 @@
       if (badge) {
         badge.textContent = `${volumePercent}%`;
       }
-      if (bgmMasterGain && bgmAudioCtx) {
-        bgmMasterGain.gain.setTargetAtTime(getVolumeScale(), bgmAudioCtx.currentTime, 0.02);
+      if (clickMasterGain && clickAudioCtx) {
+        clickMasterGain.gain.setTargetAtTime(getVolumeScale(), clickAudioCtx.currentTime, 0.02);
       }
     }
 
@@ -1318,8 +1278,8 @@
       if (!forceTest && nowMs - lastClickSoundAt < 50) return;
       lastClickSoundAt = nowMs;
 
-      const ctx = ensureSharedAudioCtx();
-      if (!ctx || !bgmMasterGain) return;
+      const ctx = ensureClickAudioCtx();
+      if (!ctx || !clickMasterGain) return;
 
       const startPlay = () => {
         if (ctx.state !== "running") return;
@@ -1347,9 +1307,9 @@
         env2.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
 
         osc1.connect(env1);
-        env1.connect(bgmMasterGain);
+        env1.connect(clickMasterGain);
         osc2.connect(env2);
-        env2.connect(bgmMasterGain);
+        env2.connect(clickMasterGain);
 
         osc1.start(t);
         osc1.stop(t + 0.08);
@@ -1380,10 +1340,7 @@
     function handleVolumeSliderChange(val) {
       handleVolumeSliderInput(val);
       if (volumePercent > 0) {
-        if (bgmEnabled) startBackgroundBgmLoop();
         playButtonClickSound(true);
-      } else {
-        stopBackgroundBgmLoop();
       }
     }
 
@@ -1394,141 +1351,13 @@
       if (clickSoundEnabled) playButtonClickSound(true);
     }
 
-    function playBgmNote(note) {
-      if (!bgmEnabled || volumePercent <= 0 || !note || !note.freq) return;
-      if (document.visibilityState === "hidden") return;
-      const ctx = ensureSharedAudioCtx();
-      if (!ctx || ctx.state !== "running" || !bgmMasterGain) return;
-
-      const now = ctx.currentTime;
-      const dur = note.len || 0.45;
-
-      const osc = ctx.createOscillator();
-      const env = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(note.freq, now);
-
-      env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(note.gain || 0.25, now + 0.03);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-
-      osc.connect(env);
-      env.connect(bgmMasterGain);
-      osc.start(now);
-      osc.stop(now + dur + 0.02);
-      osc.onended = () => {
-        try { osc.disconnect(); env.disconnect(); } catch (e) {}
-      };
-
-      if (note.pad) {
-        const padOsc = ctx.createOscillator();
-        const padEnv = ctx.createGain();
-        padOsc.type = "triangle";
-        padOsc.frequency.setValueAtTime(note.pad, now);
-
-        padEnv.gain.setValueAtTime(0.0001, now);
-        padEnv.gain.linearRampToValueAtTime((note.gain || 0.25) * 0.5, now + 0.05);
-        padEnv.gain.exponentialRampToValueAtTime(0.0001, now + dur * 1.15);
-
-        padOsc.connect(padEnv);
-        padEnv.connect(bgmMasterGain);
-        padOsc.start(now);
-        padOsc.stop(now + dur * 1.2);
-        padOsc.onended = () => {
-          try { padOsc.disconnect(); padEnv.disconnect(); } catch (e) {}
-        };
-      }
-    }
-
-    function startBackgroundBgmLoop() {
-      stopBackgroundBgmLoop();
-      if (!bgmEnabled || volumePercent <= 0 || document.visibilityState === "hidden") return;
-      const ctx = ensureSharedAudioCtx();
-      if (!ctx) return;
-
-      const tick = () => {
-        if (!bgmEnabled || volumePercent <= 0 || document.visibilityState === "hidden") {
-          bgmLoopTimer = null;
-          return;
-        }
-        const note = BGM_PATTERN[bgmStepIndex % BGM_PATTERN.length];
-        bgmStepIndex = (bgmStepIndex + 1) % BGM_PATTERN.length;
-        playBgmNote(note);
-        const nextDelayMs = Math.round(((note && note.len) || 0.44) * 1000) + 115;
-        bgmLoopTimer = setTimeout(tick, nextDelayMs);
-      };
-
-      tick();
-    }
-
-    function stopBackgroundBgmLoop() {
-      if (bgmLoopTimer) {
-        clearTimeout(bgmLoopTimer);
-        bgmLoopTimer = null;
-      }
-    }
-
-    function toggleBackgroundBgm() {
-      bgmEnabled = !bgmEnabled;
-      try { localStorage.setItem(BGM_PREF_STORAGE_KEY, String(bgmEnabled)); } catch (e) {}
-      syncAudioControlsUI();
-      if (bgmEnabled) {
-        bgmUnlocked = true;
-        const ctx = ensureSharedAudioCtx();
-        if (ctx) {
-          ctx.resume().then(() => startBackgroundBgmLoop()).catch(() => startBackgroundBgmLoop());
-        } else {
-          startBackgroundBgmLoop();
-        }
-      } else {
-        stopBackgroundBgmLoop();
-      }
-    }
-
-    function unlockBgmOnFirstGesture() {
-      const ctx = ensureSharedAudioCtx();
-      if (!ctx) return;
-      const launchIfRunning = () => {
-        if (ctx.state === "running") {
-          bgmUnlocked = true;
-          if (bgmEnabled && !bgmLoopTimer) {
-            startBackgroundBgmLoop();
-          }
-          document.removeEventListener("pointerdown", unlockBgmOnFirstGesture);
-          document.removeEventListener("keydown", unlockBgmOnFirstGesture);
-          document.removeEventListener("touchstart", unlockBgmOnFirstGesture);
-        }
-      };
-      if (ctx.state === "suspended") {
-        ctx.resume().then(launchIfRunning).catch(() => {});
-      } else {
-        launchIfRunning();
-      }
-    }
-
     document.addEventListener("click", (e) => {
-      unlockBgmOnFirstGesture();
       const btn = e.target.closest("button");
       if (!btn || btn.disabled) return;
       playButtonClickSound(false);
     }, { passive: true });
 
-    document.addEventListener("pointerdown", unlockBgmOnFirstGesture, { passive: true });
-    document.addEventListener("touchstart", unlockBgmOnFirstGesture, { passive: true });
-    document.addEventListener("keydown", unlockBgmOnFirstGesture, { passive: true });
     document.addEventListener("visibilitychange", () => {
-      if (bgmEnabled) {
-        if (document.visibilityState === "hidden") {
-          stopBackgroundBgmLoop();
-        } else if (bgmUnlocked) {
-          const ctx = ensureSharedAudioCtx();
-          if (ctx) {
-            ctx.resume().then(() => startBackgroundBgmLoop()).catch(() => startBackgroundBgmLoop());
-          } else {
-            startBackgroundBgmLoop();
-          }
-        }
-      }
       if (document.visibilityState === "visible" && currentUser && userState.timer?.running) {
         syncTimerFromState();
         setFocusOverlayVisible(true);
@@ -1536,7 +1365,6 @@
     });
 
     syncAudioControlsUI();
-    ensureSharedAudioCtx();
 
     function resolveEffectiveTheme(mode) {
       if (mode === "dark") return "dark";
