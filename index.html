@@ -377,6 +377,14 @@
       border: 1px solid color-mix(in srgb, var(--danger) 25%, var(--border));
     }
 
+    .subject-breakdown-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; margin-bottom: 14px;
+    }
+    .subject-stat-chip {
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 14px; padding: 11px 13px;
+    }
+
     .journal-composer {
       background: var(--surface-subtle);
       border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
@@ -714,6 +722,9 @@
         <button type="button" id="signInBtn" onclick="handleSignIn()" style="flex: 1;">Đăng nhập</button>
         <button type="button" class="secondary" id="toggleSignUpBtn" onclick="toggleAuthMode()">Đăng ký</button>
       </div>
+      <div style="margin-top: 10px;">
+        <button type="button" class="eye-btn" style="position: static; padding: 0; font-size: 12.5px;" onclick="handleForgotPassword()">Quên mật khẩu?</button>
+      </div>
       <div id="authStatus" class="status-msg"></div>
     </section>
 
@@ -888,6 +899,8 @@
       </div>
 
       <div id="examsTab" class="card hidden">
+        <div id="nearestExamBanner"></div>
+
         <div class="exam-create-strip">
           <h3 style="margin: 0 0 10px;">Lên lịch kỳ thi mới</h3>
           <div class="row" style="margin-bottom: 10px;">
@@ -897,6 +910,15 @@
             <button type="button" onclick="createExam()">+ Tạo kỳ thi</button>
           </div>
           <div id="examStatus" class="status-msg" style="margin-top: 0;"></div>
+        </div>
+
+        <div class="between" style="margin-top: 14px;">
+          <span style="font-size: 13px; color: var(--muted); font-weight: 700;">Bộ lọc sổ tay lỗi sai</span>
+          <select id="mistakeFilterSelect" onchange="renderExams()" style="width: auto; padding: 7px 12px; font-size: 13px;">
+            <option value="all">Lỗi sai: Tất cả</option>
+            <option value="undone">Lỗi sai: Chưa ôn</option>
+            <option value="done">Lỗi sai: Đã ôn</option>
+          </select>
         </div>
 
         <div id="examsList"></div>
@@ -943,6 +965,9 @@
         </div>
 
         <div class="chart-7d" id="weeklyChart"></div>
+
+        <h3 style="margin-bottom: 8px;">Phân bổ thời gian theo môn học của bạn</h3>
+        <div class="subject-breakdown-grid" id="subjectBreakdownGrid"></div>
 
         <div id="boardStatus" class="status-msg"></div>
         <div id="anonModeHint" class="status-msg" style="margin-top: 2px;"></div>
@@ -1331,6 +1356,37 @@
       }
     }
 
+    function playSessionCompleteChime() {
+      if (volumePercent <= 0) return;
+      const ctx = ensureClickAudioCtx();
+      if (!ctx || !clickMasterGain) return;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      const run = () => {
+        if (ctx.state !== "running") return;
+        const base = ctx.currentTime;
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const env = ctx.createGain();
+          osc.type = "sine";
+          const startAt = base + idx * 0.11;
+          osc.frequency.setValueAtTime(freq, startAt);
+          const peak = Math.min(0.75, Math.max(0.12, (volumePercent / 100) * 0.65));
+          env.gain.setValueAtTime(0.0001, startAt);
+          env.gain.linearRampToValueAtTime(peak, startAt + 0.02);
+          env.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.36);
+          osc.connect(env);
+          env.connect(clickMasterGain);
+          osc.start(startAt);
+          osc.stop(startAt + 0.38);
+          osc.onended = () => {
+            try { osc.disconnect(); env.disconnect(); } catch (e) {}
+          };
+        });
+      };
+      if (ctx.state === "suspended") ctx.resume().then(run).catch(() => {});
+      else run();
+    }
+
     function handleVolumeSliderInput(val) {
       volumePercent = Math.max(0, Math.min(100, Number(val) || 0));
       try { localStorage.setItem(VOLUME_PREF_STORAGE_KEY, String(volumePercent)); } catch (e) {}
@@ -1356,6 +1412,16 @@
       if (!btn || btn.disabled) return;
       playButtonClickSound(false);
     }, { passive: true });
+
+    document.addEventListener("keydown", (e) => {
+      if (!focusOverlayOpen) return;
+      if (e.key === "Escape") {
+        minimizeFocusOverlay();
+      } else if (e.code === "Space" && document.activeElement?.tagName !== "BUTTON") {
+        e.preventDefault();
+        togglePauseResumeFromFocus();
+      }
+    });
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && currentUser && userState.timer?.running) {
@@ -1542,6 +1608,22 @@
     let userState = createFreshUserState();
     let timerInterval = null;
     applyThemeMode(userState.themeMode);
+
+    async function handleForgotPassword() {
+      const email = (document.getElementById("authEmail")?.value || "").trim();
+      const statusEl = document.getElementById("authStatus");
+      if (!email) {
+        if (statusEl) statusEl.textContent = "Hãy nhập địa chỉ email vào ô Email trước rồi bấm Quên mật khẩu.";
+        return;
+      }
+      try {
+        if (statusEl) statusEl.textContent = "Đang gửi email đặt lại mật khẩu...";
+        await auth.sendPasswordResetEmail(email);
+        if (statusEl) statusEl.textContent = `Đã gửi hướng dẫn đặt lại mật khẩu tới ${email}. Kiểm tra cả hộp thư Spam.`;
+      } catch (err) {
+        if (statusEl) statusEl.textContent = "Không gửi được email khôi phục: " + err.message;
+      }
+    }
 
     function setTaskDateToToday() {
       const inp = document.getElementById("taskDateInput");
@@ -3185,6 +3267,8 @@
         return;
       }
 
+      playSessionCompleteChime();
+
       userState.totalMinutes = Number(userState.totalMinutes || 0) + credited;
       userState.completedSessions = Number(userState.completedSessions || 0) + 1;
       userState.studyLogs.push({ dayKey: todayKey(0), minutes: credited, subject: subj });
@@ -3442,7 +3526,7 @@
       const ex = (userState.exams || []).find(x => x.id === examId);
       const item = ex && (ex.mistakes || []).find(m => m.id === errId);
       if (!item) return;
-      item.done = !item.done;
+      item.done = !Boolean(item.done);
       await saveUserData();
       renderExams();
     }
@@ -3456,8 +3540,24 @@
 
     function renderExams() {
       const el = document.getElementById("examsList");
+      const bannerEl = document.getElementById("nearestExamBanner");
       if (!el) return;
-      const list = userState.exams || [];
+      const list = Array.isArray(userState.exams) ? userState.exams : [];
+      const mistakeFilter = document.getElementById("mistakeFilterSelect")?.value || "all";
+
+      if (bannerEl) {
+        const upcoming = list
+          .filter(x => x.examDate && diffDays(x.examDate, todayKey(0)) >= 0)
+          .sort((a, b) => diffDays(a.examDate, todayKey(0)) - diffDays(b.examDate, todayKey(0)));
+        if (upcoming.length > 0) {
+          const topEx = upcoming[0];
+          const dLeft = diffDays(topEx.examDate, todayKey(0));
+          bannerEl.innerHTML = `<div class="notice-banner ok" style="margin-bottom: 12px;"><strong>Kỳ thi gần nhất: ${escapeHtml(topEx.name)}</strong> · ${dLeft === 0 ? "Thi hôm nay!" : `Còn ${dLeft} ngày (${escapeHtml(topEx.examDate)})`}${topEx.note ? ` · ${escapeHtml(topEx.note)}` : ""}</div>`;
+        } else {
+          bannerEl.innerHTML = "";
+        }
+      }
+
       if (!list.length) {
         el.innerHTML = "<p style='margin-top: 12px;'>Chưa có kỳ thi nào. Hãy tạo kỳ thi để theo dõi điểm và sổ tay lỗi sai.</p>";
         return;
@@ -3470,6 +3570,10 @@
           : daysLeft > 0 ? `Còn ${daysLeft} ngày`
           : daysLeft === 0 ? "Hôm nay thi"
           : `Đã qua ${Math.abs(daysLeft)} ngày`;
+
+        let filteredMistakes = Array.isArray(ex.mistakes) ? ex.mistakes : [];
+        if (mistakeFilter === "undone") filteredMistakes = filteredMistakes.filter(m => !Boolean(m.done));
+        if (mistakeFilter === "done") filteredMistakes = filteredMistakes.filter(m => Boolean(m.done));
 
         return `
           <div class="exam-card">
@@ -3513,7 +3617,7 @@
                 <input id="errFix_${escapeHtml(ex.id)}" type="text" placeholder="Cách sửa / lưu ý..." style="flex: 2; min-width: 140px;" />
                 <button type="button" class="secondary small" onclick="addExamMistake('${escapeJs(ex.id)}')">+ Lỗi sai</button>
               </div>
-              ${(ex.mistakes || []).map(m => `
+              ${filteredMistakes.map(m => `
                 <div class="between" style="font-size: 13px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);">
                   <div>
                     <div style="${m.done ? "text-decoration: line-through; color: var(--muted);" : ""}"><strong>${escapeHtml(m.text)}</strong></div>
@@ -3693,9 +3797,33 @@
       `).join("");
     }
 
+    function renderSubjectBreakdown() {
+      const grid = document.getElementById("subjectBreakdownGrid");
+      if (!grid) return;
+      const logs = Array.isArray(userState.studyLogs) ? userState.studyLogs : [];
+      const map = new Map();
+      for (const l of logs) {
+        const subj = (l.subject || "Khác").trim();
+        const mins = Number(l.minutes) || 0;
+        map.set(subj, (map.get(subj) || 0) + mins);
+      }
+      const sorted = [...map.entries()].sort((a, b) => b[1] - a[1]);
+      if (!sorted.length) {
+        grid.innerHTML = "<p style='grid-column: 1 / -1; margin: 0 0 10px;'>Chưa có dữ liệu phút học theo từng môn.</p>";
+        return;
+      }
+      grid.innerHTML = sorted.map(([subj, mins]) => `
+        <div class="subject-stat-chip">
+          <div style="font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(subj)}</div>
+          <div style="font-size: 17px; font-weight: 800; margin-top: 2px;">${mins} <span style="font-size: 12px; font-weight: 600; color: var(--muted);">phút</span></div>
+        </div>
+      `).join("");
+    }
+
     async function loadLeaderboard() {
       syncAnonymousUI();
       renderWeeklyChart();
+      renderSubjectBreakdown();
       const bodyEl = document.getElementById("leaderboardBody");
       const statusEl = document.getElementById("boardStatus");
       statusEl.textContent = "Đang tải bảng xếp hạng...";
