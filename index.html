@@ -609,9 +609,9 @@
       margin-top: 12px; background: var(--surface-subtle);
     }
 
-    .media-preview { margin-top: 10px; }
-    .media-preview img { max-width: 100%; max-height: 380px; border-radius: 14px; display: block; cursor: zoom-in; border: 1px solid var(--border); }
-    .media-preview video { max-width: 100%; max-height: 380px; border-radius: 14px; display: block; background: #090d16; border: 1px solid var(--border); }
+    .media-preview { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .media-preview img { width: 100%; max-height: 360px; object-fit: cover; border-radius: 14px; display: block; cursor: zoom-in; border: 1px solid var(--border); }
+    .media-preview video { width: 100%; max-height: 360px; border-radius: 14px; display: block; background: #090d16; border: 1px solid var(--border); }
 
     .anon-name { filter: blur(var(--blur-amount)); }
     .status-msg { font-size: 13px; margin-top: 8px; color: var(--muted); min-height: 18px; }
@@ -647,7 +647,7 @@
     .qr-holder { display: flex; justify-content: center; margin-top: 8px; }
 
     .crop-stage { position: relative; display: inline-block; max-width: 100%; background: #090d16; border-radius: 12px; overflow: hidden; user-select: none; touch-action: none; }
-    .crop-stage img, .crop-stage video { display: block; max-width: 100%; max-height: 280px; }
+    .crop-stage img, .crop-stage video { display: block; max-width: 100%; max-height: 46vh; width: auto; height: auto; }
     .crop-box { position: absolute; border: 2px solid #ffffff; box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.52); cursor: move; }
     .crop-handle { position: absolute; right: -6px; bottom: -6px; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); border: 2px solid #fff; cursor: nwse-resize; }
 
@@ -659,8 +659,8 @@
     .lightbox { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.88); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
     .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 12px; }
 
-    .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 950; }
-    .modal-panel { width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 20px; box-shadow: var(--shadow-hover); }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 950; }
+    .modal-panel { width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 20px; box-shadow: var(--shadow-hover); }
   </style>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -841,10 +841,10 @@
         <div id="proofSubmissionCard" class="hidden">
           <hr class="divider" />
           <h3>Nộp ảnh minh chứng phiên học (Hạn 24h)</h3>
-          <p>Quá 24 giờ chưa nộp ảnh minh chứng sẽ bị ghi nhận hình phạt học tập ngẫu nhiên. Ảnh minh chứng tải thẳng lên Cloudinary.</p>
+          <p>Có thể chọn 1 hoặc nhiều ảnh cùng lúc để nộp nhanh cho phiên học. Quá 24 giờ chưa nộp ảnh minh chứng sẽ bị ghi nhận hình phạt học tập ngẫu nhiên.</p>
           <div id="proofCountdownBox" style="margin-bottom: 10px;"></div>
           <input id="proofNoteInput" type="text" placeholder="Ghi chú cho phiên học (VD: Xong 15 bài tập hàm số)..." style="margin-bottom: 10px;" />
-          <input id="proofFileInput" type="file" accept="image/*" style="margin-bottom: 12px;" />
+          <input id="proofFileInput" type="file" accept="image/*" multiple style="margin-bottom: 12px;" />
           <button type="button" id="submitProofBtn" onclick="submitProofPhoto()">Gửi ảnh minh chứng</button>
           <div id="proofStatus" class="status-msg"></div>
         </div>
@@ -950,12 +950,12 @@
           <textarea id="journalContentInput" placeholder="Viết cảm nghĩ, bài học hoặc khoảnh khắc đáng nhớ..." style="margin-bottom: 10px;"></textarea>
           <div class="row" style="margin-bottom: 12px;">
             <div class="journal-dropzone" style="flex: 1; min-width: 210px;">
-              <label for="journalPhotoInput">📷 Ảnh nhật ký (xoay & cắt khung)</label>
-              <input id="journalPhotoInput" type="file" accept="image/*" />
+              <label for="journalPhotoInput">📷 Ảnh nhật ký (chọn nhiều ảnh, xoay & cắt khung)</label>
+              <input id="journalPhotoInput" type="file" accept="image/*" multiple />
             </div>
             <div class="journal-dropzone" style="flex: 1; min-width: 210px;">
-              <label for="journalVideoInput">🎬 Video nhật ký (xoay, cắt khung & độ dài)</label>
-              <input id="journalVideoInput" type="file" accept="video/*" />
+              <label for="journalVideoInput">🎬 Video nhật ký (chọn nhiều video, xoay & cắt)</label>
+              <input id="journalVideoInput" type="file" accept="video/*" multiple />
             </div>
           </div>
           <button type="button" id="addJournalBtn" onclick="addJournalEntry()">Đăng nhật ký</button>
@@ -1891,14 +1891,18 @@
       ensureProofCountdownInterval();
     }
 
-    function recordProofHistoryItem({ category, title, note, photoUrl }) {
+    function recordProofHistoryItem({ category, title, note, photoUrl, photoUrls }) {
       if (!Array.isArray(userState.proofHistory)) userState.proofHistory = [];
+      const urls = Array.isArray(photoUrls) && photoUrls.length
+        ? photoUrls
+        : (photoUrl ? [photoUrl] : []);
       userState.proofHistory.unshift({
         id: "ph_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         category: category || "Phiên học",
         title: title || "Minh chứng học tập",
         note: note || "",
-        photoUrl: photoUrl || "",
+        photoUrl: urls[0] || "",
+        photoUrls: urls,
         createdAt: new Date().toLocaleString("vi-VN")
       });
     }
@@ -1911,25 +1915,30 @@
         el.innerHTML = "<p>Chưa có ảnh minh chứng nào được lưu trong lịch sử.</p>";
         return;
       }
-      el.innerHTML = list.map(item => `
-        <div class="journal-item">
-          <div class="between">
-            <div>
-              <span class="badge-pill" style="margin-bottom: 4px;">${escapeHtml(item.category || "Minh chứng")}</span>
-              <div><strong>${escapeHtml(item.title || "")}</strong></div>
+      el.innerHTML = list.map(item => {
+        const photos = Array.isArray(item.photoUrls) && item.photoUrls.length
+          ? item.photoUrls
+          : (item.photoUrl ? [item.photoUrl] : []);
+        const imgsHtml = photos.length
+          ? `<div class="media-preview">${photos.map(u => `<img src="${escapeHtml(u)}" alt="${escapeHtml(item.title || "Minh chứng")}" loading="lazy" onclick="openLightbox('${escapeHtml(u)}')" />`).join("")}</div>`
+          : "";
+        return `
+          <div class="journal-item">
+            <div class="between">
+              <div>
+                <span class="badge-pill" style="margin-bottom: 4px;">${escapeHtml(item.category || "Minh chứng")}</span>
+                <div><strong>${escapeHtml(item.title || "")}</strong>${photos.length > 1 ? ` · <span style="font-size:12px;color:var(--muted);">${photos.length} ảnh</span>` : ""}</div>
+              </div>
+              <span style="font-size: 12px; color: var(--muted);">${escapeHtml(item.createdAt || "")}</span>
             </div>
-            <span style="font-size: 12px; color: var(--muted);">${escapeHtml(item.createdAt || "")}</span>
+            ${item.note ? `<p style="margin: 6px 0 0; color: var(--text); white-space: pre-wrap;">${escapeHtml(item.note)}</p>` : ""}
+            ${imgsHtml}
+            <div class="row" style="margin-top: 10px;">
+              <button type="button" class="danger small" onclick="deleteProofHistoryItem('${escapeJs(item.id)}')">Xóa minh chứng</button>
+            </div>
           </div>
-          ${item.note ? `<p style="margin: 6px 0 0; color: var(--text); white-space: pre-wrap;">${escapeHtml(item.note)}</p>` : ""}
-          ${item.photoUrl
-            ? `<div class="media-preview"><img src="${escapeHtml(item.photoUrl)}" alt="${escapeHtml(item.title || "Minh chứng")}" loading="lazy" onclick="openLightbox('${escapeHtml(item.photoUrl)}')" /></div>`
-            : ""
-          }
-          <div class="row" style="margin-top: 10px;">
-            <button type="button" class="danger small" onclick="deleteProofHistoryItem('${escapeJs(item.id)}')">Xóa minh chứng</button>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     async function deleteProofHistoryItem(id) {
@@ -2107,7 +2116,7 @@
       document.getElementById("subModalContent").innerHTML = "";
     }
 
-    function openMediaCropTrimModal(file, kind, initialRatio = null) {
+    function openMediaCropTrimModal(file, kind, initialRatio = null, batchInfo = "") {
       return new Promise(resolve => {
         activeMediaEditorResolver = resolve;
         const objectUrl = URL.createObjectURL(file);
@@ -2115,10 +2124,10 @@
 
         document.getElementById("subModalContent").innerHTML = `
           <div class="between" style="margin-bottom: 10px;">
-            <h3 style="margin: 0;">${isVideo ? "Xoay, cắt khung & độ dài video (giữ tiếng)" : "Xoay & cắt khung ảnh"}</h3>
+            <h3 style="margin: 0;">${isVideo ? "Xoay, cắt khung & độ dài video" : "Xoay & cắt khung ảnh"}${batchInfo ? ` · ${escapeHtml(batchInfo)}` : ""}</h3>
             <button type="button" class="secondary small" onclick="closeSubModal()">Hủy</button>
           </div>
-          <p style="margin-bottom: 10px;">Xoay góc ±90°, kéo khung trắng để chọn vùng cắt, kéo chấm xanh góc dưới phải để đổi kích thước.${isVideo ? " Video giữ nguyên âm thanh gốc." : ""}</p>
+          <p style="margin-bottom: 10px;">Xoay góc ±90° (khung tự đổi chiều để nhìn rõ toàn ảnh), kéo khung trắng để chọn vùng cắt.${isVideo ? " Video giữ nguyên âm thanh gốc." : ""}</p>
 
           <div class="row" style="margin-bottom: 8px;">
             <button type="button" class="secondary small" onclick="rotateCropStage(-90)">Xoay -90°</button>
@@ -2134,7 +2143,7 @@
             <button type="button" class="secondary small" onclick="resetCropBox()">Toàn khung</button>
           </div>
 
-          <div style="text-align: center; margin-bottom: 12px;">
+          <div style="text-align: center; margin-bottom: 12px; padding: 6px; background: var(--surface-subtle); border-radius: 14px; border: 1px solid var(--border);">
             <div class="crop-stage" id="cropStage">
               ${isVideo
                 ? `<video id="cropMediaEl" src="${objectUrl}" controls playsinline preload="metadata"></video>`
@@ -2179,15 +2188,47 @@
         const angleBadge = document.getElementById("rotationAngleBadge");
 
         let rotationDeg = 0;
-        let boxRect = { x: 10, y: 10, w: 120, h: 120 };
+        let boxRect = { x: 0, y: 0, w: 120, h: 120 };
         let currentRatio = initialRatio;
         let dragMode = null;
         let startPt = { x: 0, y: 0 };
         let startBox = { ...boxRect };
 
+        function getVisualDimensions() {
+          const rawW = isVideo ? (mediaEl.videoWidth || 320) : (mediaEl.naturalWidth || 320);
+          const rawH = isVideo ? (mediaEl.videoHeight || 240) : (mediaEl.naturalHeight || 240);
+          const sideways = rotationDeg === 90 || rotationDeg === 270;
+          const vw = sideways ? rawH : rawW;
+          const vh = sideways ? rawW : rawH;
+          const panelW = Math.max(220, (document.getElementById("subModalContent")?.clientWidth || 360) - 56);
+          const maxH = Math.max(200, Math.min(360, window.innerHeight * 0.44));
+          const scale = Math.min(panelW / vw, maxH / vh, 1.5);
+          return {
+            stageW: Math.max(140, Math.round(vw * scale)),
+            stageH: Math.max(120, Math.round(vh * scale)),
+            imgW: Math.max(140, Math.round(rawW * scale)),
+            imgH: Math.max(120, Math.round(rawH * scale))
+          };
+        }
+
+        function syncStageAndMediaTransform() {
+          const dims = getVisualDimensions();
+          stage.style.width = dims.stageW + "px";
+          stage.style.height = dims.stageH + "px";
+          mediaEl.style.maxWidth = "none";
+          mediaEl.style.maxHeight = "none";
+          mediaEl.style.width = dims.imgW + "px";
+          mediaEl.style.height = dims.imgH + "px";
+          mediaEl.style.position = "absolute";
+          mediaEl.style.left = ((dims.stageW - dims.imgW) / 2) + "px";
+          mediaEl.style.top = ((dims.stageH - dims.imgH) / 2) + "px";
+          mediaEl.style.transformOrigin = "center center";
+          mediaEl.style.transform = `rotate(${rotationDeg}deg)`;
+        }
+
         function paintBox() {
-          const sw = stage.clientWidth || 100;
-          const sh = stage.clientHeight || 100;
+          const sw = stage.clientWidth || 140;
+          const sh = stage.clientHeight || 120;
           boxRect.w = Math.max(32, Math.min(boxRect.w, sw));
           boxRect.h = Math.max(32, Math.min(boxRect.h, sh));
           boxRect.x = Math.max(0, Math.min(boxRect.x, sw - boxRect.w));
@@ -2201,32 +2242,32 @@
 
         window.rotateCropStage = function (deltaDeg) {
           rotationDeg = (((rotationDeg + deltaDeg) % 360) + 360) % 360;
-          const isSideways = rotationDeg === 90 || rotationDeg === 270;
-          mediaEl.style.transform = isSideways
-            ? `rotate(${rotationDeg}deg) scale(0.72)`
-            : `rotate(${rotationDeg}deg) scale(1)`;
+          syncStageAndMediaTransform();
           if (angleBadge) angleBadge.textContent = `Góc xoay: ${rotationDeg}°`;
           window.resetCropBox();
         };
 
         window.resetCropBox = function () {
+          syncStageAndMediaTransform();
           boxRect = { x: 0, y: 0, w: stage.clientWidth || 240, h: stage.clientHeight || 180 };
           paintBox();
         };
 
         window.setCropRatio = function (ratio) {
+          syncStageAndMediaTransform();
           currentRatio = ratio;
           const sw = stage.clientWidth || 240;
           const sh = stage.clientHeight || 180;
           if (!ratio) { paintBox(); return; }
-          let w = Math.min(sw * 0.85, sh * 0.85 * ratio);
+          let w = Math.min(sw * 0.88, sh * 0.88 * ratio);
           let h = w / ratio;
-          if (h > sh * 0.85) { h = sh * 0.85; w = h * ratio; }
+          if (h > sh * 0.88) { h = sh * 0.88; w = h * ratio; }
           boxRect = { x: (sw - w) / 2, y: (sh - h) / 2, w, h };
           paintBox();
         };
 
         function applyInitialCrop() {
+          syncStageAndMediaTransform();
           if (currentRatio) window.setCropRatio(currentRatio);
           else window.resetCropBox();
         }
@@ -2275,6 +2316,7 @@
 
         if (!isVideo) {
           mediaEl.onload = () => applyInitialCrop();
+          if (mediaEl.complete && mediaEl.naturalWidth > 0) applyInitialCrop();
         } else {
           mediaEl.onloadedmetadata = () => {
             videoDuration = Number.isFinite(mediaEl.duration) && mediaEl.duration > 0 ? mediaEl.duration : 10;
@@ -2422,6 +2464,25 @@
           finishWithResult({ file, transform: parts.join("/") });
         };
       });
+    }
+
+    async function processFilesWithEditorAndUpload(fileList, kind, onProgress) {
+      const files = Array.from(fileList || []);
+      const uploaded = [];
+      for (let i = 0; i < files.length; i++) {
+        const rawFile = files[i];
+        const info = files.length > 1 ? `${i + 1}/${files.length}` : "";
+        if (typeof onProgress === "function") onProgress(i + 1, files.length, "chỉnh sửa");
+        const edited = await openMediaCropTrimModal(rawFile, kind, null, info);
+        if (!edited) {
+          throw new Error("Đã hủy thao tác chỉnh sửa.");
+        }
+        const finalFile = edited.file || rawFile;
+        if (typeof onProgress === "function") onProgress(i + 1, files.length, "tải lên");
+        const url = await uploadMediaToCloudinary(finalFile, kind, edited.transform || "");
+        if (url) uploaded.push(url);
+      }
+      return uploaded;
     }
 
     function togglePasswordVisibility(inputId, btn) {
@@ -2723,60 +2784,68 @@
       return pool[Math.floor(Math.random() * pool.length)];
     }
 
-    function triggerProofPicker(onPhotoUploaded) {
+    function triggerMultiProofPicker(onPhotosUploaded) {
       const picker = document.createElement("input");
       picker.type = "file";
       picker.accept = "image/*";
+      picker.multiple = true;
       picker.onchange = async () => {
-        const rawFile = picker.files && picker.files[0];
-        if (!rawFile) return;
-        const res = await openMediaCropTrimModal(rawFile, "image");
-        const finalFile = res?.file || rawFile;
-        document.getElementById("syncStatus").textContent = "Đang tải ảnh minh chứng lên Cloudinary...";
-        const photoUrl = await uploadMediaToCloudinary(finalFile, "image");
-        if (!photoUrl) { alert("Không lấy được link ảnh minh chứng."); return; }
-        await onPhotoUploaded(photoUrl);
+        const files = picker.files;
+        if (!files || !files.length) return;
+        const statusEl = document.getElementById("syncStatus");
+        try {
+          const urls = await processFilesWithEditorAndUpload(files, "image", (idx, total, stage) => {
+            if (statusEl) statusEl.textContent = `Đang ${stage} ảnh minh chứng ${idx}/${total}...`;
+          });
+          if (!urls.length) { alert("Không lấy được link ảnh minh chứng."); return; }
+          await onPhotosUploaded(urls);
+        } catch (err) {
+          if (statusEl) statusEl.textContent = "Lỗi tải minh chứng: " + err.message;
+        }
       };
       picker.click();
     }
 
     function completeChallengeWithProof(chText) {
-      triggerProofPicker(async photoUrl => {
+      triggerMultiProofPicker(async photoUrls => {
+        const photoUrl = photoUrls[0] || "";
         if (!Array.isArray(userState.completedChallenges)) userState.completedChallenges = [];
         const existing = userState.completedChallenges.find(c => (typeof c === "string" ? c : c.text) === chText);
         if (!existing) {
-          userState.completedChallenges.push({ text: chText, proofUrl: photoUrl, completedAt: new Date().toLocaleString("vi-VN") });
+          userState.completedChallenges.push({ text: chText, proofUrl: photoUrl, proofUrls: photoUrls, completedAt: new Date().toLocaleString("vi-VN") });
         } else if (typeof existing === "object") {
           existing.proofUrl = photoUrl;
+          existing.proofUrls = photoUrls;
           existing.completedAt = new Date().toLocaleString("vi-VN");
         }
         recordProofHistoryItem({
           category: "Thử thách",
           title: chText,
-          note: "Đã nộp ảnh minh chứng hoàn thành thử thách (+15 phút).",
-          photoUrl
+          note: `Đã nộp ${photoUrls.length} ảnh minh chứng hoàn thành thử thách (+15 phút).`,
+          photoUrls
         });
         userState.totalMinutes = Number(userState.totalMinutes || 0) + 15;
         userState.studyLogs.push({ dayKey: todayKey(0), minutes: 15, subject: "Thử thách" });
         recalculateStreakAndPenalties();
         await saveUserData({ syncBoard: true });
         renderProofHistory();
-        alert("Đã lưu ảnh minh chứng và hoàn thành thử thách (+15 phút)!");
+        alert(`Đã lưu ${photoUrls.length} ảnh minh chứng và hoàn thành thử thách (+15 phút)!`);
       });
     }
 
     function finishPenaltyItemWithProof(penId) {
       const item = (userState.penaltyHistory || []).find(x => x.id === penId);
       if (!item) return;
-      triggerProofPicker(async photoUrl => {
+      triggerMultiProofPicker(async photoUrls => {
         item.completed = true;
-        item.proofUrl = photoUrl;
+        item.proofUrl = photoUrls[0] || "";
+        item.proofUrls = photoUrls;
         item.completedAt = new Date().toLocaleString("vi-VN");
         recordProofHistoryItem({
           category: "Hình phạt",
           title: item.penalty,
-          note: `Lý do: ${item.reason || "Hình phạt học tập"} (+20 phút).`,
-          photoUrl
+          note: `Lý do: ${item.reason || "Hình phạt học tập"} · ${photoUrls.length} ảnh (+20 phút).`,
+          photoUrls
         });
         userState.totalMinutes = Number(userState.totalMinutes || 0) + 20;
         userState.studyLogs.push({ dayKey: todayKey(0), minutes: 20, subject: "Hoàn thành phạt" });
@@ -2784,7 +2853,7 @@
         await saveUserData({ syncBoard: true });
         renderProofHistory();
         if (!document.getElementById("subModal").classList.contains("hidden")) openPenaltyListModal();
-        alert("Đã nộp ảnh minh chứng hoàn tất hình phạt (+20 phút)!");
+        alert(`Đã nộp ${photoUrls.length} ảnh minh chứng hoàn tất hình phạt (+20 phút)!`);
       });
     }
 
@@ -2823,20 +2892,20 @@
         const completedArr = Array.isArray(userState.completedChallenges) ? userState.completedChallenges : [];
         const doneMap = new Map();
         completedArr.forEach(c => {
-          if (typeof c === "string") doneMap.set(c, "");
-          else if (c && c.text) doneMap.set(c.text, c.proofUrl || "");
+          if (typeof c === "string") doneMap.set(c, []);
+          else if (c && c.text) doneMap.set(c.text, Array.isArray(c.proofUrls) && c.proofUrls.length ? c.proofUrls : (c.proofUrl ? [c.proofUrl] : []));
         });
 
         chEl.innerHTML = list.length ? list.map((ch, i) => {
           const isDone = doneMap.has(ch);
-          const proofUrl = doneMap.get(ch) || "";
+          const proofUrls = doneMap.get(ch) || [];
           return `
             <div style="padding: 10px 0; border-bottom: 1px solid var(--border);">
               <div class="between">
                 <span style="font-size: 14px;"><strong>#${i + 1}</strong> ${escapeHtml(ch)}</span>
                 <button type="button" class="small ${isDone ? "secondary" : ""}" onclick="completeChallengeWithProof('${escapeJs(ch)}')">${isDone ? "Cập nhật minh chứng" : "Minh chứng & Xong (+15p)"}</button>
               </div>
-              ${proofUrl ? `<div class="media-preview"><img src="${escapeHtml(proofUrl)}" alt="Ảnh minh chứng thử thách" loading="lazy" onclick="openLightbox('${escapeHtml(proofUrl)}')" /></div>` : ""}
+              ${proofUrls.length ? `<div class="media-preview">${proofUrls.map(u => `<img src="${escapeHtml(u)}" alt="Ảnh minh chứng thử thách" loading="lazy" onclick="openLightbox('${escapeHtml(u)}')" />`).join("")}</div>` : ""}
             </div>
           `;
         }).join("") : "<p>Hiện chưa có thử thách nào.</p>";
@@ -2852,23 +2921,26 @@
           <h3 style="margin: 0;">Danh sách hình phạt & Nộp ảnh minh chứng</h3>
           <button type="button" class="secondary small" onclick="closeSubModal()">Đóng</button>
         </div>
-        ${list.length ? list.map(p => `
-          <div class="journal-item" style="margin-top: 8px;">
-            <div class="between">
-              <strong>${escapeHtml(p.reason || "Hình phạt")}</strong>
-              <span class="badge-pill" style="margin: 0;">${p.completed ? "Đã nộp minh chứng" : "Chờ nộp minh chứng"}</span>
+        ${list.length ? list.map(p => {
+          const photos = Array.isArray(p.proofUrls) && p.proofUrls.length ? p.proofUrls : (p.proofUrl ? [p.proofUrl] : []);
+          return `
+            <div class="journal-item" style="margin-top: 8px;">
+              <div class="between">
+                <strong>${escapeHtml(p.reason || "Hình phạt")}</strong>
+                <span class="badge-pill" style="margin: 0;">${p.completed ? "Đã nộp minh chứng" : "Chờ nộp minh chứng"}</span>
+              </div>
+              <p style="margin: 6px 0; color: var(--text);">${escapeHtml(p.penalty)}</p>
+              ${photos.length ? `<div class="media-preview">${photos.map(u => `<img src="${escapeHtml(u)}" alt="Ảnh minh chứng phạt" loading="lazy" onclick="openLightbox('${escapeHtml(u)}')" />`).join("")}</div>` : ""}
+              <div class="between" style="margin-top: 8px;">
+                <span style="font-size: 12px; color: var(--muted);">${escapeHtml(p.createdAt || "")}</span>
+                ${!p.completed
+                  ? `<button type="button" class="small" onclick="finishPenaltyItemWithProof('${escapeJs(p.id)}')">Nộp ảnh minh chứng phạt (+20p)</button>`
+                  : `<button type="button" class="secondary small" onclick="finishPenaltyItemWithProof('${escapeJs(p.id)}')">Cập nhật ảnh minh chứng</button>`
+                }
+              </div>
             </div>
-            <p style="margin: 6px 0; color: var(--text);">${escapeHtml(p.penalty)}</p>
-            ${p.proofUrl ? `<div class="media-preview"><img src="${escapeHtml(p.proofUrl)}" alt="Ảnh minh chứng phạt" loading="lazy" onclick="openLightbox('${escapeHtml(p.proofUrl)}')" /></div>` : ""}
-            <div class="between" style="margin-top: 8px;">
-              <span style="font-size: 12px; color: var(--muted);">${escapeHtml(p.createdAt || "")}</span>
-              ${!p.completed
-                ? `<button type="button" class="small" onclick="finishPenaltyItemWithProof('${escapeJs(p.id)}')">Nộp ảnh minh chứng phạt (+20p)</button>`
-                : `<button type="button" class="secondary small" onclick="finishPenaltyItemWithProof('${escapeJs(p.id)}')">Cập nhật ảnh minh chứng</button>`
-              }
-            </div>
-          </div>
-        `).join("") : "<p>Hiện tại bạn không có hình phạt nào.</p>"}
+          `;
+        }).join("") : "<p>Hiện tại bạn không có hình phạt nào.</p>"}
       `;
       document.getElementById("subModal").classList.remove("hidden");
     }
@@ -3451,16 +3523,16 @@
       const note = document.getElementById("proofNoteInput").value.trim();
       const statusEl = document.getElementById("proofStatus");
       const btn = document.getElementById("submitProofBtn");
-      const rawFile = fileInput.files && fileInput.files[0];
+      const files = fileInput.files;
 
-      if (!rawFile) { statusEl.textContent = "Hãy chọn ảnh minh chứng trước."; return; }
+      if (!files || !files.length) { statusEl.textContent = "Hãy chọn ít nhất 1 ảnh minh chứng trước."; return; }
 
       btn.disabled = true;
       try {
-        const res = await openMediaCropTrimModal(rawFile, "image");
-        const finalFile = res?.file || rawFile;
-        statusEl.textContent = "Đang tải ảnh minh chứng lên Cloudinary...";
-        const photoUrl = await uploadMediaToCloudinary(finalFile, "image");
+        const photoUrls = await processFilesWithEditorAndUpload(files, "image", (idx, total, stage) => {
+          statusEl.textContent = `Đang ${stage} ảnh minh chứng ${idx}/${total}...`;
+        });
+        if (!photoUrls.length) throw new Error("Không tải được ảnh minh chứng nào.");
 
         const list = Array.isArray(userState.pendingProofs) ? userState.pendingProofs : [];
         let targetIdx = list.findIndex(p => p.id === selectedProofId);
@@ -3472,15 +3544,15 @@
         recordProofHistoryItem({
           category: "Phiên học",
           title: `Minh chứng: ${subject}`,
-          note: note || "Đã hoàn thành phiên học và nộp ảnh minh chứng.",
-          photoUrl
+          note: note || `Đã nộp ${photoUrls.length} ảnh minh chứng cho phiên học.`,
+          photoUrls
         });
         await saveUserData({ syncBoard: false });
         renderProofSubmissionSection();
         renderProofHistory();
         fileInput.value = "";
         document.getElementById("proofNoteInput").value = "";
-        statusEl.textContent = "Đã lưu ảnh minh chứng thành công!";
+        statusEl.textContent = `Đã lưu ${photoUrls.length} ảnh minh chứng thành công!`;
       } catch (err) {
         statusEl.textContent = "Lỗi tải ảnh minh chứng: " + err.message;
       } finally {
@@ -3748,33 +3820,36 @@
       const statusEl = document.getElementById("journalStatus");
       const btn = document.getElementById("addJournalBtn");
 
-      const rawPhoto = photoInput.files && photoInput.files[0];
-      const rawVideo = videoInput.files && videoInput.files[0];
+      const photoFiles = photoInput.files;
+      const videoFiles = videoInput.files;
 
-      if (!content && !rawPhoto && !rawVideo) {
-        statusEl.textContent = "Hãy nhập nội dung hoặc chọn ảnh/video trước khi lưu.";
+      if (!content && (!photoFiles || !photoFiles.length) && (!videoFiles || !videoFiles.length)) {
+        statusEl.textContent = "Hãy nhập nội dung hoặc chọn ít nhất 1 ảnh/video trước khi lưu.";
         return;
       }
 
       btn.disabled = true;
       try {
-        const photoRes = rawPhoto ? await openMediaCropTrimModal(rawPhoto, "image") : null;
-        const videoRes = rawVideo ? await openMediaCropTrimModal(rawVideo, "video") : null;
+        const photoUrls = (photoFiles && photoFiles.length)
+          ? await processFilesWithEditorAndUpload(photoFiles, "image", (idx, total, stage) => {
+              statusEl.textContent = `Đang ${stage} ảnh nhật ký ${idx}/${total}...`;
+            })
+          : [];
 
-        const photoFile = photoRes?.file || rawPhoto || null;
-        const videoFile = videoRes?.file || rawVideo || null;
-        const videoTransform = videoRes?.transform || "";
-
-        statusEl.textContent = "Đang tải tệp lên Cloudinary...";
-        const photoUrl = photoFile ? await uploadMediaToCloudinary(photoFile, "image") : "";
-        const videoUrl = videoFile ? await uploadMediaToCloudinary(videoFile, "video", videoTransform) : "";
+        const videoUrls = (videoFiles && videoFiles.length)
+          ? await processFilesWithEditorAndUpload(videoFiles, "video", (idx, total, stage) => {
+              statusEl.textContent = `Đang ${stage} video nhật ký ${idx}/${total}...`;
+            })
+          : [];
 
         userState.journals.unshift({
           id: "j_" + Date.now(),
           title,
           content,
-          photoUrl,
-          videoUrl,
+          photoUrl: photoUrls[0] || "",
+          videoUrl: videoUrls[0] || "",
+          photoUrls,
+          videoUrls,
           createdAt: new Date().toLocaleString("vi-VN")
         });
 
@@ -3784,7 +3859,7 @@
         document.getElementById("journalContentInput").value = "";
         photoInput.value = "";
         videoInput.value = "";
-        statusEl.textContent = "Đã đăng nhật ký thành công!";
+        statusEl.textContent = `Đã đăng nhật ký thành công (${photoUrls.length} ảnh, ${videoUrls.length} video)!`;
       } catch (err) {
         statusEl.textContent = "Lỗi khi lưu nhật ký: " + err.message;
       } finally {
@@ -3832,8 +3907,12 @@
       const kw = (document.getElementById("journalSearchInput")?.value || "").trim().toLowerCase();
 
       let items = Array.isArray(userState.journals) ? userState.journals : [];
-      if (filterType === "photo") items = items.filter(j => Boolean(j.photoUrl));
-      if (filterType === "video") items = items.filter(j => Boolean(j.videoUrl));
+      if (filterType === "photo") {
+        items = items.filter(j => Boolean(j.photoUrl) || (Array.isArray(j.photoUrls) && j.photoUrls.length > 0));
+      }
+      if (filterType === "video") {
+        items = items.filter(j => Boolean(j.videoUrl) || (Array.isArray(j.videoUrls) && j.videoUrls.length > 0));
+      }
       if (kw) {
         items = items.filter(j =>
           String(j.title || "").toLowerCase().includes(kw) ||
@@ -3847,15 +3926,31 @@
       }
 
       listEl.innerHTML = items.map(j => {
-        const safePhoto = escapeHtml(j.photoUrl);
-        const safeVideo = escapeHtml(j.videoUrl);
-        const photoHtml = j.photoUrl
-          ? `<div class="media-preview"><img src="${safePhoto}" alt="${escapeHtml(j.title)}" loading="lazy" onclick="openLightbox('${safePhoto}')" /></div>`
+        const photos = Array.isArray(j.photoUrls) && j.photoUrls.length
+          ? j.photoUrls
+          : (j.photoUrl ? [j.photoUrl] : []);
+        const videos = Array.isArray(j.videoUrls) && j.videoUrls.length
+          ? j.videoUrls
+          : (j.videoUrl ? [j.videoUrl] : []);
+
+        const photoHtml = photos.length
+          ? `<div class="media-preview">${photos.map(u => {
+              const su = escapeHtml(u);
+              return `<img src="${su}" alt="${escapeHtml(j.title)}" loading="lazy" onclick="openLightbox('${su}')" />`;
+            }).join("")}</div>`
           : "";
-        const videoHtml = j.videoUrl
-          ? `<div class="media-preview"><video src="${safeVideo}" controls playsinline preload="metadata"></video></div>`
+
+        const videoHtml = videos.length
+          ? `<div class="media-preview">${videos.map(u => {
+              const su = escapeHtml(u);
+              return `<video src="${su}" controls playsinline preload="metadata"></video>`;
+            }).join("")}</div>`
           : "";
-        const mediaTag = j.videoUrl && j.photoUrl ? "Ảnh + Video" : (j.videoUrl ? "Video" : (j.photoUrl ? "Ảnh" : "Ghi chép"));
+
+        const tags = [];
+        if (photos.length) tags.push(`${photos.length} ảnh`);
+        if (videos.length) tags.push(`${videos.length} video`);
+        const mediaTag = tags.length ? tags.join(" + ") : "Ghi chép";
 
         return `
           <div class="journal-entry-card">
