@@ -377,6 +377,22 @@
       border: 1px solid color-mix(in srgb, var(--danger) 25%, var(--border));
     }
 
+    .exam-trend-strip {
+      display: flex; gap: 10px; align-items: flex-end; overflow-x: auto;
+      padding: 12px 14px; margin-bottom: 14px;
+      background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 16px;
+      min-height: 118px;
+    }
+    .exam-trend-col {
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      min-width: 72px; height: 92px; gap: 4px;
+    }
+    .exam-trend-bar {
+      width: 28px; border-radius: 8px 8px 4px 4px;
+      background: linear-gradient(180deg, var(--accent-blend), var(--primary));
+      min-height: 6px;
+    }
+
     .subject-breakdown-grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; margin-bottom: 14px;
     }
@@ -901,6 +917,9 @@
       <div id="examsTab" class="card hidden">
         <div id="nearestExamBanner"></div>
 
+        <h3 style="margin-bottom: 8px;">Biểu đồ điểm trung bình qua các kỳ thi</h3>
+        <div class="exam-trend-strip" id="examTrendChart"></div>
+
         <div class="exam-create-strip">
           <h3 style="margin: 0 0 10px;">Lên lịch kỳ thi mới</h3>
           <div class="row" style="margin-bottom: 10px;">
@@ -965,6 +984,8 @@
         </div>
 
         <div class="chart-7d" id="weeklyChart"></div>
+
+        <div class="notice-banner ok" id="weeklyTaskRateBanner" style="margin-bottom: 12px;">Hiệu suất nhiệm vụ 7 ngày qua: Đang tính...</div>
 
         <h3 style="margin-bottom: 8px;">Phân bổ thời gian theo môn học của bạn</h3>
         <div class="subject-breakdown-grid" id="subjectBreakdownGrid"></div>
@@ -1249,8 +1270,16 @@
       return luminance >= 0.72;
     }
 
-    let clickSoundEnabled = localStorage.getItem(CLICK_SOUND_PREF_STORAGE_KEY) !== "false";
-    let volumePercent = Math.max(0, Math.min(100, Number(localStorage.getItem(VOLUME_PREF_STORAGE_KEY) ?? 85) || 0));
+    function safeStorageGet(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+
+    function safeStorageSet(key, val) {
+      try { localStorage.setItem(key, val); } catch (e) {}
+    }
+
+    let clickSoundEnabled = safeStorageGet(CLICK_SOUND_PREF_STORAGE_KEY) !== "false";
+    let volumePercent = Math.max(0, Math.min(100, Number(safeStorageGet(VOLUME_PREF_STORAGE_KEY) ?? 85) || 0));
 
     let clickAudioCtx = null;
     let clickMasterGain = null;
@@ -1389,7 +1418,7 @@
 
     function handleVolumeSliderInput(val) {
       volumePercent = Math.max(0, Math.min(100, Number(val) || 0));
-      try { localStorage.setItem(VOLUME_PREF_STORAGE_KEY, String(volumePercent)); } catch (e) {}
+      safeStorageSet(VOLUME_PREF_STORAGE_KEY, String(volumePercent));
       syncAudioControlsUI();
     }
 
@@ -1402,7 +1431,7 @@
 
     function toggleClickSound() {
       clickSoundEnabled = !clickSoundEnabled;
-      try { localStorage.setItem(CLICK_SOUND_PREF_STORAGE_KEY, String(clickSoundEnabled)); } catch (e) {}
+      safeStorageSet(CLICK_SOUND_PREF_STORAGE_KEY, String(clickSoundEnabled));
       syncAudioControlsUI();
       if (clickSoundEnabled) playButtonClickSound(true);
     }
@@ -1424,9 +1453,12 @@
     });
 
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && currentUser && userState.timer?.running) {
-        syncTimerFromState();
-        setFocusOverlayVisible(true);
+      if (document.visibilityState === "visible" && currentUser) {
+        runPeriodicAccountWatchdog();
+        if (userState.timer?.running) {
+          syncTimerFromState();
+          setFocusOverlayVisible(true);
+        }
       }
     });
 
@@ -1439,7 +1471,7 @@
     }
 
     function syncThemeButtonsAndSelect() {
-      const mode = userState.themeMode || localStorage.getItem(THEME_PREF_STORAGE_KEY) || "light";
+      const mode = userState.themeMode || safeStorageGet(THEME_PREF_STORAGE_KEY) || "light";
       const effective = resolveEffectiveTheme(mode);
       const label = effective === "dark" ? "Sáng" : "Tối";
 
@@ -1455,7 +1487,7 @@
     function applyThemeMode(mode) {
       const normalized = ["light", "dark", "system"].includes(mode) ? mode : "light";
       userState.themeMode = normalized;
-      try { localStorage.setItem(THEME_PREF_STORAGE_KEY, normalized); } catch (e) {}
+      safeStorageSet(THEME_PREF_STORAGE_KEY, normalized);
 
       const effective = resolveEffectiveTheme(normalized);
       if (effective === "dark") {
@@ -1472,12 +1504,12 @@
       const currentEffective = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
       const nextMode = currentEffective === "dark" ? "light" : "dark";
       applyThemeMode(nextMode);
-      if (currentUser) await saveUserData();
+      if (currentUser) await saveUserData({ syncBoard: false });
     }
 
     if (window.matchMedia) {
       window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-        if ((userState.themeMode || localStorage.getItem(THEME_PREF_STORAGE_KEY)) === "system") {
+        if ((userState.themeMode || safeStorageGet(THEME_PREF_STORAGE_KEY)) === "system") {
           applyThemeMode("system");
         }
       });
@@ -1554,6 +1586,7 @@
     let lockUntilComplete = true;
     let selectedProofId = "";
     let proofCountdownTimer = null;
+    let watchdogTimer = null;
     let activeJournalFilter = "all";
 
     let publicConfig = {
@@ -1574,7 +1607,7 @@
         checkinMethod: "",
         themeColor: "#2563eb",
         accentColor: "#f59e0b",
-        themeMode: localStorage.getItem(THEME_PREF_STORAGE_KEY) || "light",
+        themeMode: safeStorageGet(THEME_PREF_STORAGE_KEY) || "light",
         anonymousBoard: false,
         totalMinutes: 0,
         completedSessions: 0,
@@ -1667,7 +1700,7 @@
 
       if (titleInp) titleInp.value = "";
       if (statusEl) statusEl.textContent = `Đã thêm nhiệm vụ cho ngày ${dayKey}.`;
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderDailyTasks();
     }
 
@@ -1675,7 +1708,7 @@
       const item = (userState.dailyTasks || []).find(t => t.id === taskId);
       if (!item) return;
       item.done = !Boolean(item.done);
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderDailyTasks();
     }
 
@@ -1692,14 +1725,14 @@
       item.title = nextTitle.trim() || item.title;
       item.subject = nextSubj.trim();
       item.dayKey = nextDay.trim() || item.dayKey;
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderDailyTasks();
     }
 
     async function deleteDailyTask(taskId) {
       if (!confirm("Xóa nhiệm vụ này?")) return;
       userState.dailyTasks = (userState.dailyTasks || []).filter(t => t.id !== taskId);
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderDailyTasks();
     }
 
@@ -1789,11 +1822,36 @@
         if (!list.length) return;
         const anyExpired = list.some(p => (Date.now() - new Date(p.createdAt || Date.now()).getTime()) >= 86400000);
         if (anyExpired && currentUser) {
-          saveUserData();
+          saveUserData({ syncBoard: true });
         } else {
           updateProofCountdownsOnly();
         }
       }, 1000);
+    }
+
+    function runPeriodicAccountWatchdog() {
+      if (!currentUser) return;
+      const prevPenCount = (userState.penaltyHistory || []).length;
+      const prevStreak = Number(userState.streak || 0);
+      const prevRestores = Number(userState.streakRestores || 0);
+      const prevPendingCount = (userState.pendingProofs || []).length;
+
+      recalculateStreakAndPenalties();
+
+      const changed =
+        (userState.penaltyHistory || []).length !== prevPenCount ||
+        Number(userState.streak || 0) !== prevStreak ||
+        Number(userState.streakRestores || 0) !== prevRestores ||
+        (userState.pendingProofs || []).length !== prevPendingCount;
+
+      if (changed) {
+        saveUserData({ syncBoard: true });
+      }
+    }
+
+    function ensureWatchdogInterval() {
+      if (watchdogTimer) return;
+      watchdogTimer = setInterval(runPeriodicAccountWatchdog, 60000);
     }
 
     function renderProofSubmissionSection() {
@@ -1877,7 +1935,7 @@
     async function deleteProofHistoryItem(id) {
       if (!confirm("Xóa mục minh chứng này khỏi lịch sử?")) return;
       userState.proofHistory = (userState.proofHistory || []).filter(x => x.id !== id);
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderProofHistory();
     }
 
@@ -2399,7 +2457,7 @@
     async function finishOnboarding(method) {
       userState.learnerType = onboardingRole || "Học sinh";
       userState.checkinMethod = method || "direct";
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       syncOnboardingAndSubjects();
     }
 
@@ -2543,7 +2601,7 @@
     async function toggleAnonymousMode() {
       userState.anonymousBoard = !Boolean(userState.anonymousBoard);
       syncAnonymousUI();
-      await saveUserData();
+      await saveUserData({ syncBoard: true });
       await loadLeaderboard();
     }
 
@@ -2701,7 +2759,7 @@
         userState.totalMinutes = Number(userState.totalMinutes || 0) + 15;
         userState.studyLogs.push({ dayKey: todayKey(0), minutes: 15, subject: "Thử thách" });
         recalculateStreakAndPenalties();
-        await saveUserData();
+        await saveUserData({ syncBoard: true });
         renderProofHistory();
         alert("Đã lưu ảnh minh chứng và hoàn thành thử thách (+15 phút)!");
       });
@@ -2723,7 +2781,7 @@
         userState.totalMinutes = Number(userState.totalMinutes || 0) + 20;
         userState.studyLogs.push({ dayKey: todayKey(0), minutes: 20, subject: "Hoàn thành phạt" });
         recalculateStreakAndPenalties();
-        await saveUserData();
+        await saveUserData({ syncBoard: true });
         renderProofHistory();
         if (!document.getElementById("subModal").classList.contains("hidden")) openPenaltyListModal();
         alert("Đã nộp ảnh minh chứng hoàn tất hình phạt (+20 phút)!");
@@ -2819,7 +2877,7 @@
 
     function saveLocalCache() {
       if (!currentUser) return;
-      try { localStorage.setItem(getLocalCacheKey(currentUser.uid), JSON.stringify(userState)); } catch (e) {}
+      safeStorageSet(getLocalCacheKey(currentUser.uid), JSON.stringify(userState));
     }
 
     function normalizeArrayField(rawVal, initializedFlag, fallbackDefaults) {
@@ -2872,25 +2930,34 @@
       renderSiteLogo();
     }
 
-    async function saveUserData() {
+    async function syncLeaderboardNode(uid) {
+      if (!uid || !currentUser) return;
+      await db.ref(`psh_v2_leaderboard/${uid}`).set({
+        displayName: userState.displayName || currentUser.email.split("@")[0],
+        avatarUrl: userState.avatarUrl || "",
+        totalMinutes: Number(userState.totalMinutes || 0),
+        completedSessions: Number(userState.completedSessions || 0),
+        streak: Number(userState.streak || 0),
+        anonymousBoard: Boolean(userState.anonymousBoard),
+        updatedAt: Date.now()
+      });
+    }
+
+    async function saveUserData(opts = {}) {
       if (!currentUser) return;
+      const syncBoard = opts.syncBoard !== false;
       recalculateStreakAndPenalties();
       updateStatsUI();
       userState.initializedSubjects = true;
       userState.personalSubjects = Array.isArray(userState.personalSubjects) ? userState.personalSubjects : [];
+      userState.updatedAt = Date.now();
       saveLocalCache();
       const uid = currentUser.uid;
       try {
         await db.ref(`psh_v2_users/${uid}`).set(userState);
-        await db.ref(`psh_v2_leaderboard/${uid}`).set({
-          displayName: userState.displayName || currentUser.email.split("@")[0],
-          avatarUrl: userState.avatarUrl || "",
-          totalMinutes: Number(userState.totalMinutes || 0),
-          completedSessions: Number(userState.completedSessions || 0),
-          streak: Number(userState.streak || 0),
-          anonymousBoard: Boolean(userState.anonymousBoard),
-          updatedAt: Date.now()
-        });
+        if (syncBoard) {
+          await syncLeaderboardNode(uid);
+        }
         document.getElementById("syncStatus").textContent = "Đã đồng bộ lên Firebase";
       } catch (err) {
         document.getElementById("syncStatus").textContent = "Lỗi đồng bộ: " + err.message;
@@ -2901,7 +2968,7 @@
       await loadPublicConfig();
       const fresh = createFreshUserState();
 
-      const cached = localStorage.getItem(getLocalCacheKey(uid));
+      const cached = safeStorageGet(getLocalCacheKey(uid));
       let cachedObj = null;
       if (cached) {
         try { cachedObj = JSON.parse(cached); } catch (e) {}
@@ -2927,7 +2994,7 @@
       if (!Array.isArray(userState.pendingProofs)) userState.pendingProofs = [];
       if (!Array.isArray(userState.penaltyHistory)) userState.penaltyHistory = [];
       if (!userState.displayName) userState.displayName = (currentUser.email || "Học viên").split("@")[0];
-      if (!userState.themeMode) userState.themeMode = localStorage.getItem(THEME_PREF_STORAGE_KEY) || "light";
+      if (!userState.themeMode) userState.themeMode = safeStorageGet(THEME_PREF_STORAGE_KEY) || "light";
       if (!userState.accentColor) userState.accentColor = "#f59e0b";
 
       userState.timer = {
@@ -2942,6 +3009,7 @@
       };
 
       recalculateStreakAndPenalties();
+      ensureWatchdogInterval();
       syncOnboardingAndSubjects();
 
       document.getElementById("welcomeTitle").textContent = `Xin chào, ${userState.displayName}`;
@@ -3178,7 +3246,7 @@
         startedAt: prev.startedAt || now
       };
       saveLocalCache();
-      if (currentUser) saveUserData();
+      if (currentUser) saveUserData({ syncBoard: false });
       syncTimerFromState();
       setFocusOverlayVisible(true);
     }
@@ -3262,7 +3330,7 @@
 
       if (!fullDuration && credited < 1) {
         if (hintEl) hintEl.textContent = "Bạn chưa học đủ 1 phút nên chưa cộng thêm phút tích lũy.";
-        saveUserData();
+        saveUserData({ syncBoard: false });
         alert("Bạn chưa học đủ 1 phút nên chưa cộng thêm phút tích lũy.");
         return;
       }
@@ -3283,7 +3351,7 @@
       selectedProofId = newProof.id;
 
       if (hintEl) hintEl.textContent = `Đã cộng ${credited} phút (${subj}). Hãy nộp ảnh minh chứng trong 24h.`;
-      saveUserData();
+      saveUserData({ syncBoard: true });
       renderProofSubmissionSection();
       alert(`Hoàn thành phiên học ${credited} phút (${subj})! Hãy nộp ảnh minh chứng trong vòng 24 giờ.`);
     }
@@ -3407,7 +3475,7 @@
           note: note || "Đã hoàn thành phiên học và nộp ảnh minh chứng.",
           photoUrl
         });
-        await saveUserData();
+        await saveUserData({ syncBoard: false });
         renderProofSubmissionSection();
         renderProofHistory();
         fileInput.value = "";
@@ -3430,7 +3498,7 @@
       document.getElementById("examNameInput").value = "";
       document.getElementById("examNoteInput").value = "";
       statusEl.textContent = "Đã tạo kỳ thi!";
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderExams();
     }
 
@@ -3447,7 +3515,7 @@
       ex.name = nextName.trim() || ex.name;
       ex.examDate = nextDate.trim() || ex.examDate;
       ex.note = nextNote.trim();
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderExams();
     }
 
@@ -3459,7 +3527,7 @@
       if (!ex || !subName || Number.isNaN(score)) return;
       if (!Array.isArray(ex.subjects)) ex.subjects = [];
       ex.subjects.push({ id: "sc_" + Date.now(), name: subName, score });
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderExams();
     }
 
@@ -3476,7 +3544,7 @@
 
       item.name = nextName.trim() || item.name;
       item.score = nextScore;
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderExams();
     }
 
@@ -3484,7 +3552,7 @@
       const ex = (userState.exams || []).find(x => x.id === examId);
       if (!ex || !confirm("Xóa điểm môn này?")) return;
       ex.subjects = (ex.subjects || []).filter(s => s.id !== scoreId);
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderExams();
     }
 
@@ -3495,7 +3563,7 @@
       if (!ex || !txt) return;
       if (!Array.isArray(ex.mistakes)) ex.mistakes = [];
       ex.mistakes.unshift({ id: "err_" + Date.now(), text: txt, fixNote, done: false });
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderExams();
     }
 
@@ -3510,7 +3578,7 @@
 
       item.text = nextText.trim() || item.text;
       item.fixNote = nextFix.trim();
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderExams();
     }
 
@@ -3518,7 +3586,7 @@
       const ex = (userState.exams || []).find(x => x.id === examId);
       if (!ex || !confirm("Xóa lỗi sai này?")) return;
       ex.mistakes = (ex.mistakes || []).filter(m => m.id !== errId);
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderExams();
     }
 
@@ -3527,15 +3595,42 @@
       const item = ex && (ex.mistakes || []).find(m => m.id === errId);
       if (!item) return;
       item.done = !Boolean(item.done);
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderExams();
     }
 
     async function deleteExam(examId) {
       if (!confirm("Xóa kỳ thi này?")) return;
       userState.exams = (userState.exams || []).filter(x => x.id !== examId);
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderExams();
+    }
+
+    function renderExamTrendChart(list) {
+      const chart = document.getElementById("examTrendChart");
+      if (!chart) return;
+      const withAvg = [...list].reverse().map(ex => {
+        const scores = (ex.subjects || []).map(s => Number(s.score)).filter(n => !Number.isNaN(n));
+        const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
+        return { name: ex.name || "Kỳ thi", avg };
+      }).filter(x => x.avg !== null);
+
+      if (!withAvg.length) {
+        chart.innerHTML = "<p style='margin: auto; font-size: 13px;'>Nhập điểm môn trong kỳ thi để xem biểu đồ tiến độ điểm trung bình.</p>";
+        return;
+      }
+
+      const maxScore = Math.max(10, ...withAvg.map(x => x.avg));
+      chart.innerHTML = withAvg.map(x => {
+        const pct = Math.max(8, Math.round((x.avg / maxScore) * 100));
+        return `
+          <div class="exam-trend-col" title="${escapeHtml(x.name)}: ${x.avg.toFixed(2)}">
+            <span class="chart-lbl">${x.avg.toFixed(1)}</span>
+            <div class="exam-trend-bar" style="height: ${pct}%;"></div>
+            <span class="chart-lbl" style="max-width: 72px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(x.name)}</span>
+          </div>
+        `;
+      }).join("");
     }
 
     function renderExams() {
@@ -3544,6 +3639,8 @@
       if (!el) return;
       const list = Array.isArray(userState.exams) ? userState.exams : [];
       const mistakeFilter = document.getElementById("mistakeFilterSelect")?.value || "all";
+
+      renderExamTrendChart(list);
 
       if (bannerEl) {
         const upcoming = list
@@ -3681,7 +3778,7 @@
           createdAt: new Date().toLocaleString("vi-VN")
         });
 
-        await saveUserData();
+        await saveUserData({ syncBoard: false });
         renderJournals();
         document.getElementById("journalTitleInput").value = "";
         document.getElementById("journalContentInput").value = "";
@@ -3706,14 +3803,14 @@
       item.title = nextTitle.trim() || item.title;
       item.content = nextContent.trim();
       item.updatedAt = new Date().toLocaleString("vi-VN");
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderJournals();
     }
 
     async function deleteJournalEntry(id) {
       if (!confirm("Xóa mục nhật ký này?")) return;
       userState.journals = userState.journals.filter(j => j.id !== id);
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       renderJournals();
     }
 
@@ -3795,6 +3892,19 @@
           <span class="chart-lbl">${escapeHtml(d.label)}</span>
         </div>
       `).join("");
+
+      const banner = document.getElementById("weeklyTaskRateBanner");
+      if (banner) {
+        const weekDays = new Set(Array.from({ length: 7 }, (_, i) => todayKey(i - 6)));
+        const weekTasks = (userState.dailyTasks || []).filter(t => weekDays.has(t.dayKey || todayKey(0)));
+        if (!weekTasks.length) {
+          banner.textContent = "Hiệu suất nhiệm vụ 7 ngày qua: Chưa có đầu việc nào trong 7 ngày gần nhất.";
+        } else {
+          const done = weekTasks.filter(t => Boolean(t.done)).length;
+          const pct = Math.round((done / weekTasks.length) * 100);
+          banner.textContent = `Hiệu suất nhiệm vụ 7 ngày qua: Hoàn thành ${done}/${weekTasks.length} đầu việc (${pct}%).`;
+        }
+      }
     }
 
     function renderSubjectBreakdown() {
@@ -3887,7 +3997,7 @@
         const imported = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
         if (!imported || typeof imported !== "object") throw new Error("Định dạng JSON không hợp lệ");
         userState = { ...createFreshUserState(), ...imported, initializedSubjects: true };
-        await saveUserData();
+        await saveUserData({ syncBoard: true });
         await loadUserData(currentUser.uid);
         if (statusEl) statusEl.textContent = "Đã khôi phục dữ liệu từ tệp sao lưu!";
       } catch (err) {
@@ -3909,7 +4019,7 @@
         userState.avatarUrl = url;
         renderAvatarBadge(document.getElementById("headerAvatar"), userState.displayName, url);
         renderAvatarBadge(document.getElementById("settingsAvatar"), userState.displayName, url);
-        await saveUserData();
+        await saveUserData({ syncBoard: true });
         statusEl.textContent = "Đã cập nhật ảnh đại diện!";
       } catch (err) {
         statusEl.textContent = "Lỗi tải avatar: " + err.message;
@@ -3936,7 +4046,7 @@
       syncOnboardingAndSubjects();
 
       statusEl.textContent = "Đang lưu cài đặt...";
-      await saveUserData();
+      await saveUserData({ syncBoard: true });
       statusEl.textContent = "Đã lưu cài đặt!";
     }
 
@@ -3951,7 +4061,7 @@
       userState.initializedSubjects = true;
       userState.personalSubjects.unshift({ name, code: makeCode(name) });
       document.getElementById("newSubjectNameInput").value = "";
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       syncOnboardingAndSubjects();
       renderSubjectQrCards();
     }
@@ -3984,7 +4094,7 @@
       if (!target || !confirm(`Xóa môn riêng "${target.name}" (${target.code})?`)) return;
       userState.personalSubjects.splice(idx, 1);
       userState.initializedSubjects = true;
-      await saveUserData();
+      await saveUserData({ syncBoard: false });
       syncOnboardingAndSubjects();
       renderSubjectQrCards();
       document.getElementById("settingsStatus").textContent = "Đã xóa mã môn cá nhân.";
