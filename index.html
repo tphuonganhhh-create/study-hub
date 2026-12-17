@@ -8,87 +8,83 @@
   <title>Personal Study Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link id="dynamic-favicon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='30' fill='%233b82f6'/><text x='50' y='67' font-size='50' text-anchor='middle' fill='white'>✏️📖</text></svg>" />
-  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='30' fill='%233b82f6'/><text x='50' y='67' font-size='50' text-anchor='middle' fill='white'>✏️📖</text></svg>" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link id="dynamic-favicon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232563eb'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='white'>✏️📖</text></svg>" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232563eb'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='white'>✏️📖</text></svg>" />
   <style>
     :root {
-      --primary: #3b82f6;
-      --accent-blend: #fbbf24;
-      --primary-soft: color-mix(in srgb, var(--primary) 15%, #fffdf8);
-      --accent-soft: color-mix(in srgb, var(--accent-blend) 24%, #fffdf8);
-      --pill-text: color-mix(in srgb, var(--primary) 86%, #1e293b);
+      --primary: #2563eb;
+      --accent-blend: #0ea5e9;
+      --primary-soft: color-mix(in srgb, var(--primary) 11%, #ffffff);
+      --accent-soft: color-mix(in srgb, var(--accent-blend) 12%, #ffffff);
+      --pill-text: color-mix(in srgb, var(--primary) 88%, #0f172a);
       --primary-pastel: color-mix(in srgb, var(--primary) 42%, #ffffff);
-      --atelier-main: color-mix(in srgb, var(--primary) 16%, transparent);
-      --atelier-secondary: color-mix(in srgb, var(--accent-blend) 18%, transparent);
-      --bg: #fdf6ea;
+      --atelier-main: color-mix(in srgb, var(--primary) 13%, transparent);
+      --atelier-secondary: color-mix(in srgb, var(--accent-blend) 13%, transparent);
+      --bg: #f6f8fb;
       --surface: #ffffff;
-      --surface-subtle: #fff8ed;
+      --surface-subtle: #f8fafc;
       --surface-elevated: #ffffff;
-      --text: #1e293b;
+      --text: #0f172a;
       --muted: #64748b;
-      --border: #e5d5bc;
-      --sticker-line: color-mix(in srgb, var(--text) 14%, var(--border));
-      --danger: #f43f5e;
+      --border: #e2e8f0;
+      --danger: #e11d48;
       --blur-amount: 0px;
-      --shadow: 0 6px 0 var(--sticker-line), 0 16px 30px -14px rgba(30, 41, 59, 0.14);
-      --shadow-hover: 0 9px 0 color-mix(in srgb, var(--primary) 26%, var(--border)), 0 22px 36px -14px rgba(30, 41, 59, 0.2);
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 10px 24px -12px rgba(15, 23, 42, 0.08);
+      --shadow-hover: 0 14px 30px -12px rgba(15, 23, 42, 0.14);
     }
 
     [data-theme="dark"] {
-      --primary-soft: color-mix(in srgb, var(--primary) 24%, #0f172a);
-      --accent-soft: color-mix(in srgb, var(--accent-blend) 20%, #0f172a);
+      --primary-soft: color-mix(in srgb, var(--primary) 22%, #0b1120);
+      --accent-soft: color-mix(in srgb, var(--accent-blend) 18%, #0b1120);
       --pill-text: #ffffff;
-      --bg: #0c1224;
-      --surface: #131c36;
-      --surface-subtle: #192544;
-      --surface-elevated: #1f2e54;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-subtle: #162033;
+      --surface-elevated: #182338;
       --text: #f8fafc;
-      --muted: #a5b6d4;
-      --border: #2a3b66;
-      --sticker-line: rgba(0, 0, 0, 0.45);
-      --shadow: 0 6px 0 rgba(0, 0, 0, 0.42), 0 16px 30px -12px rgba(0, 0, 0, 0.75);
-      --shadow-hover: 0 9px 0 rgba(0, 0, 0, 0.5), 0 22px 38px -12px rgba(0, 0, 0, 0.85);
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.65);
+      --shadow-hover: 0 16px 34px -12px rgba(0, 0, 0, 0.8);
     }
 
     :root[data-light-primary="true"] {
-      --primary-soft: color-mix(in srgb, var(--primary) 42%, var(--surface-subtle));
-      --pill-text: #1e293b;
+      --primary-soft: color-mix(in srgb, var(--primary) 36%, var(--surface-subtle));
+      --pill-text: #0f172a;
     }
 
     :root[data-light-primary="true"] button,
-    :root[data-light-primary="true"] .desk-tab.active,
+    :root[data-light-primary="true"] .pill-tab.active,
     :root[data-light-primary="true"] .badge-pill.owner {
-      color: #1e293b;
+      color: #0f172a;
       text-shadow: none;
-      border: 1.5px solid color-mix(in srgb, var(--accent-blend) 55%, #94a3b8);
+      border: 1px solid color-mix(in srgb, var(--accent-blend) 45%, #94a3b8);
     }
 
-    :root[data-light-primary="true"] .ring-time-text,
+    :root[data-light-primary="true"] .timer-hero,
     :root[data-light-primary="true"] .focus-timer-display {
-      color: #1e293b;
+      color: #0f172a;
     }
 
     :root[data-light-primary="true"] button.toggle-on {
-      background: color-mix(in srgb, var(--accent-blend) 26%, var(--surface)) !important;
-      color: #1e293b !important;
-      border: 1.5px solid var(--accent-blend) !important;
+      background: color-mix(in srgb, var(--accent-blend) 22%, var(--surface)) !important;
+      color: #0f172a !important;
+      border: 1px solid var(--accent-blend) !important;
     }
 
-    [data-theme="dark"]:root[data-light-primary="true"] .ring-time-text,
+    [data-theme="dark"]:root[data-light-primary="true"] .timer-hero,
     [data-theme="dark"]:root[data-light-primary="true"] .focus-timer-display {
       color: #ffffff;
-      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg);
-      background-image: radial-gradient(color-mix(in srgb, var(--primary) 16%, transparent) 1.35px, transparent 1.35px);
-      background-size: 20px 20px;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
       color: var(--text);
       line-height: 1.55;
       min-height: 100vh;
@@ -107,22 +103,22 @@
       position: absolute;
       left: -20%;
       right: -20%;
-      height: 38vh;
-      filter: blur(60px);
-      opacity: 0.72;
+      height: 36vh;
+      filter: blur(64px);
+      opacity: 0.65;
       transform: translate3d(0, 0, 0);
       will-change: transform;
     }
 
     .atelier-band-1 {
       top: -10vh;
-      background: linear-gradient(90deg, transparent, var(--atelier-main) 32%, var(--atelier-secondary) 72%, transparent);
+      background: linear-gradient(90deg, transparent, var(--atelier-main) 35%, var(--atelier-secondary) 70%, transparent);
       animation: atelierWashA 28s ease-in-out infinite alternate;
     }
 
     .atelier-band-2 {
       bottom: -10vh;
-      background: linear-gradient(90deg, transparent, var(--atelier-secondary) 28%, var(--atelier-main) 68%, transparent);
+      background: linear-gradient(90deg, transparent, var(--atelier-secondary) 30%, var(--atelier-main) 68%, transparent);
       animation: atelierWashB 32s ease-in-out infinite alternate;
     }
 
@@ -145,121 +141,102 @@
     .container {
       position: relative;
       z-index: 1;
-      max-width: 1180px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 20px 16px 92px;
+      padding: 24px 18px 92px;
     }
 
-    /* Thanh trên cùng dạng bảng tên bàn học */
-    .top-desk-bar {
+    /* Thanh trên cùng tối giản, không viền dày */
+    .top-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 14px;
       flex-wrap: wrap;
-      background: var(--surface);
-      border: 2px solid var(--border);
-      border-radius: 26px;
-      padding: 14px 20px;
+      padding-bottom: 18px;
       margin-bottom: 18px;
-      box-shadow: var(--shadow);
+      border-bottom: 1px solid var(--border);
     }
 
-    .top-desk-bar-actions {
+    .top-bar-actions {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
 
-    /* Bố cục 2 cột chính: Trái = Bàn Timer & Minh chứng | Phải = Sổ tay & Chỉ số nhanh */
-    .desk-workspace {
+    /* Hàng chỉ số ngang gọn ở đầu khu vực chính */
+    .kpi-strip {
       display: grid;
-      grid-template-columns: minmax(320px, 410px) minmax(0, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 720px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .kpi-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-num {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-lbl {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Bố cục 2 cột thoáng: Trái = Bàn đồng hồ & Kỷ luật | Phải = Nội dung sổ tay */
+    .main-split {
+      display: grid;
+      grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
       gap: 18px;
       align-items: start;
     }
+    @media (max-width: 900px) {
+      .main-split { grid-template-columns: 1fr; }
+    }
 
-    .desk-col-left {
+    .col-stack {
       display: flex;
       flex-direction: column;
       gap: 16px;
-    }
-
-    .desk-col-right {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
       min-width: 0;
     }
 
-    @media (max-width: 920px) {
-      .desk-workspace {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    /* Thẻ kiểu trang sổ / sticker có nhãn góc */
     .card {
-      position: relative;
       background: var(--surface);
-      border: 2px solid var(--border);
-      border-radius: 26px;
+      border: 1px solid var(--border);
+      border-radius: 22px;
       padding: 20px;
-      margin-bottom: 0;
       box-shadow: var(--shadow);
-    }
-
-    .sticker-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
-      font-weight: 800;
-      padding: 4px 12px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--text);
-      border: 1.5px solid color-mix(in srgb, var(--accent-blend) 60%, var(--border));
-      transform: rotate(-1.5deg);
-      margin-bottom: 10px;
     }
 
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 
-    h1 {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
-      margin: 0 0 6px 0;
-      font-size: 26px;
-      letter-spacing: -0.015em;
-      font-weight: 700;
-    }
-    h2 {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
-      margin: 0;
-      font-size: 20px;
-      letter-spacing: -0.015em;
-      font-weight: 700;
-    }
-    h3 {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
-      margin: 0 0 10px 0;
-      font-size: 17px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-    }
-
+    h1 { margin: 0 0 6px 0; font-size: 24px; letter-spacing: -0.02em; font-weight: 800; }
+    h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; font-weight: 700; }
+    h3 { margin: 0 0 10px 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
     p { margin: 0 0 12px 0; color: var(--muted); font-size: 14px; }
 
     label {
-      display: block; font-size: 12px; font-weight: 700;
-      color: var(--text); opacity: 0.92; margin-bottom: 6px;
+      display: block; font-size: 12px; font-weight: 600;
+      color: var(--text); opacity: 0.9; margin-bottom: 6px;
     }
 
     input, select, textarea {
-      width: 100%; padding: 10px 14px;
-      border: 1.5px solid var(--border); border-radius: 16px;
+      width: 100%; padding: 10px 13px;
+      border: 1px solid var(--border); border-radius: 13px;
       font-size: 14px; font-family: inherit;
       background: var(--surface-subtle); color: var(--text);
       transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
@@ -271,351 +248,250 @@
       box-shadow: 0 0 0 3px var(--primary-soft);
     }
 
-    input[type="file"] { padding: 8px 12px; font-size: 13px; background: var(--surface-subtle); }
-    textarea { min-height: 94px; resize: vertical; }
+    input[type="file"] { padding: 7px 10px; font-size: 13px; background: var(--surface-subtle); }
+    textarea { min-height: 92px; resize: vertical; }
 
     button {
-      border: none; border-radius: 17px; padding: 10px 17px;
-      font-size: 13.5px; font-weight: 700; cursor: pointer;
+      border: none; border-radius: 13px; padding: 10px 16px;
+      font-size: 13.5px; font-weight: 600; cursor: pointer;
       font-family: inherit;
       background: var(--primary);
       color: #ffffff;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-      box-shadow: 0 4px 0 color-mix(in srgb, var(--primary) 65%, #000000);
+      box-shadow: 0 2px 6px color-mix(in srgb, var(--primary) 26%, transparent);
       transition: transform 0.12s ease, opacity 0.14s ease, box-shadow 0.14s ease;
     }
 
     button:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 0 color-mix(in srgb, var(--primary) 65%, #000000);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px color-mix(in srgb, var(--primary) 32%, transparent);
     }
-    button:active:not(:disabled) { transform: translateY(1.5px); box-shadow: 0 1.5px 0 color-mix(in srgb, var(--primary) 65%, #000000); }
+    button:active:not(:disabled) { transform: translateY(0); box-shadow: none; }
     button:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
 
     button.secondary {
       background: var(--surface-elevated); color: var(--text);
-      text-shadow: none;
-      border: 1.5px solid var(--border); box-shadow: 0 3px 0 color-mix(in srgb, var(--border) 85%, transparent);
+      border: 1px solid var(--border); box-shadow: none;
     }
     [data-theme="dark"] button.secondary {
-      background: #16223e;
-      color: #ffffff;
-      border-color: #2d416b;
-      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
+      background: #162033; color: #ffffff; border-color: #26354d;
     }
     button.secondary:hover:not(:disabled) {
       background: var(--primary-soft);
-      border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+      border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
     }
 
     button.penalty-proof-btn {
       display: inline-flex; align-items: center; gap: 8px;
       background: var(--accent-soft); color: var(--text);
-      text-shadow: none;
-      border: 1.5px solid color-mix(in srgb, var(--accent-blend) 65%, var(--border));
-      padding: 10px 16px; border-radius: 17px; font-weight: 700; box-shadow: 0 3px 0 color-mix(in srgb, var(--accent-blend) 40%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent-blend) 45%, var(--border));
+      padding: 9px 14px; border-radius: 13px; font-weight: 600; box-shadow: none;
     }
     button.penalty-proof-btn:hover:not(:disabled) {
-      background: var(--accent-blend); color: #1e293b; border-color: var(--accent-blend);
+      background: var(--accent-blend); color: #0f172a; border-color: var(--accent-blend);
     }
 
     button.toggle-on {
       background: var(--primary-soft) !important;
       color: var(--pill-text) !important;
-      text-shadow: none !important;
-      border: 1.5px solid color-mix(in srgb, var(--primary) 72%, transparent) !important;
+      border: 1px solid color-mix(in srgb, var(--primary) 65%, transparent) !important;
       box-shadow: none !important;
     }
 
     button.danger {
-      background: color-mix(in srgb, var(--danger) 12%, var(--surface-elevated));
-      color: #e11d48; text-shadow: none;
-      border: 1.5px solid color-mix(in srgb, var(--danger) 35%, transparent);
+      background: color-mix(in srgb, var(--danger) 10%, var(--surface-elevated));
+      color: #e11d48; border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
       box-shadow: none;
     }
     [data-theme="dark"] button.danger {
-      background: rgba(244, 63, 94, 0.22);
-      color: #ffffff;
-      border-color: rgba(251, 113, 133, 0.45);
+      background: rgba(225, 29, 72, 0.2); color: #ffffff; border-color: rgba(251, 113, 133, 0.4);
     }
-    button.small { padding: 7px 12px; font-size: 12.5px; border-radius: 13px; }
+    button.small { padding: 6px 11px; font-size: 12.5px; border-radius: 10px; }
 
-    /* Đồng hồ vòng tròn kiểu bàn học */
-    .ring-clock-wrap {
-      position: relative;
-      width: 196px;
-      height: 196px;
-      margin: 12px auto 14px;
-      display: grid;
-      place-items: center;
-    }
-    .ring-clock-svg {
-      width: 196px;
-      height: 196px;
-      transform: rotate(-90deg);
-    }
-    .ring-track {
-      fill: none;
-      stroke: var(--border);
-      stroke-width: 12;
-    }
-    .ring-progress {
-      fill: none;
-      stroke: var(--primary);
-      stroke-width: 12;
-      stroke-linecap: round;
-      transition: stroke-dashoffset 0.35s linear;
-    }
-    .ring-center {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      pointer-events: none;
-    }
-    .ring-time-text {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
-      font-size: 36px;
-      font-weight: 700;
+    /* Đồng hồ số lớn sạch gọn, không khung trang trí rườm rà */
+    .timer-hero {
+      font-size: 48px;
+      font-weight: 800;
+      text-align: center;
       font-variant-numeric: tabular-nums;
       color: var(--primary);
-      line-height: 1.05;
+      line-height: 1.08;
+      margin: 12px 0 6px;
+      letter-spacing: -0.03em;
     }
-    [data-theme="dark"] .ring-time-text {
+    [data-theme="dark"] .timer-hero {
       color: var(--primary-pastel);
     }
-    .ring-sub-text {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--muted);
-      margin-top: 4px;
-      max-width: 132px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
 
-    /* Dải tab kiểu nhãn sổ bên phải */
-    .desk-tabs {
+    .nav-pills {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
       background: var(--surface);
-      border: 2px solid var(--border);
-      border-radius: 22px;
-      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 6px;
       box-shadow: var(--shadow);
     }
-    .desk-tab {
-      background: var(--surface-subtle);
+    .pill-tab {
+      background: transparent;
       color: var(--muted);
-      text-shadow: none;
       box-shadow: none;
-      border: 1.5px solid transparent;
-      border-radius: 15px;
-      padding: 8px 14px;
+      border-radius: 13px;
+      padding: 8px 13px;
       font-size: 13px;
     }
-    [data-theme="dark"] .desk-tab { color: #cbd5e1; }
-    .desk-tab:hover {
-      color: var(--text);
-      background: var(--primary-soft);
-      box-shadow: none;
-      transform: none;
-    }
-    .desk-tab.active {
-      background: var(--primary);
-      color: #ffffff;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-      box-shadow: 0 3px 0 color-mix(in srgb, var(--primary) 65%, #000000);
-    }
-
-    /* Khối chỉ số 2x2 gọn bên cột trái */
-    .mini-stats-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-    .mini-stat-card {
-      background: var(--surface-subtle);
-      border: 1.5px solid var(--border);
-      border-radius: 18px;
-      padding: 12px;
-    }
-    .mini-stat-num {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
-      font-size: 20px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-    .mini-stat-lbl {
-      font-size: 11.5px;
-      color: var(--muted);
-      font-weight: 600;
-      margin-top: 2px;
-    }
+    [data-theme="dark"] .pill-tab { color: #cbd5e1; }
+    .pill-tab:hover { color: var(--text); background: var(--surface-subtle); box-shadow: none; transform: none; }
+    .pill-tab.active { background: var(--primary); color: #ffffff; box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 28%, transparent); }
 
     .planner-bar {
       display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-      background: var(--surface-subtle);
-      border: 1.5px solid var(--border);
-      border-radius: 20px; padding: 14px 16px; margin-bottom: 14px;
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px 16px; margin-bottom: 14px;
     }
     .planner-progress-wrap {
-      width: 100%; height: 11px; border-radius: 999px;
+      width: 100%; height: 8px; border-radius: 999px;
       background: var(--border); overflow: hidden; margin-top: 8px;
     }
     .planner-progress-fill {
       height: 100%; border-radius: 999px;
-      background: linear-gradient(90deg, var(--primary), var(--accent-blend));
-      transition: width 0.25s ease;
+      background: var(--primary); transition: width 0.25s ease;
     }
     .planner-quick-add {
-      background: var(--surface-subtle);
-      border: 2px dashed color-mix(in srgb, var(--primary) 45%, var(--border));
-      border-radius: 20px; padding: 14px;
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px;
     }
     .task-item {
       display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-      padding: 13px 15px; border: 1.5px solid var(--border); border-left: 6px solid var(--primary);
-      border-radius: 18px; background: var(--surface-elevated); margin-top: 10px;
+      padding: 12px 14px; border: 1px solid var(--border);
+      border-radius: 14px; background: var(--surface-elevated); margin-top: 10px;
     }
-    .task-item.done { border-left-color: #22c55e; background: var(--surface-subtle); opacity: 0.9; }
+    .task-item.done { background: var(--surface-subtle); opacity: 0.85; }
     .task-title.done { text-decoration: line-through; color: var(--muted); }
     .task-tag {
-      display: inline-block; font-size: 11px; font-weight: 700;
-      padding: 2px 10px; border-radius: 999px;
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 2px 8px; border-radius: 999px;
       background: var(--primary-soft); color: var(--pill-text); margin-left: 6px;
     }
     .task-status-btn.is-done {
-      background: #dcfce7; color: #166534; border: 1.5px solid #86efac; box-shadow: none; text-shadow: none;
+      background: #dcfce7; color: #166534; border: 1px solid #86efac; box-shadow: none;
     }
     [data-theme="dark"] .task-status-btn.is-done {
-      background: rgba(22, 101, 52, 0.42); color: #ffffff; border-color: rgba(134, 239, 172, 0.5);
+      background: rgba(22, 101, 52, 0.4); color: #ffffff; border-color: rgba(134, 239, 172, 0.45);
     }
     .task-status-btn.is-todo {
-      background: var(--surface-subtle); color: var(--text); border: 1.5px solid var(--border); box-shadow: none; text-shadow: none;
+      background: var(--surface-subtle); color: var(--text); border: 1px solid var(--border); box-shadow: none;
     }
 
     .exam-create-strip {
-      background: var(--surface-subtle);
-      border: 1.5px solid var(--border);
-      border-radius: 20px; padding: 14px;
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px;
     }
     .exam-card {
-      border: 1.5px solid var(--border); border-radius: 20px; padding: 16px;
+      border: 1px solid var(--border); border-radius: 18px; padding: 16px;
       margin-top: 14px; background: var(--surface-elevated);
     }
     .exam-avg-pill {
-      padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 13px;
+      padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 13px;
       font-variant-numeric: tabular-nums;
-      background: var(--accent-soft);
-      color: var(--text);
-      border: 1.5px solid color-mix(in srgb, var(--accent-blend) 65%, var(--border));
+      background: var(--accent-soft); color: var(--text);
+      border: 1px solid color-mix(in srgb, var(--accent-blend) 45%, var(--border));
     }
     .exam-sub-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-top: 12px;
     }
     .exam-score-chip {
-      background: var(--surface-subtle); border: 1.5px solid var(--border);
-      border-radius: 16px; padding: 11px 13px;
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px;
     }
     .exam-mistake-box {
-      margin-top: 12px; padding: 14px; border-radius: 16px;
-      background: var(--surface-subtle);
-      border: 1.5px solid color-mix(in srgb, var(--danger) 28%, var(--border));
+      margin-top: 12px; padding: 12px; border-radius: 14px;
+      background: var(--surface-subtle); border: 1px solid var(--border);
     }
     .exam-trend-strip {
       display: flex; gap: 12px; align-items: flex-end; overflow-x: auto;
-      padding: 14px 16px; margin-bottom: 14px;
-      background: var(--surface-subtle); border: 1.5px solid var(--border); border-radius: 20px;
-      min-height: 124px;
+      padding: 12px 14px; margin-bottom: 14px;
+      background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 16px;
+      min-height: 118px;
     }
     .exam-trend-col {
       display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-      min-width: 74px; height: 94px; gap: 4px;
+      min-width: 72px; height: 92px; gap: 4px;
     }
     .exam-trend-bar {
-      width: 24px; border-radius: 10px 10px 4px 4px;
-      background: linear-gradient(180deg, var(--primary), var(--accent-blend));
-      min-height: 8px;
+      width: 22px; border-radius: 6px 6px 2px 2px;
+      background: var(--primary); min-height: 8px;
     }
     .subject-breakdown-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; margin-bottom: 14px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px;
     }
     .subject-stat-chip {
-      background: var(--surface-subtle); border: 1.5px solid var(--border);
-      border-radius: 16px; padding: 11px 13px;
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px;
     }
 
     .journal-composer {
-      background: var(--surface-subtle);
-      border: 1.5px solid var(--border);
-      border-radius: 20px; padding: 14px;
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px;
     }
     .journal-dropzone {
-      border: 2px dashed color-mix(in srgb, var(--primary) 45%, var(--border));
-      border-radius: 16px; padding: 12px 14px; background: var(--surface-elevated);
+      border: 1px dashed var(--border); border-radius: 12px;
+      padding: 10px 12px; background: var(--surface-elevated);
     }
-    .journal-filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .journal-filter-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .journal-chip-btn {
-      padding: 6px 13px; font-size: 12px; border-radius: 13px;
-      background: var(--surface-elevated); color: var(--muted); border: 1.5px solid var(--border); box-shadow: none; text-shadow: none;
+      padding: 6px 12px; font-size: 12px; border-radius: 10px;
+      background: var(--surface-elevated); color: var(--muted); border: 1px solid var(--border); box-shadow: none;
     }
     .journal-chip-btn.active {
       background: var(--primary); color: #ffffff; border-color: var(--primary);
     }
     .journal-entry-card {
-      border: 1.5px solid var(--border); border-radius: 20px; padding: 16px;
+      border: 1px solid var(--border); border-radius: 18px; padding: 16px;
       margin-top: 14px; background: var(--surface-elevated);
     }
     .journal-date-ribbon {
       display: inline-block; font-size: 11px; font-weight: 700;
-      padding: 3px 11px; border-radius: 999px;
+      padding: 2px 10px; border-radius: 999px;
       background: var(--primary-soft); color: var(--pill-text); margin-bottom: 6px;
     }
 
-    .auth-box { max-width: 456px; margin: 34px auto; padding: 26px 22px; }
+    .auth-box { max-width: 440px; margin: 36px auto; padding: 26px 22px; }
 
     .badge-pill {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 12px; border-radius: 999px;
+      padding: 3px 10px; border-radius: 999px;
       background: var(--primary-soft); color: var(--pill-text);
-      border: 1.5px solid color-mix(in srgb, var(--primary) 36%, var(--border));
-      font-size: 12px; font-weight: 700;
+      border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
+      font-size: 12px; font-weight: 600;
     }
     .badge-pill.owner {
-      background: var(--accent-blend);
-      color: #1e293b;
-      border-color: transparent;
-      text-shadow: none;
+      background: var(--accent-blend); color: #0f172a; border-color: transparent;
     }
 
     .proof-pending-item {
       display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-      padding: 11px 13px; border-radius: 16px;
-      border: 1.5px solid var(--border); background: var(--surface-elevated);
+      padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-elevated);
       margin-bottom: 8px;
     }
     .proof-pending-item.active-proof {
       border-color: var(--primary); background: var(--primary-soft);
     }
     .proof-countdown-clock {
-      font-variant-numeric: tabular-nums; font-weight: 800; color: var(--pill-text);
+      font-variant-numeric: tabular-nums; font-weight: 700; color: var(--pill-text);
     }
 
     .password-wrap { position: relative; display: flex; align-items: center; width: 100%; }
     .password-wrap input { padding-right: 54px; }
     .eye-btn {
-      position: absolute; right: 6px; background: transparent; text-shadow: none;
-      color: var(--muted); padding: 6px 10px; font-size: 12.5px; border-radius: 12px; box-shadow: none;
+      position: absolute; right: 6px; background: transparent;
+      color: var(--muted); padding: 6px 10px; font-size: 12.5px; border-radius: 9px; box-shadow: none;
     }
 
     .color-swatch {
-      width: 34px; height: 34px; border-radius: 12px;
-      border: 2.5px solid var(--surface-elevated); box-shadow: 0 0 0 1.5px #94a3b8; padding: 0;
+      width: 30px; height: 30px; border-radius: 999px;
+      border: 2px solid var(--surface-elevated); box-shadow: 0 0 0 1px #94a3b8; padding: 0;
     }
     .color-swatch.active { box-shadow: 0 0 0 2.5px var(--text); transform: scale(1.08); }
 
@@ -629,7 +505,7 @@
     .focus-fullscreen::before {
       content: ""; position: absolute; left: -20%; right: -20%; top: 24vh; height: 48vh;
       z-index: 0; pointer-events: none; filter: blur(48px);
-      background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 18%, transparent) 35%, color-mix(in srgb, var(--accent-blend) 18%, transparent) 65%, transparent);
+      background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 16%, transparent) 35%, color-mix(in srgb, var(--accent-blend) 16%, transparent) 65%, transparent);
       animation: focusWashDrift 28s ease-in-out infinite alternate;
     }
 
@@ -637,8 +513,8 @@
       position: relative; z-index: 2; overflow: hidden; isolation: isolate;
       width: 100%; max-width: 520px;
       background: var(--surface-elevated);
-      border: 2px solid var(--border);
-      border-radius: 28px; padding: 28px 22px; box-shadow: var(--shadow-hover);
+      border: 1px solid var(--border);
+      border-radius: 26px; padding: 28px 22px; box-shadow: var(--shadow-hover);
     }
 
     @keyframes focusWashDrift {
@@ -647,9 +523,8 @@
     }
 
     .focus-timer-display {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
-      font-size: clamp(54px, 14vw, 88px); font-weight: 700; font-variant-numeric: tabular-nums;
-      color: var(--primary); line-height: 1.05; margin: 14px 0 20px; letter-spacing: -0.02em;
+      font-size: clamp(54px, 14vw, 88px); font-weight: 800; font-variant-numeric: tabular-nums;
+      color: var(--primary); line-height: 1.05; margin: 14px 0 20px; letter-spacing: -0.03em;
     }
     [data-theme="dark"] .focus-timer-display {
       color: var(--primary-pastel);
@@ -659,87 +534,85 @@
     .mini-timer-fab {
       position: fixed; right: 16px; bottom: 16px; z-index: 940;
       display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px;
-      border-radius: 999px; background: var(--surface-elevated); color: var(--text); text-shadow: none;
-      border: 2px solid var(--primary); box-shadow: var(--shadow-hover); font-weight: 700;
+      border-radius: 999px; background: var(--surface-elevated); color: var(--text);
+      border: 1px solid var(--primary); box-shadow: var(--shadow-hover); font-weight: 700;
     }
 
-    .divider { border: none; border-top: 2px dashed var(--border); margin: 18px 0; }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
 
     .logo-square {
-      width: 48px; height: 48px; border-radius: 16px;
-      background: var(--accent-soft); color: var(--text);
-      border: 2px solid var(--border); display: grid; place-items: center;
-      font-weight: 800; font-size: 20px; overflow: hidden; flex-shrink: 0;
+      width: 44px; height: 44px; border-radius: 13px;
+      background: var(--primary); color: #ffffff;
+      display: grid; place-items: center; font-weight: 800; font-size: 19px; overflow: hidden; flex-shrink: 0;
     }
     .logo-square img { width: 100%; height: 100%; object-fit: cover; }
 
     .journal-item {
-      border: 1.5px solid var(--border); border-radius: 18px; padding: 13px;
+      border: 1px solid var(--border); border-radius: 16px; padding: 13px;
       margin-top: 12px; background: var(--surface-elevated);
     }
 
     .media-preview { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-    .media-preview img { width: 100%; max-height: 360px; object-fit: cover; border-radius: 16px; display: block; cursor: zoom-in; border: 1.5px solid var(--border); }
-    .media-preview video { width: 100%; max-height: 360px; border-radius: 16px; display: block; background: #090d16; border: 1.5px solid var(--border); }
+    .media-preview img { width: 100%; max-height: 360px; object-fit: cover; border-radius: 12px; display: block; cursor: zoom-in; }
+    .media-preview video { width: 100%; max-height: 360px; border-radius: 12px; display: block; background: #090d16; }
 
     .anon-name { filter: blur(var(--blur-amount)); }
     .status-msg { font-size: 13px; margin-top: 8px; color: var(--muted); min-height: 18px; }
 
-    .notice-banner { border-radius: 16px; padding: 11px 14px; margin-bottom: 10px; border: 1.5px solid var(--border); background: var(--surface-subtle); font-size: 13px; }
+    .notice-banner { border-radius: 13px; padding: 10px 13px; margin-bottom: 10px; border: 1px solid var(--border); background: var(--surface-subtle); font-size: 13px; }
     .notice-banner.danger { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
     [data-theme="dark"] .notice-banner.danger { background: rgba(159, 18, 57, 0.35); border-color: rgba(251, 113, 133, 0.45); color: #ffffff; }
-    .notice-banner.ok { background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 32%, var(--border)); color: var(--text); }
+    .notice-banner.ok { background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 30%, var(--border)); color: var(--text); }
 
     .avatar-circle {
-      width: 50px; height: 50px; border-radius: 17px;
+      width: 46px; height: 46px; border-radius: 999px;
       background: var(--primary-soft); color: var(--pill-text);
-      border: 2px solid var(--primary); display: grid; place-items: center;
-      font-weight: 800; font-size: 17px; overflow: hidden; flex-shrink: 0;
+      border: 1.5px solid var(--primary); display: grid; place-items: center;
+      font-weight: 800; font-size: 16px; overflow: hidden; flex-shrink: 0;
     }
-    .avatar-circle.lg { width: 72px; height: 72px; font-size: 22px; border-radius: 22px; }
+    .avatar-circle.lg { width: 68px; height: 68px; font-size: 21px; }
     .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
 
     .chart-7d {
       display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end;
-      height: 136px; padding: 14px 12px 10px; margin-bottom: 12px;
-      background: var(--surface-subtle); border: 1.5px solid var(--border); border-radius: 20px;
+      height: 132px; padding: 12px 10px 8px; margin-bottom: 12px;
+      background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 16px;
     }
     .chart-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
     .chart-bar {
-      width: 100%; max-width: 24px; border-radius: 9px 9px 4px 4px;
-      background: linear-gradient(180deg, var(--primary), var(--accent-blend));
-      min-height: 6px;
+      width: 100%; max-width: 22px; border-radius: 6px 6px 2px 2px;
+      background: var(--primary); min-height: 6px;
     }
-    .chart-lbl { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 700; }
+    .chart-lbl { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
     .rank-badge {
       display: inline-grid; place-items: center;
-      min-width: 34px; height: 26px; padding: 0 8px;
-      border-radius: 11px; font-weight: 800; font-size: 12px;
+      min-width: 30px; height: 24px; padding: 0 7px;
+      border-radius: 999px; font-weight: 800; font-size: 12px;
       background: var(--surface-subtle); color: var(--text); border: 1px solid var(--border);
     }
-    .rank-badge.top-1 { background: #fbbf24; color: #1e293b; border-color: transparent; }
-    .rank-badge.top-2 { background: #cbd5e1; color: #1e293b; border-color: transparent; }
+    .rank-badge.top-1 { background: #fbbf24; color: #0f172a; border-color: transparent; }
+    .rank-badge.top-2 { background: #cbd5e1; color: #0f172a; border-color: transparent; }
     .rank-badge.top-3 { background: #f59e0b; color: #ffffff; border-color: transparent; }
 
-    .qr-card { background: #fff; color: #1e293b; border: 1.5px solid var(--border); border-radius: 18px; padding: 14px; margin-bottom: 10px; }
+    .qr-card { background: #fff; color: #0f172a; border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
     .qr-holder { display: flex; justify-content: center; margin-top: 8px; }
 
-    .crop-stage { position: relative; display: inline-block; max-width: 100%; background: #090d16; border-radius: 16px; overflow: hidden; user-select: none; touch-action: none; }
+    .crop-stage { position: relative; display: inline-block; max-width: 100%; background: #090d16; border-radius: 12px; overflow: hidden; user-select: none; touch-action: none; }
     .crop-stage img, .crop-stage video { display: block; max-width: 100%; max-height: 46vh; width: auto; height: auto; }
     .crop-box { position: absolute; border: 2px solid #ffffff; box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.52); cursor: move; }
     .crop-handle { position: absolute; right: -6px; bottom: -6px; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); border: 2px solid #fff; cursor: nwse-resize; }
 
     .hidden { display: none !important; }
     table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--border); font-size: 14px; font-variant-numeric: tabular-nums; }
-    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 800; }
+    th, td { text-align: left; padding: 11px 8px; border-bottom: 1px solid var(--border); font-size: 14px; font-variant-numeric: tabular-nums; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
 
     .lightbox { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.88); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
-    .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 18px; }
+    .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 14px; }
 
     .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 950; }
-    .modal-panel { width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; background: var(--surface-elevated); border: 2px solid var(--border); border-radius: 26px; padding: 22px; box-shadow: var(--shadow-hover); }
+    .modal-panel { width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; background: var(--surface-elevated); border: 1px solid var(--border); border-radius: 22px; padding: 20px; box-shadow: var(--shadow-hover); }
   </style>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -780,15 +653,14 @@
 
   <div class="container">
     <section id="authSection" class="card auth-box">
-      <div class="sticker-tag">✏️ Bàn học nhỏ xinh · 📐 ✨</div>
-      <div class="between" style="margin-bottom: 12px;">
+      <div class="between" style="margin-bottom: 14px;">
         <div class="row" style="gap: 10px;">
           <div class="logo-square" id="authLogoBox">✏️📖</div>
           <span class="badge-pill" id="authBrandBadge">Personal Study Hub</span>
         </div>
         <button type="button" class="secondary small" id="authThemeQuickBtn" onclick="quickToggleThemeMode()">Tối</button>
       </div>
-      <h1 id="authHeading">Góc học tập nhỏ xinh</h1>
+      <h1 id="authHeading">Góc học tập cá nhân</h1>
       <p>Đăng nhập để giữ chuỗi ngày chăm chỉ, ảnh minh chứng, kỳ thi và nhật ký ảnh/video.</p>
 
       <div id="registerNickWrap" class="hidden" style="margin-bottom: 12px;">
@@ -823,7 +695,7 @@
     </section>
 
     <section id="appSection" class="hidden">
-      <header class="top-desk-bar">
+      <header class="top-bar">
         <div class="row" style="gap: 12px; min-width: 0; flex: 1;">
           <div class="avatar-circle" id="headerAvatar">✏️📖</div>
           <div style="min-width: 0;">
@@ -835,14 +707,13 @@
             <div id="syncStatus" class="status-msg" style="margin-top: 0;">Đang kết nối...</div>
           </div>
         </div>
-        <div class="top-desk-bar-actions">
+        <div class="top-bar-actions">
           <button type="button" class="secondary small" id="headerThemeQuickBtn" onclick="quickToggleThemeMode()">Tối</button>
           <button type="button" class="secondary small" onclick="refreshAllData()">Làm mới</button>
         </div>
       </header>
 
       <div id="onboardingCard" class="card hidden">
-        <div class="sticker-tag">🌱 Khởi động bàn học</div>
         <h3>Thiết lập góc học tập đầu tiên</h3>
         <p>Chọn vai trò học tập và cách kích hoạt môn học khi bắt đầu phiên. Bạn luôn có thể đổi lại ở tab Cài đặt.</p>
         <div class="row" style="margin-bottom: 14px;">
@@ -855,74 +726,63 @@
         </div>
       </div>
 
-      <div class="desk-workspace" id="deskWorkspace">
-        <!-- CỘT TRÁI: ĐỒNG HỒ VÒNG TRÒN, CHỈ SỐ & PHẠT/THỬ THÁCH -->
-        <aside class="desk-col-left">
-          <section class="card">
-            <div class="between" style="margin-bottom: 6px;">
-              <span class="sticker-tag" style="margin-bottom: 0;">⏱️ Đồng hồ bàn học</span>
-              <span class="badge-pill" id="checkinModeBadge">Chọn trực tiếp</span>
-            </div>
+      <div id="workspaceWrap">
+        <!-- Dải 4 chỉ số ngang gọn gàng -->
+        <div class="kpi-strip">
+          <div class="kpi-box"><div class="kpi-num" id="statMinutes">0</div><div class="kpi-lbl">Tổng phút tích lũy</div></div>
+          <div class="kpi-box"><div class="kpi-num" id="statStreak">🔥 0 ngày</div><div class="kpi-lbl">Chuỗi liên tiếp</div></div>
+          <div class="kpi-box"><div class="kpi-num" id="statRestores">0</div><div class="kpi-lbl">Lượt khôi phục chuỗi</div></div>
+          <div class="kpi-box"><div class="kpi-num" id="statProofs">0</div><div class="kpi-lbl">Minh chứng đã nộp</div></div>
+        </div>
 
-            <div class="ring-clock-wrap">
-              <svg class="ring-clock-svg" viewBox="0 0 180 180" aria-hidden="true">
-                <circle class="ring-track" cx="90" cy="90" r="76" />
-                <circle class="ring-progress" id="timerRingCircle" cx="90" cy="90" r="76" stroke-dasharray="477.52" stroke-dashoffset="0" />
-              </svg>
-              <div class="ring-center">
-                <div class="ring-time-text" id="timerDisplay">25:00</div>
-                <div class="ring-sub-text" id="ringSubjectCaption">Sẵn sàng tập trung</div>
+        <div class="main-split">
+          <!-- CỘT TRÁI: ĐỒNG HỒ + NỘP MINH CHỨNG (KHI CÓ) + PHẠT/THỬ THÁCH -->
+          <aside class="col-stack">
+            <section class="card">
+              <div class="between" style="margin-bottom: 4px;">
+                <h3 style="margin: 0;">Đồng hồ phiên học</h3>
+                <span class="badge-pill" id="checkinModeBadge">Chọn trực tiếp</span>
               </div>
-            </div>
 
-            <div class="row" style="margin-bottom: 10px; justify-content: space-between;">
-              <button type="button" class="secondary small toggle-on" id="lockUntilCompleteBtn" onclick="toggleLockUntilComplete()">Chạy tới khi hoàn thành: Bật</button>
-              <button type="button" class="secondary small" onclick="expandFocusOverlay()">Toàn màn hình</button>
-            </div>
+              <div class="timer-hero" id="timerDisplay">25:00</div>
 
-            <div id="directCheckinRow" style="margin-bottom: 10px;">
-              <select id="subjectSelect" style="margin-bottom: 8px;" onchange="syncSubjectFromSelect()"></select>
+              <div class="row" style="margin-bottom: 10px; justify-content: space-between;">
+                <button type="button" class="secondary small toggle-on" id="lockUntilCompleteBtn" onclick="toggleLockUntilComplete()">Chạy tới khi hoàn thành: Bật</button>
+                <button type="button" class="secondary small" onclick="expandFocusOverlay()">Toàn màn hình</button>
+              </div>
+
+              <div id="directCheckinRow" style="margin-bottom: 10px;">
+                <select id="subjectSelect" style="margin-bottom: 8px;" onchange="syncSubjectFromSelect()"></select>
+                <div class="row">
+                  <input id="subjectInput" type="text" placeholder="Môn / chủ đề..." style="flex: 2; min-width: 140px;" />
+                  <input id="durationInput" type="number" min="1" max="300" value="25" onchange="applyDurationChange()" style="flex: 1; min-width: 80px;" />
+                </div>
+              </div>
+
+              <div id="qrCheckinBox" class="hidden" style="margin-bottom: 10px;">
+                <div class="row" style="margin-bottom: 8px;">
+                  <button type="button" class="secondary small" onclick="openQrCameraModal()">Quét QR</button>
+                  <label style="margin: 0; flex: 1; min-width: 120px;">
+                    <input id="qrImageInput" type="file" accept="image/*" onchange="handleQrFileScan(event)" />
+                  </label>
+                </div>
+                <div class="row">
+                  <input id="qrCodeInput" type="text" placeholder="Mã QR (VD: TOAN-01)..." style="flex: 2; min-width: 130px;" oninput="resolveQrSubjectPreview()" />
+                  <input id="qrDurationInput" type="number" min="1" max="300" value="25" onchange="applyDurationChange()" style="flex: 1; min-width: 80px;" />
+                </div>
+                <div id="qrScanStatus" class="status-msg"></div>
+              </div>
+
               <div class="row">
-                <input id="subjectInput" type="text" placeholder="Hoặc nhập môn / chủ đề..." style="flex: 2; min-width: 150px;" />
-                <input id="durationInput" type="number" min="1" max="300" value="25" onchange="applyDurationChange()" style="flex: 1; min-width: 85px;" />
+                <button type="button" id="startTimerBtn" onclick="startTimer()" style="flex: 1;">Bắt đầu</button>
+                <button type="button" class="secondary" id="pauseTimerBtn" onclick="pauseTimer()">Tạm dừng</button>
+                <button type="button" class="secondary" id="resetTimerBtn" onclick="resetTimer()">Đặt lại</button>
+                <button type="button" class="secondary" id="finishEarlyBtn" onclick="finishSessionEarly()">Hoàn thành</button>
               </div>
-            </div>
+              <div id="timerHintStatus" class="status-msg">Đếm theo thời gian thực kể cả khi tắt web/điện thoại. Chỉ cộng phút khi đủ ít nhất 1 phút thực tế.</div>
+            </section>
 
-            <div id="qrCheckinBox" class="hidden" style="margin-bottom: 10px;">
-              <div class="row" style="margin-bottom: 8px;">
-                <button type="button" class="secondary small" onclick="openQrCameraModal()">Quét QR</button>
-                <label style="margin: 0; flex: 1; min-width: 130px;">
-                  <input id="qrImageInput" type="file" accept="image/*" onchange="handleQrFileScan(event)" />
-                </label>
-              </div>
-              <div class="row">
-                <input id="qrCodeInput" type="text" placeholder="Mã QR môn học (VD: TOAN-01)..." style="flex: 2; min-width: 140px;" oninput="resolveQrSubjectPreview()" />
-                <input id="qrDurationInput" type="number" min="1" max="300" value="25" onchange="applyDurationChange()" style="flex: 1; min-width: 85px;" />
-              </div>
-              <div id="qrScanStatus" class="status-msg"></div>
-            </div>
-
-            <div class="row" style="justify-content: center;">
-              <button type="button" id="startTimerBtn" onclick="startTimer()">Bắt đầu</button>
-              <button type="button" class="secondary" id="pauseTimerBtn" onclick="pauseTimer()">Tạm dừng</button>
-              <button type="button" class="secondary" id="resetTimerBtn" onclick="resetTimer()">Đặt lại</button>
-              <button type="button" class="secondary" id="finishEarlyBtn" onclick="finishSessionEarly()">Hoàn thành</button>
-            </div>
-            <div id="timerHintStatus" class="status-msg" style="text-align: center;">Đếm theo thời gian thực kể cả khi tắt web/điện thoại. Chỉ cộng phút khi đủ ít nhất 1 phút thực tế.</div>
-          </section>
-
-          <section class="card">
-            <div class="sticker-tag">📊 Chỉ số & Kỷ luật</div>
-            <div class="mini-stats-grid" style="margin-bottom: 12px;">
-              <div class="mini-stat-card"><div class="mini-stat-num" id="statMinutes">0</div><div class="mini-stat-lbl">Tổng phút tích lũy</div></div>
-              <div class="mini-stat-card"><div class="mini-stat-num" id="statStreak">🔥 0 ngày</div><div class="mini-stat-lbl">Chuỗi liên tiếp</div></div>
-              <div class="mini-stat-card"><div class="mini-stat-num" id="statRestores">0</div><div class="mini-stat-lbl">Lượt khôi phục chuỗi</div></div>
-              <div class="mini-stat-card"><div class="mini-stat-num" id="statProofs">0</div><div class="mini-stat-lbl">Minh chứng đã nộp</div></div>
-            </div>
-
-            <div id="studyAlerts"></div>
-
-            <div id="proofSubmissionCard" class="hidden" style="margin-bottom: 12px; padding: 12px; border-radius: 18px; border: 1.5px solid var(--border); background: var(--surface-subtle);">
+            <section id="proofSubmissionCard" class="card hidden">
               <h3 style="margin: 0 0 4px;">Nộp ảnh minh chứng (24h)</h3>
               <p style="font-size: 12.5px; margin-bottom: 8px;">Chọn 1 hoặc nhiều ảnh cho phiên học vừa xong.</p>
               <div id="proofCountdownBox" style="margin-bottom: 8px;"></div>
@@ -930,334 +790,331 @@
               <input id="proofFileInput" type="file" accept="image/*" multiple style="margin-bottom: 8px;" />
               <button type="button" class="small" id="submitProofBtn" onclick="submitProofPhoto()">Gửi ảnh minh chứng</button>
               <div id="proofStatus" class="status-msg"></div>
-            </div>
+            </section>
 
-            <h3 style="margin-bottom: 6px;">Thử thách & Hình phạt</h3>
-            <div id="challengesList"></div>
-            <div class="row" style="margin-top: 10px;">
-              <button type="button" class="penalty-proof-btn" id="openPenaltyProofBtn" onclick="openPenaltyListModal()">
-                <span>Danh sách phạt & Minh chứng</span>
-                <span class="badge-pill" id="openPenaltyBadge">0 chờ</span>
-              </button>
-            </div>
-          </section>
-        </aside>
-
-        <!-- CỘT PHẢI: SỔ TAY CÁC GÓC HỌC TẬP -->
-        <main class="desk-col-right">
-          <nav class="desk-tabs" id="mainTabs">
-            <button type="button" class="desk-tab active" data-tab="dailyTasksTab" onclick="switchTab('dailyTasksTab', this)">✓ Nhiệm vụ</button>
-            <button type="button" class="desk-tab" data-tab="examsTab" onclick="switchTab('examsTab', this)">📝 Thi cử & Lỗi sai</button>
-            <button type="button" class="desk-tab" data-tab="journalTab" onclick="switchTab('journalTab', this)">📸 Nhật ký</button>
-            <button type="button" class="desk-tab" data-tab="boardTab" onclick="switchTab('boardTab', this)">🏆 Xếp hạng</button>
-            <button type="button" class="desk-tab" data-tab="proofLogTab" onclick="switchTab('proofLogTab', this)">🖼️ Lịch sử minh chứng</button>
-            <button type="button" class="desk-tab" data-tab="settingsTab" onclick="switchTab('settingsTab', this)">⚙️ Cài đặt</button>
-          </nav>
-
-          <div id="dailyTasksTab" class="card">
-            <div class="sticker-tag">📒 Sổ việc hằng ngày</div>
-            <div class="planner-bar">
-              <div>
-                <div class="between" style="gap: 8px; justify-content: flex-start;">
-                  <h3 style="margin: 0;">Kế hoạch nhiệm vụ theo ngày</h3>
-                  <span class="badge-pill" id="taskProgressBadge">0 / 0 đã làm (0%)</span>
-                </div>
-                <div id="taskListHeading" style="font-size: 13px; color: var(--muted); margin-top: 2px;">Nhiệm vụ hôm nay</div>
+            <section class="card">
+              <h3>Thử thách & Hình phạt</h3>
+              <div id="studyAlerts"></div>
+              <div id="challengesList"></div>
+              <div class="row" style="margin-top: 12px;">
+                <button type="button" class="penalty-proof-btn" id="openPenaltyProofBtn" onclick="openPenaltyListModal()">
+                  <span>Danh sách phạt & Minh chứng</span>
+                  <span class="badge-pill" id="openPenaltyBadge">0 chờ</span>
+                </button>
               </div>
-              <div class="row" style="gap: 6px;">
-                <button type="button" class="secondary small" onclick="shiftSelectedTaskDate(-1)">← Hôm qua</button>
-                <button type="button" class="secondary small" onclick="setTaskDateToToday()">Hôm nay</button>
-                <button type="button" class="secondary small" onclick="shiftSelectedTaskDate(1)">Ngày mai →</button>
-              </div>
-              <div class="planner-progress-wrap">
-                <div class="planner-progress-fill" id="taskProgressBar" style="width: 0%;"></div>
-              </div>
-            </div>
+            </section>
+          </aside>
 
-            <div class="planner-quick-add">
-              <div class="row" style="margin-bottom: 10px;">
-                <div style="flex: 1; min-width: 145px;">
-                  <label for="taskDateInput">Ngày xem / đặt nhiệm vụ</label>
-                  <input id="taskDateInput" type="date" onchange="renderDailyTasks()" />
+          <!-- CỘT PHẢI: TAB ĐIỀU HƯỚNG & NỘI DUNG -->
+          <main class="col-stack">
+            <nav class="nav-pills" id="mainTabs">
+              <button type="button" class="pill-tab active" data-tab="dailyTasksTab" onclick="switchTab('dailyTasksTab', this)">Nhiệm vụ</button>
+              <button type="button" class="pill-tab" data-tab="examsTab" onclick="switchTab('examsTab', this)">Thi cử & Lỗi sai</button>
+              <button type="button" class="pill-tab" data-tab="journalTab" onclick="switchTab('journalTab', this)">Nhật ký</button>
+              <button type="button" class="pill-tab" data-tab="boardTab" onclick="switchTab('boardTab', this)">Bảng xếp hạng</button>
+              <button type="button" class="pill-tab" data-tab="proofLogTab" onclick="switchTab('proofLogTab', this)">Lịch sử minh chứng</button>
+              <button type="button" class="pill-tab" data-tab="settingsTab" onclick="switchTab('settingsTab', this)">Cài đặt</button>
+            </nav>
+
+            <div id="dailyTasksTab" class="card">
+              <div class="planner-bar">
+                <div>
+                  <div class="between" style="gap: 8px; justify-content: flex-start;">
+                    <h3 style="margin: 0;">Kế hoạch nhiệm vụ theo ngày</h3>
+                    <span class="badge-pill" id="taskProgressBadge">0 / 0 đã làm (0%)</span>
+                  </div>
+                  <div id="taskListHeading" style="font-size: 13px; color: var(--muted); margin-top: 2px;">Nhiệm vụ hôm nay</div>
                 </div>
-                <div style="flex: 1; min-width: 145px;">
-                  <label for="taskSubjectInput">Môn / Nhãn</label>
-                  <input id="taskSubjectInput" type="text" placeholder="VD: Toán, Anh..." />
+                <div class="row" style="gap: 6px;">
+                  <button type="button" class="secondary small" onclick="shiftSelectedTaskDate(-1)">← Hôm qua</button>
+                  <button type="button" class="secondary small" onclick="setTaskDateToToday()">Hôm nay</button>
+                  <button type="button" class="secondary small" onclick="shiftSelectedTaskDate(1)">Ngày mai →</button>
                 </div>
-                <div style="flex: 2; min-width: 200px;">
-                  <label for="taskTitleInput">Đầu việc cần làm</label>
-                  <input id="taskTitleInput" type="text" placeholder="VD: Làm xong 20 câu trắc nghiệm mũ - logarit..." onkeydown="if(event.key==='Enter')addDailyTask()" />
+                <div class="planner-progress-wrap">
+                  <div class="planner-progress-fill" id="taskProgressBar" style="width: 0%;"></div>
                 </div>
               </div>
-              <div class="row">
-                <button type="button" onclick="addDailyTask()">+ Thêm vào ngày này</button>
-                <select id="taskFilterSelect" onchange="renderDailyTasks()" style="width: auto; padding: 8px 14px; font-size: 13px;">
-                  <option value="all">Hiển thị: Tất cả</option>
-                  <option value="todo">Chỉ: Chưa làm</option>
-                  <option value="done">Chỉ: Đã làm</option>
-                </select>
-              </div>
-              <div id="dailyTaskStatus" class="status-msg"></div>
-            </div>
 
-            <div id="dailyTasksList"></div>
-          </div>
-
-          <div id="examsTab" class="card hidden">
-            <div class="sticker-tag">🎯 Phòng thi & Sổ lỗi sai</div>
-            <div id="nearestExamBanner"></div>
-
-            <h3 style="margin-bottom: 8px;">Biểu đồ điểm trung bình qua các kỳ thi</h3>
-            <div class="exam-trend-strip" id="examTrendChart"></div>
-
-            <div class="exam-create-strip">
-              <h3 style="margin: 0 0 10px;">Lên lịch kỳ thi mới</h3>
-              <div class="row" style="margin-bottom: 10px;">
-                <input id="examNameInput" type="text" placeholder="Tên kỳ thi (VD: Giữa kỳ 1, Thi thử...)" style="flex: 2; min-width: 180px;" />
-                <input id="examDateInput" type="date" style="flex: 1; min-width: 140px;" />
-                <input id="examNoteInput" type="text" placeholder="Ghi chú chặng..." style="flex: 1.3; min-width: 140px;" />
-                <button type="button" onclick="createExam()">+ Tạo kỳ thi</button>
-              </div>
-              <div id="examStatus" class="status-msg" style="margin-top: 0;"></div>
-            </div>
-
-            <div class="between" style="margin-top: 14px;">
-              <span style="font-size: 13px; color: var(--muted); font-weight: 700;">Bộ lọc sổ tay lỗi sai</span>
-              <select id="mistakeFilterSelect" onchange="renderExams()" style="width: auto; padding: 7px 14px; font-size: 13px;">
-                <option value="all">Lỗi sai: Tất cả</option>
-                <option value="undone">Lỗi sai: Chưa ôn</option>
-                <option value="done">Lỗi sai: Đã ôn</option>
-              </select>
-            </div>
-
-            <div id="examsList"></div>
-          </div>
-
-          <div id="journalTab" class="card hidden">
-            <div class="sticker-tag">🎞️ Góc ảnh & Video</div>
-            <div class="journal-composer">
-              <h3 style="margin: 0 0 10px;">Ghi chép nhật ký & Kỷ niệm</h3>
-              <input id="journalTitleInput" type="text" placeholder="Tiêu đề nhật ký hôm nay..." style="margin-bottom: 10px;" />
-              <textarea id="journalContentInput" placeholder="Viết cảm nghĩ, bài học hoặc khoảnh khắc đáng nhớ..." style="margin-bottom: 10px;"></textarea>
-              <div class="journal-dropzone" style="margin-bottom: 12px;">
-                <label for="journalMediaInput">Ảnh & Video nhật ký (chọn nhiều tệp cùng lúc, xoay & cắt khung)</label>
-                <input id="journalMediaInput" type="file" accept="image/*,video/*" multiple />
-              </div>
-              <button type="button" id="addJournalBtn" onclick="addJournalEntry()">Đăng nhật ký</button>
-              <div id="journalStatus" class="status-msg"></div>
-            </div>
-
-            <div class="between" style="margin: 16px 0 6px;">
-              <h3 style="margin: 0;">Dòng nhật ký đã lưu</h3>
-              <div class="journal-filter-bar">
-                <button type="button" class="journal-chip-btn active" data-jfilter="all" onclick="setJournalFilter('all', this)">Tất cả</button>
-                <button type="button" class="journal-chip-btn" data-jfilter="photo" onclick="setJournalFilter('photo', this)">Có ảnh</button>
-                <button type="button" class="journal-chip-btn" data-jfilter="video" onclick="setJournalFilter('video', this)">Có video</button>
-                <input id="journalSearchInput" type="text" placeholder="Tìm nhật ký..." oninput="renderJournals()" style="width: 155px; padding: 7px 12px; font-size: 13px;" />
-              </div>
-            </div>
-            <div id="journalList"></div>
-          </div>
-
-          <div id="boardTab" class="card hidden">
-            <div class="sticker-tag">🏅 Bảng thi đua</div>
-            <div class="between" style="margin-bottom: 8px;">
-              <h3>Bảng xếp hạng phút học</h3>
-              <div class="row">
-                <button type="button" class="secondary small" id="toggleAnonBtn" onclick="toggleAnonymousMode()">Ẩn tên</button>
-                <button type="button" class="secondary small" onclick="loadLeaderboard()">Làm mới</button>
-              </div>
-            </div>
-
-            <div class="chart-7d" id="weeklyChart"></div>
-            <div class="notice-banner ok" id="weeklyTaskRateBanner" style="margin-bottom: 12px;">Hiệu suất nhiệm vụ 7 ngày qua: Đang tính...</div>
-
-            <h3 style="margin-bottom: 8px;">Phân bổ thời gian theo môn học của bạn</h3>
-            <div class="subject-breakdown-grid" id="subjectBreakdownGrid"></div>
-
-            <div id="boardStatus" class="status-msg"></div>
-            <div id="anonModeHint" class="status-msg" style="margin-top: 2px;"></div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Hạng</th>
-                  <th>Người học</th>
-                  <th>Tổng phút</th>
-                  <th>Chuỗi</th>
-                </tr>
-              </thead>
-              <tbody id="leaderboardBody"></tbody>
-            </table>
-          </div>
-
-          <div id="proofLogTab" class="card hidden">
-            <div class="sticker-tag">📎 Kho minh chứng</div>
-            <h3 style="margin: 0 0 8px;">Lịch sử minh chứng đã nộp</h3>
-            <div id="proofHistoryList"></div>
-          </div>
-
-          <div id="settingsTab" class="card hidden">
-            <div class="sticker-tag">🎛️ Tùy chỉnh bàn học</div>
-            <h3>Thông tin hiển thị, Chế độ sáng/tối & Màu chủ đạo</h3>
-            <div class="row" style="margin-bottom: 14px; gap: 14px;">
-              <div class="avatar-circle lg" id="settingsAvatar">✏️📖</div>
-              <div style="flex: 1; min-width: 200px;">
-                <label for="avatarFileInput">Ảnh đại diện (tải qua Cloudinary)</label>
-                <input id="avatarFileInput" type="file" accept="image/*" onchange="handleAvatarUpload(event)" />
-              </div>
-            </div>
-
-            <div class="row" style="margin-bottom: 14px;">
-              <div style="flex: 2; min-width: 190px;">
-                <label for="displayNameInput">Tên hiển thị</label>
+              <div class="planner-quick-add">
+                <div class="row" style="margin-bottom: 10px;">
+                  <div style="flex: 1; min-width: 140px;">
+                    <label for="taskDateInput">Ngày xem / đặt nhiệm vụ</label>
+                    <input id="taskDateInput" type="date" onchange="renderDailyTasks()" />
+                  </div>
+                  <div style="flex: 1; min-width: 140px;">
+                    <label for="taskSubjectInput">Môn / Nhãn</label>
+                    <input id="taskSubjectInput" type="text" placeholder="VD: Toán, Anh..." />
+                  </div>
+                  <div style="flex: 2; min-width: 190px;">
+                    <label for="taskTitleInput">Đầu việc cần làm</label>
+                    <input id="taskTitleInput" type="text" placeholder="VD: Làm xong 20 câu trắc nghiệm mũ - logarit..." onkeydown="if(event.key==='Enter')addDailyTask()" />
+                  </div>
+                </div>
                 <div class="row">
-                  <input id="displayNameInput" type="text" placeholder="Tên của bạn" style="flex: 1;" />
-                  <button type="button" class="secondary small" onclick="fillRandomNick('displayNameInput')">Ngẫu nhiên</button>
+                  <button type="button" onclick="addDailyTask()">+ Thêm vào ngày này</button>
+                  <select id="taskFilterSelect" onchange="renderDailyTasks()" style="width: auto; padding: 8px 12px; font-size: 13px;">
+                    <option value="all">Hiển thị: Tất cả</option>
+                    <option value="todo">Chỉ: Chưa làm</option>
+                    <option value="done">Chỉ: Đã làm</option>
+                  </select>
+                </div>
+                <div id="dailyTaskStatus" class="status-msg"></div>
+              </div>
+
+              <div id="dailyTasksList"></div>
+            </div>
+
+            <div id="examsTab" class="card hidden">
+              <div id="nearestExamBanner"></div>
+
+              <h3 style="margin-bottom: 8px;">Biểu đồ điểm trung bình qua các kỳ thi</h3>
+              <div class="exam-trend-strip" id="examTrendChart"></div>
+
+              <div class="exam-create-strip">
+                <h3 style="margin: 0 0 10px;">Lên lịch kỳ thi mới</h3>
+                <div class="row" style="margin-bottom: 10px;">
+                  <input id="examNameInput" type="text" placeholder="Tên kỳ thi (VD: Giữa kỳ 1, Thi thử...)" style="flex: 2; min-width: 170px;" />
+                  <input id="examDateInput" type="date" style="flex: 1; min-width: 135px;" />
+                  <input id="examNoteInput" type="text" placeholder="Ghi chú chặng..." style="flex: 1.3; min-width: 135px;" />
+                  <button type="button" onclick="createExam()">+ Tạo kỳ thi</button>
+                </div>
+                <div id="examStatus" class="status-msg" style="margin-top: 0;"></div>
+              </div>
+
+              <div class="between" style="margin-top: 14px;">
+                <span style="font-size: 13px; color: var(--muted); font-weight: 600;">Bộ lọc sổ tay lỗi sai</span>
+                <select id="mistakeFilterSelect" onchange="renderExams()" style="width: auto; padding: 6px 12px; font-size: 13px;">
+                  <option value="all">Lỗi sai: Tất cả</option>
+                  <option value="undone">Lỗi sai: Chưa ôn</option>
+                  <option value="done">Lỗi sai: Đã ôn</option>
+                </select>
+              </div>
+
+              <div id="examsList"></div>
+            </div>
+
+            <div id="journalTab" class="card hidden">
+              <div class="journal-composer">
+                <h3 style="margin: 0 0 10px;">Ghi chép nhật ký & Kỷ niệm</h3>
+                <input id="journalTitleInput" type="text" placeholder="Tiêu đề nhật ký hôm nay..." style="margin-bottom: 10px;" />
+                <textarea id="journalContentInput" placeholder="Viết cảm nghĩ, bài học hoặc khoảnh khắc đáng nhớ..." style="margin-bottom: 10px;"></textarea>
+                <div class="journal-dropzone" style="margin-bottom: 12px;">
+                  <label for="journalMediaInput">Ảnh & Video nhật ký (chọn nhiều tệp cùng lúc, xoay & cắt khung)</label>
+                  <input id="journalMediaInput" type="file" accept="image/*,video/*" multiple />
+                </div>
+                <button type="button" id="addJournalBtn" onclick="addJournalEntry()">Đăng nhật ký</button>
+                <div id="journalStatus" class="status-msg"></div>
+              </div>
+
+              <div class="between" style="margin: 16px 0 6px;">
+                <h3 style="margin: 0;">Dòng nhật ký đã lưu</h3>
+                <div class="journal-filter-bar">
+                  <button type="button" class="journal-chip-btn active" data-jfilter="all" onclick="setJournalFilter('all', this)">Tất cả</button>
+                  <button type="button" class="journal-chip-btn" data-jfilter="photo" onclick="setJournalFilter('photo', this)">Có ảnh</button>
+                  <button type="button" class="journal-chip-btn" data-jfilter="video" onclick="setJournalFilter('video', this)">Có video</button>
+                  <input id="journalSearchInput" type="text" placeholder="Tìm nhật ký..." oninput="renderJournals()" style="width: 150px; padding: 6px 10px; font-size: 13px;" />
                 </div>
               </div>
-              <div style="flex: 1; min-width: 135px;">
-                <label for="learnerTypeSelect">Vai trò</label>
-                <select id="learnerTypeSelect">
-                  <option value="Học sinh">Học sinh</option>
-                  <option value="Sinh viên">Sinh viên</option>
-                </select>
-              </div>
-              <div style="flex: 1; min-width: 160px;">
-                <label for="checkinMethodSelect">Cách kích hoạt môn học</label>
-                <select id="checkinMethodSelect">
-                  <option value="direct">Chọn trực tiếp</option>
-                  <option value="qr">Kích hoạt môn học (qua QR)</option>
-                </select>
-              </div>
-              <div style="flex: 1; min-width: 150px;">
-                <label for="themeModeSelect">Chế độ sáng / tối</label>
-                <select id="themeModeSelect" onchange="previewThemeMode(this.value)">
-                  <option value="light">Chế độ sáng</option>
-                  <option value="dark">Chế độ tối</option>
-                  <option value="system">Theo hệ thống</option>
-                </select>
-              </div>
+              <div id="journalList"></div>
             </div>
 
-            <div style="margin-bottom: 14px;">
-              <label>1. Màu chủ đạo (nút, đồng hồ & dải loang chính)</label>
-              <div class="row" id="colorSwatches" style="margin-top: 6px;">
-                <button type="button" class="color-swatch active" data-color="#3b82f6" style="background: #3b82f6;" onclick="selectThemeColor('#3b82f6', this)" aria-label="Xanh dương"></button>
-                <button type="button" class="color-swatch" data-color="#14b8a6" style="background: #14b8a6;" onclick="selectThemeColor('#14b8a6', this)" aria-label="Xanh ngọc"></button>
-                <button type="button" class="color-swatch" data-color="#8b5cf6" style="background: #8b5cf6;" onclick="selectThemeColor('#8b5cf6', this)" aria-label="Tím"></button>
-                <button type="button" class="color-swatch" data-color="#ec4899" style="background: #ec4899;" onclick="selectThemeColor('#ec4899', this)" aria-label="Hồng"></button>
-                <button type="button" class="color-swatch" data-color="#f97316" style="background: #f97316;" onclick="selectThemeColor('#f97316', this)" aria-label="Cam"></button>
-                <button type="button" class="color-swatch" data-color="#ffffff" style="background: #ffffff;" onclick="selectThemeColor('#ffffff', this)" aria-label="Trắng"></button>
-                <input id="customColorPicker" type="color" value="#3b82f6" style="width: 42px; height: 34px; padding: 2px; border-radius: 12px;" oninput="selectThemeColor(this.value, null)" aria-label="Màu chủ đạo tùy chỉnh" />
+            <div id="boardTab" class="card hidden">
+              <div class="between" style="margin-bottom: 8px;">
+                <h3>Bảng xếp hạng phút học</h3>
+                <div class="row">
+                  <button type="button" class="secondary small" id="toggleAnonBtn" onclick="toggleAnonymousMode()">Ẩn tên</button>
+                  <button type="button" class="secondary small" onclick="loadLeaderboard()">Làm mới</button>
+                </div>
               </div>
+
+              <div class="chart-7d" id="weeklyChart"></div>
+              <div class="notice-banner ok" id="weeklyTaskRateBanner" style="margin-bottom: 12px;">Hiệu suất nhiệm vụ 7 ngày qua: Đang tính...</div>
+
+              <h3 style="margin-bottom: 8px;">Phân bổ thời gian theo môn học của bạn</h3>
+              <div class="subject-breakdown-grid" id="subjectBreakdownGrid"></div>
+
+              <div id="boardStatus" class="status-msg"></div>
+              <div id="anonModeHint" class="status-msg" style="margin-top: 2px;"></div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Hạng</th>
+                    <th>Người học</th>
+                    <th>Tổng phút</th>
+                    <th>Chuỗi</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboardBody"></tbody>
+              </table>
             </div>
 
-            <div style="margin-bottom: 16px;">
-              <label>2. Màu loang phụ (pha cùng màu chủ đạo trên dải ánh sáng nền)</label>
-              <div class="row" id="accentSwatches" style="margin-top: 6px;">
-                <button type="button" class="color-swatch active" data-accent="#fbbf24" style="background: #fbbf24;" onclick="selectAccentColor('#fbbf24', this)" aria-label="Hổ phách"></button>
-                <button type="button" class="color-swatch" data-accent="#22d3ee" style="background: #22d3ee;" onclick="selectAccentColor('#22d3ee', this)" aria-label="Ngọc lam"></button>
-                <button type="button" class="color-swatch" data-accent="#c084fc" style="background: #c084fc;" onclick="selectAccentColor('#c084fc', this)" aria-label="Tím oải hương"></button>
-                <button type="button" class="color-swatch" data-accent="#fb7185" style="background: #fb7185;" onclick="selectAccentColor('#fb7185', this)" aria-label="Hồng san hô"></button>
-                <button type="button" class="color-swatch" data-accent="#34d399" style="background: #34d399;" onclick="selectAccentColor('#34d399', this)" aria-label="Xanh bạc hà"></button>
-                <input id="customAccentPicker" type="color" value="#fbbf24" style="width: 42px; height: 34px; padding: 2px; border-radius: 12px;" oninput="selectAccentColor(this.value, null)" aria-label="Màu loang phụ tùy chỉnh" />
+            <div id="proofLogTab" class="card hidden">
+              <h3 style="margin: 0 0 8px;">Lịch sử minh chứng đã nộp</h3>
+              <div id="proofHistoryList"></div>
+            </div>
+
+            <div id="settingsTab" class="card hidden">
+              <h3>Thông tin hiển thị, Chế độ sáng/tối & Màu chủ đạo</h3>
+              <div class="row" style="margin-bottom: 14px; gap: 14px;">
+                <div class="avatar-circle lg" id="settingsAvatar">✏️📖</div>
+                <div style="flex: 1; min-width: 200px;">
+                  <label for="avatarFileInput">Ảnh đại diện (tải qua Cloudinary)</label>
+                  <input id="avatarFileInput" type="file" accept="image/*" onchange="handleAvatarUpload(event)" />
+                </div>
               </div>
-            </div>
 
-            <button type="button" onclick="saveProfileSettings()">Lưu cài đặt</button>
-            <div id="settingsStatus" class="status-msg"></div>
-
-            <hr class="divider" />
-
-            <h3>Sao lưu & Khôi phục dữ liệu cá nhân (JSON)</h3>
-            <div class="row" style="margin-bottom: 12px;">
-              <button type="button" class="secondary small" onclick="exportUserBackupJson()">Tải bản sao lưu JSON</button>
-              <label style="margin: 0; width: auto;">
-                <input id="backupFileInput" type="file" accept="application/json,.json" onchange="importUserBackupJson(event)" style="width: auto; padding: 6px 10px;" />
-              </label>
-            </div>
-
-            <hr class="divider" />
-
-            <h3>Mã QR kích hoạt môn học</h3>
-            <div class="row" style="margin-bottom: 12px;">
-              <input id="newSubjectNameInput" type="text" placeholder="Tên môn học mới (VD: Vật lý 12, Anh văn...)" style="flex: 2; min-width: 190px;" />
-              <button type="button" class="secondary small" onclick="addPersonalSubject()">+ Thêm môn riêng</button>
-              <button type="button" class="small hidden" id="addSharedSubjectBtn" onclick="addSharedSubject()">+ Mã dùng chung (👑 Chủ)</button>
-            </div>
-            <div id="subjectQrList"></div>
-
-            <div id="ownerPanel" class="hidden">
-              <hr class="divider" />
-              <h3>👑 Bảng Điều Khiển Chủ</h3>
+              <div class="row" style="margin-bottom: 14px;">
+                <div style="flex: 2; min-width: 190px;">
+                  <label for="displayNameInput">Tên hiển thị</label>
+                  <div class="row">
+                    <input id="displayNameInput" type="text" placeholder="Tên của bạn" style="flex: 1;" />
+                    <button type="button" class="secondary small" onclick="fillRandomNick('displayNameInput')">Ngẫu nhiên</button>
+                  </div>
+                </div>
+                <div style="flex: 1; min-width: 130px;">
+                  <label for="learnerTypeSelect">Vai trò</label>
+                  <select id="learnerTypeSelect">
+                    <option value="Học sinh">Học sinh</option>
+                    <option value="Sinh viên">Sinh viên</option>
+                  </select>
+                </div>
+                <div style="flex: 1; min-width: 155px;">
+                  <label for="checkinMethodSelect">Cách kích hoạt môn học</label>
+                  <select id="checkinMethodSelect">
+                    <option value="direct">Chọn trực tiếp</option>
+                    <option value="qr">Kích hoạt môn học (qua QR)</option>
+                  </select>
+                </div>
+                <div style="flex: 1; min-width: 145px;">
+                  <label for="themeModeSelect">Chế độ sáng / tối</label>
+                  <select id="themeModeSelect" onchange="previewThemeMode(this.value)">
+                    <option value="light">Chế độ sáng</option>
+                    <option value="dark">Chế độ tối</option>
+                    <option value="system">Theo hệ thống</option>
+                  </select>
+                </div>
+              </div>
 
               <div style="margin-bottom: 14px;">
-                <label style="margin-bottom: 8px;">Logo web (chỉ dành cho 👑 Chủ · Favicon & Icon ghim màn hình)</label>
-                <div class="row" style="gap: 14px;">
-                  <div class="logo-square" id="ownerLogoPreview">✏️📖</div>
-                  <div style="flex: 1; min-width: 200px;">
-                    <input id="siteLogoFileInput" type="file" accept="image/*" onchange="handleSiteLogoUpload(event)" />
+                <label>1. Màu chủ đạo (nút, đồng hồ & dải loang chính)</label>
+                <div class="row" id="colorSwatches" style="margin-top: 6px;">
+                  <button type="button" class="color-swatch active" data-color="#2563eb" style="background: #2563eb;" onclick="selectThemeColor('#2563eb', this)" aria-label="Xanh dương"></button>
+                  <button type="button" class="color-swatch" data-color="#0d9488" style="background: #0d9488;" onclick="selectThemeColor('#0d9488', this)" aria-label="Xanh ngọc"></button>
+                  <button type="button" class="color-swatch" data-color="#7c3aed" style="background: #7c3aed;" onclick="selectThemeColor('#7c3aed', this)" aria-label="Tím"></button>
+                  <button type="button" class="color-swatch" data-color="#db2777" style="background: #db2777;" onclick="selectThemeColor('#db2777', this)" aria-label="Hồng"></button>
+                  <button type="button" class="color-swatch" data-color="#ea580c" style="background: #ea580c;" onclick="selectThemeColor('#ea580c', this)" aria-label="Cam"></button>
+                  <button type="button" class="color-swatch" data-color="#ffffff" style="background: #ffffff;" onclick="selectThemeColor('#ffffff', this)" aria-label="Trắng"></button>
+                  <input id="customColorPicker" type="color" value="#2563eb" style="width: 38px; height: 30px; padding: 2px; border-radius: 9px;" oninput="selectThemeColor(this.value, null)" aria-label="Màu chủ đạo tùy chỉnh" />
+                </div>
+              </div>
+
+              <div style="margin-bottom: 16px;">
+                <label>2. Màu loang phụ (pha cùng màu chủ đạo trên dải ánh sáng nền)</label>
+                <div class="row" id="accentSwatches" style="margin-top: 6px;">
+                  <button type="button" class="color-swatch active" data-accent="#0ea5e9" style="background: #0ea5e9;" onclick="selectAccentColor('#0ea5e9', this)" aria-label="Xanh trời"></button>
+                  <button type="button" class="color-swatch" data-accent="#22d3ee" style="background: #22d3ee;" onclick="selectAccentColor('#22d3ee', this)" aria-label="Ngọc lam"></button>
+                  <button type="button" class="color-swatch" data-accent="#a78bfa" style="background: #a78bfa;" onclick="selectAccentColor('#a78bfa', this)" aria-label="Tím oải hương"></button>
+                  <button type="button" class="color-swatch" data-accent="#fb7185" style="background: #fb7185;" onclick="selectAccentColor('#fb7185', this)" aria-label="Hồng san hô"></button>
+                  <button type="button" class="color-swatch" data-accent="#34d399" style="background: #34d399;" onclick="selectAccentColor('#34d399', this)" aria-label="Xanh bạc hà"></button>
+                  <input id="customAccentPicker" type="color" value="#0ea5e9" style="width: 38px; height: 30px; padding: 2px; border-radius: 9px;" oninput="selectAccentColor(this.value, null)" aria-label="Màu loang phụ tùy chỉnh" />
+                </div>
+              </div>
+
+              <button type="button" onclick="saveProfileSettings()">Lưu cài đặt</button>
+              <div id="settingsStatus" class="status-msg"></div>
+
+              <hr class="divider" />
+
+              <h3>Sao lưu & Khôi phục dữ liệu cá nhân (JSON)</h3>
+              <div class="row" style="margin-bottom: 12px;">
+                <button type="button" class="secondary small" onclick="exportUserBackupJson()">Tải bản sao lưu JSON</button>
+                <label style="margin: 0; width: auto;">
+                  <input id="backupFileInput" type="file" accept="application/json,.json" onchange="importUserBackupJson(event)" style="width: auto; padding: 5px 8px;" />
+                </label>
+              </div>
+
+              <hr class="divider" />
+
+              <h3>Mã QR kích hoạt môn học</h3>
+              <div class="row" style="margin-bottom: 12px;">
+                <input id="newSubjectNameInput" type="text" placeholder="Tên môn học mới (VD: Vật lý 12, Anh văn...)" style="flex: 2; min-width: 180px;" />
+                <button type="button" class="secondary small" onclick="addPersonalSubject()">+ Thêm môn riêng</button>
+                <button type="button" class="small hidden" id="addSharedSubjectBtn" onclick="addSharedSubject()">+ Mã dùng chung (👑 Chủ)</button>
+              </div>
+              <div id="subjectQrList"></div>
+
+              <div id="ownerPanel" class="hidden">
+                <hr class="divider" />
+                <h3>👑 Bảng Điều Khiển Chủ</h3>
+
+                <div style="margin-bottom: 14px;">
+                  <label style="margin-bottom: 8px;">Logo web (chỉ dành cho 👑 Chủ · Favicon & Icon ghim màn hình)</label>
+                  <div class="row" style="gap: 14px;">
+                    <div class="logo-square" id="ownerLogoPreview">✏️📖</div>
+                    <div style="flex: 1; min-width: 200px;">
+                      <input id="siteLogoFileInput" type="file" accept="image/*" onchange="handleSiteLogoUpload(event)" />
+                    </div>
+                    <button type="button" class="secondary small" onclick="resetSiteLogo()">Mặc định</button>
                   </div>
-                  <button type="button" class="secondary small" onclick="resetSiteLogo()">Mặc định</button>
                 </div>
+
+                <div class="row" style="margin-bottom: 10px;">
+                  <input id="brandNameInput" type="text" placeholder="Tên ứng dụng..." style="flex: 1; min-width: 170px;" />
+                  <input id="brandSubInput" type="text" placeholder="Khẩu hiệu phụ..." style="flex: 1; min-width: 170px;" />
+                  <button type="button" class="small" onclick="saveBrandInfo()">Lưu tên web</button>
+                </div>
+                <div class="row" style="margin-bottom: 10px;">
+                  <input id="newPenaltyRuleInput" type="text" placeholder="Thêm nội dung hình phạt mới..." style="flex: 1; min-width: 190px;" />
+                  <button type="button" class="secondary small" onclick="addPenaltyRule()">+ Hình phạt</button>
+                </div>
+                <div id="penaltyRulesList" style="margin-bottom: 12px;"></div>
+                <div class="row" style="margin-bottom: 10px;">
+                  <input id="newChallengeRuleInput" type="text" placeholder="Thêm nội dung thử thách mới..." style="flex: 1; min-width: 190px;" />
+                  <button type="button" class="secondary small" onclick="addChallengeRule()">+ Thử thách</button>
+                </div>
+                <div id="challengeRulesList"></div>
               </div>
 
+              <hr class="divider" />
+
+              <h3>Đổi mật khẩu tài khoản</h3>
+              <p>Nhập mật khẩu hiện tại để xác thực trước khi đặt mật khẩu mới (ít nhất 6 ký tự).</p>
               <div class="row" style="margin-bottom: 10px;">
-                <input id="brandNameInput" type="text" placeholder="Tên ứng dụng..." style="flex: 1; min-width: 170px;" />
-                <input id="brandSubInput" type="text" placeholder="Khẩu hiệu phụ..." style="flex: 1; min-width: 170px;" />
-                <button type="button" class="small" onclick="saveBrandInfo()">Lưu tên web</button>
-              </div>
-              <div class="row" style="margin-bottom: 10px;">
-                <input id="newPenaltyRuleInput" type="text" placeholder="Thêm nội dung hình phạt mới..." style="flex: 1; min-width: 190px;" />
-                <button type="button" class="secondary small" onclick="addPenaltyRule()">+ Hình phạt</button>
-              </div>
-              <div id="penaltyRulesList" style="margin-bottom: 12px;"></div>
-              <div class="row" style="margin-bottom: 10px;">
-                <input id="newChallengeRuleInput" type="text" placeholder="Thêm nội dung thử thách mới..." style="flex: 1; min-width: 190px;" />
-                <button type="button" class="secondary small" onclick="addChallengeRule()">+ Thử thách</button>
-              </div>
-              <div id="challengeRulesList"></div>
-            </div>
-
-            <hr class="divider" />
-
-            <h3>Đổi mật khẩu tài khoản</h3>
-            <p>Nhập mật khẩu hiện tại để xác thực trước khi đặt mật khẩu mới (ít nhất 6 ký tự).</p>
-            <div class="row" style="margin-bottom: 10px;">
-              <div style="flex: 1; min-width: 180px;">
-                <label for="currentPassInput">Mật khẩu hiện tại</label>
-                <div class="password-wrap">
-                  <input id="currentPassInput" type="password" placeholder="Mật khẩu hiện tại" autocomplete="current-password" />
-                  <button type="button" class="eye-btn" onclick="togglePasswordVisibility('currentPassInput', this)" aria-label="Hiện hoặc ẩn mật khẩu hiện tại">Hiện</button>
+                <div style="flex: 1; min-width: 180px;">
+                  <label for="currentPassInput">Mật khẩu hiện tại</label>
+                  <div class="password-wrap">
+                    <input id="currentPassInput" type="password" placeholder="Mật khẩu hiện tại" autocomplete="current-password" />
+                    <button type="button" class="eye-btn" onclick="togglePasswordVisibility('currentPassInput', this)" aria-label="Hiện hoặc ẩn mật khẩu hiện tại">Hiện</button>
+                  </div>
+                </div>
+                <div style="flex: 1; min-width: 180px;">
+                  <label for="newPassInput">Mật khẩu mới</label>
+                  <div class="password-wrap">
+                    <input id="newPassInput" type="password" placeholder="Mật khẩu mới (≥ 6 ký tự)" autocomplete="new-password" />
+                    <button type="button" class="eye-btn" onclick="togglePasswordVisibility('newPassInput', this)" aria-label="Hiện hoặc ẩn mật khẩu mới">Hiện</button>
+                  </div>
+                </div>
+                <div style="flex: 1; min-width: 180px;">
+                  <label for="confirmPassInput">Nhập lại mật khẩu mới</label>
+                  <div class="password-wrap">
+                    <input id="confirmPassInput" type="password" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password" />
+                    <button type="button" class="eye-btn" onclick="togglePasswordVisibility('confirmPassInput', this)" aria-label="Hiện hoặc ẩn mật khẩu nhập lại">Hiện</button>
+                  </div>
                 </div>
               </div>
-              <div style="flex: 1; min-width: 180px;">
-                <label for="newPassInput">Mật khẩu mới</label>
-                <div class="password-wrap">
-                  <input id="newPassInput" type="password" placeholder="Mật khẩu mới (≥ 6 ký tự)" autocomplete="new-password" />
-                  <button type="button" class="eye-btn" onclick="togglePasswordVisibility('newPassInput', this)" aria-label="Hiện hoặc ẩn mật khẩu mới">Hiện</button>
-                </div>
-              </div>
-              <div style="flex: 1; min-width: 180px;">
-                <label for="confirmPassInput">Nhập lại mật khẩu mới</label>
-                <div class="password-wrap">
-                  <input id="confirmPassInput" type="password" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password" />
-                  <button type="button" class="eye-btn" onclick="togglePasswordVisibility('confirmPassInput', this)" aria-label="Hiện hoặc ẩn mật khẩu nhập lại">Hiện</button>
-                </div>
+              <button type="button" class="secondary small" id="changePassBtn" onclick="handleChangePassword()">Cập nhật mật khẩu</button>
+              <div id="changePassStatus" class="status-msg"></div>
+
+              <hr class="divider" />
+
+              <h3>Tài khoản</h3>
+              <div class="row">
+                <button type="button" class="danger small" onclick="handleSignOut()">Đăng xuất</button>
+                <button type="button" class="danger small" id="deleteAccountBtn" onclick="handleDeleteAccount()">Xóa tài khoản vĩnh viễn</button>
               </div>
             </div>
-            <button type="button" class="secondary small" id="changePassBtn" onclick="handleChangePassword()">Cập nhật mật khẩu</button>
-            <div id="changePassStatus" class="status-msg"></div>
-
-            <hr class="divider" />
-
-            <h3>Tài khoản</h3>
-            <div class="row">
-              <button type="button" class="danger small" onclick="handleSignOut()">Đăng xuất</button>
-              <button type="button" class="danger small" id="deleteAccountBtn" onclick="handleDeleteAccount()">Xóa tài khoản vĩnh viễn</button>
-            </div>
-          </div>
-        </main>
+          </main>
+        </div>
       </div>
     </section>
   </div>
@@ -1289,7 +1146,7 @@
 
     const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
     const THEME_PREF_STORAGE_KEY = "psh_theme_mode";
-    const DEFAULT_LOGO_SVG = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='30' fill='%233b82f6'/><text x='50' y='67' font-size='50' text-anchor='middle' fill='white'>✏️📖</text></svg>";
+    const DEFAULT_LOGO_SVG = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232563eb'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='white'>✏️📖</text></svg>";
     const DEFAULT_SHARED_SUBJECTS = [
       { name: "Toán học", code: "TOAN-01" },
       { name: "Tiếng Anh", code: "ANH-02" },
@@ -1309,7 +1166,6 @@
       "Cà Phê Đá Không Đường", "Sóc Bay Né Việc", "Chú Ong Chăm Chỉ Bất Ngờ",
       "Mì Gói Chữa Lành", "Hiệp Sĩ Bàn Phím", "Mây Trôi Không Cửa Sổ"
     ];
-    const RING_CIRCUMFERENCE = 2 * Math.PI * 76;
 
     if (!firebase.apps.length) {
       firebase.initializeApp(firebaseConfig);
@@ -1317,27 +1173,11 @@
     const auth = firebase.auth();
     const db = firebase.database();
 
-    function updateTimerRing(remainSec, totalSec) {
-      const circle = document.getElementById("timerRingCircle");
-      const cap = document.getElementById("ringSubjectCaption");
-      if (circle) {
-        const safeTotal = Math.max(1, Number(totalSec || 1));
-        const ratio = Math.max(0, Math.min(1, Number(remainSec || 0) / safeTotal));
-        circle.style.strokeDasharray = RING_CIRCUMFERENCE.toFixed(2);
-        circle.style.strokeDashoffset = (RING_CIRCUMFERENCE * (1 - ratio)).toFixed(2);
-      }
-      if (cap) {
-        const t = userState.timer || {};
-        const subj = (t.subject || document.getElementById("subjectInput")?.value || "").trim();
-        cap.textContent = t.running ? (subj || "Đang tập trung") : (subj || "Sẵn sàng tập trung");
-      }
-    }
-
     function fitWelcomeTitleSize() {
       const el = document.getElementById("welcomeTitle");
       if (!el) return;
       el.style.fontSize = "";
-      const maxPx = window.innerWidth <= 480 ? 17 : 21;
+      const maxPx = window.innerWidth <= 480 ? 17 : 20;
       const minPx = 12;
       let size = maxPx;
       el.style.fontSize = size + "px";
@@ -1536,8 +1376,8 @@
         avatarUrl: "",
         learnerType: "",
         checkinMethod: "",
-        themeColor: "#3b82f6",
-        accentColor: "#fbbf24",
+        themeColor: "#2563eb",
+        accentColor: "#0ea5e9",
         themeMode: safeStorageGet(THEME_PREF_STORAGE_KEY) || "light",
         anonymousBoard: false,
         totalMinutes: 0,
@@ -1954,7 +1794,6 @@
           : Math.max(0, Number(t.remainingSec ?? mins * 60)));
 
       const formatted = formatSeconds(remainSec);
-      updateTimerRing(remainSec, mins * 60);
 
       const focusDisp = document.getElementById("focusTimerDisplay");
       if (focusDisp) focusDisp.textContent = formatted;
@@ -2076,7 +1915,7 @@
             <button type="button" class="secondary small" onclick="resetCropBox()">Toàn khung</button>
           </div>
 
-          <div style="text-align: center; margin-bottom: 12px; padding: 6px; background: var(--surface-subtle); border-radius: 16px; border: 1.5px solid var(--border);">
+          <div style="text-align: center; margin-bottom: 12px; padding: 6px; background: var(--surface-subtle); border-radius: 14px; border: 1px solid var(--border);">
             <div class="crop-stage" id="cropStage">
               ${isVideo
                 ? `<video id="cropMediaEl" src="${objectUrl}" controls playsinline preload="metadata"></video>`
@@ -2087,7 +1926,7 @@
           </div>
 
           ${isVideo ? `
-            <div id="videoTrimBox" style="background: var(--surface-subtle); border: 1.5px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 12px;">
+            <div id="videoTrimBox" style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px;">
               <div class="between" style="margin-bottom: 8px;">
                 <strong style="font-size: 13px;">Cắt độ dài video (giữ âm thanh)</strong>
                 <span id="trimDurationLabel" style="font-size: 12px; color: var(--muted);">Đang tải thời lượng...</span>
@@ -2430,7 +2269,7 @@
     function toggleAuthMode() {
       isSignUpMode = !isSignUpMode;
       document.getElementById("registerNickWrap").classList.toggle("hidden", !isSignUpMode);
-      document.getElementById("authHeading").textContent = isSignUpMode ? "Tạo tài khoản mới" : "Góc học tập nhỏ xinh";
+      document.getElementById("authHeading").textContent = isSignUpMode ? "Tạo tài khoản mới" : "Góc học tập cá nhân";
       document.getElementById("signInBtn").textContent = isSignUpMode ? "Tạo tài khoản" : "Đăng nhập";
       document.getElementById("toggleSignUpBtn").textContent = isSignUpMode ? "Đã có tài khoản" : "Đăng ký";
       document.getElementById("authStatus").textContent = "";
@@ -2459,7 +2298,7 @@
     function syncOnboardingAndSubjects() {
       const needsSetup = !userState.learnerType || !userState.checkinMethod;
       document.getElementById("onboardingCard").classList.toggle("hidden", !needsSetup);
-      document.getElementById("deskWorkspace").classList.toggle("hidden", needsSetup);
+      document.getElementById("workspaceWrap").classList.toggle("hidden", needsSetup);
 
       const mode = userState.checkinMethod === "qr" ? "qr" : "direct";
       document.getElementById("checkinModeBadge").textContent = mode === "qr" ? "Kích hoạt môn học (qua QR)" : "Chọn trực tiếp";
@@ -2512,14 +2351,13 @@
       const sel = document.getElementById("subjectSelect");
       const inp = document.getElementById("subjectInput");
       if (sel && inp && sel.value) inp.value = sel.value;
-      updateTimerRing(Number(userState.timer?.remainingSec ?? 25 * 60), Number(userState.timer?.durationMin || 25) * 60);
     }
 
     function switchTab(tabId, btn) {
       document.querySelectorAll('[id$="Tab"]').forEach(el => el.classList.add("hidden"));
       const targetTab = document.getElementById(tabId);
       if (targetTab) targetTab.classList.remove("hidden");
-      document.querySelectorAll(".desk-tab").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".pill-tab").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
       if (tabId === "proofLogTab") { renderProofSubmissionSection(); renderProofHistory(); }
       if (tabId === "dailyTasksTab") renderDailyTasks();
@@ -2535,7 +2373,7 @@
     }
 
     function applyThemeColor(color) {
-      const validColor = /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#3b82f6";
+      const validColor = /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#2563eb";
       userState.themeColor = validColor;
       document.documentElement.style.setProperty("--primary", validColor);
       if (isLightHexColor(validColor)) {
@@ -2557,7 +2395,7 @@
     }
 
     function applyAccentColor(color) {
-      const validColor = /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#fbbf24";
+      const validColor = /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#0ea5e9";
       userState.accentColor = validColor;
       document.documentElement.style.setProperty("--accent-blend", validColor);
       const picker = document.getElementById("customAccentPicker");
@@ -3001,7 +2839,7 @@
       if (!Array.isArray(userState.penaltyHistory)) userState.penaltyHistory = [];
       if (!userState.displayName) userState.displayName = (currentUser.email || "Học viên").split("@")[0];
       if (!userState.themeMode) userState.themeMode = safeStorageGet(THEME_PREF_STORAGE_KEY) || "light";
-      if (!userState.accentColor) userState.accentColor = "#fbbf24";
+      if (!userState.accentColor) userState.accentColor = "#0ea5e9";
 
       userState.timer = {
         running: Boolean(userState.timer?.running),
@@ -3037,8 +2875,8 @@
 
       syncAnonymousUI();
       applyThemeMode(userState.themeMode);
-      applyThemeColor(userState.themeColor || "#3b82f6");
-      applyAccentColor(userState.accentColor || "#fbbf24");
+      applyThemeColor(userState.themeColor || "#2563eb");
+      applyAccentColor(userState.accentColor || "#0ea5e9");
 
       updateStatsUI();
       renderProofSubmissionSection();
@@ -3202,7 +3040,6 @@
           const remain = Math.max(0, Math.round((Number(userState.timer.endAt) - Date.now()) / 1000));
           const formatted = formatSeconds(remain);
           document.getElementById("timerDisplay").textContent = formatted;
-          updateTimerRing(remain, Math.max(1, Number(userState.timer.durationMin || 25)) * 60);
           const focusDisp = document.getElementById("focusTimerDisplay");
           if (focusDisp) focusDisp.textContent = formatted;
           const miniTime = document.getElementById("miniFocusTime");
@@ -3631,7 +3468,7 @@
           <div class="exam-trend-col" title="${escapeHtml(x.name)}: ${x.avg.toFixed(2)}">
             <span class="chart-lbl">${x.avg.toFixed(1)}</span>
             <div class="exam-trend-bar" style="height: ${pct}%;"></div>
-            <span class="chart-lbl" style="max-width: 74px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(x.name)}</span>
+            <span class="chart-lbl" style="max-width: 72px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(x.name)}</span>
           </div>
         `;
       }).join("");
@@ -3694,8 +3531,8 @@
             </div>
 
             <div class="row" style="margin-top: 12px;">
-              <input id="subName_${escapeHtml(ex.id)}" type="text" placeholder="Tên môn..." style="flex: 2; min-width: 135px;" />
-              <input id="subScore_${escapeHtml(ex.id)}" type="text" inputmode="decimal" placeholder="Điểm (VD: 8.5)" style="flex: 1; min-width: 105px;" />
+              <input id="subName_${escapeHtml(ex.id)}" type="text" placeholder="Tên môn..." style="flex: 2; min-width: 130px;" />
+              <input id="subScore_${escapeHtml(ex.id)}" type="text" inputmode="decimal" placeholder="Điểm (VD: 8.5)" style="flex: 1; min-width: 100px;" />
               <button type="button" class="small" onclick="addExamScore('${escapeJs(ex.id)}')">+ Điểm</button>
             </div>
             <div class="exam-sub-grid">
@@ -3704,8 +3541,8 @@
                   <div style="font-size: 12px; color: var(--muted);">${escapeHtml(s.name)}</div>
                   <div style="font-size: 17px; font-weight: 800; margin: 2px 0;">${s.score} <span style="font-size: 12px; font-weight: 500; color: var(--muted);">điểm</span></div>
                   <div class="row" style="gap: 4px; margin-top: 6px;">
-                    <button type="button" class="secondary small" style="padding: 4px 8px; font-size: 11px;" onclick="editExamScore('${escapeJs(ex.id)}', '${escapeJs(s.id)}')">Sửa</button>
-                    <button type="button" class="danger small" style="padding: 4px 8px; font-size: 11px;" onclick="deleteExamScore('${escapeJs(ex.id)}', '${escapeJs(s.id)}')">Xóa</button>
+                    <button type="button" class="secondary small" style="padding: 3px 8px; font-size: 11px;" onclick="editExamScore('${escapeJs(ex.id)}', '${escapeJs(s.id)}')">Sửa</button>
+                    <button type="button" class="danger small" style="padding: 3px 8px; font-size: 11px;" onclick="deleteExamScore('${escapeJs(ex.id)}', '${escapeJs(s.id)}')">Xóa</button>
                   </div>
                 </div>
               `).join("")}
@@ -4067,8 +3904,8 @@
       userState.themeMode = document.getElementById("themeModeSelect").value || "light";
 
       applyThemeMode(userState.themeMode);
-      applyThemeColor(userState.themeColor || "#3b82f6");
-      applyAccentColor(userState.accentColor || "#fbbf24");
+      applyThemeColor(userState.themeColor || "#2563eb");
+      applyAccentColor(userState.accentColor || "#0ea5e9");
 
       document.getElementById("welcomeTitle").textContent = `Xin chào, ${userState.displayName}`;
       fitWelcomeTitleSize();
