@@ -219,16 +219,6 @@
       transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
     }
 
-    input[type="range"] {
-      padding: 6px 2px;
-      background: transparent;
-      border: none;
-      box-shadow: none;
-      accent-color: var(--primary);
-      cursor: pointer;
-    }
-    input[type="range"]:focus { box-shadow: none; }
-
     input:focus, select:focus, textarea:focus {
       outline: none; border-color: var(--primary);
       background: var(--surface-elevated);
@@ -311,11 +301,6 @@
       align-items: start;
       margin-bottom: 14px;
     }
-    .bento-col-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
     .bento-tile {
       background: var(--surface-subtle);
       border: 1.5px solid var(--border);
@@ -326,14 +311,6 @@
       .cute-desk-top {
         grid-template-columns: 1fr;
       }
-    }
-
-    .volume-box {
-      background: var(--surface-subtle);
-      border: 1.5px solid var(--border);
-      border-radius: 20px;
-      padding: 15px 16px;
-      margin-bottom: 16px;
     }
 
     .planner-bar {
@@ -835,32 +812,19 @@
         <div id="studyAlerts"></div>
 
         <div class="cute-desk-top">
-          <div class="bento-col-stack">
-            <div class="bento-tile">
-              <h3 style="margin: 0 0 10px;">✨ Chỉ số hiện tại</h3>
-              <div class="stats-grid">
-                <div class="stat-box"><div class="stat-num" id="statMinutes">0</div><div class="stat-label">Tổng phút tích lũy</div></div>
-                <div class="stat-box"><div class="stat-num" id="statStreak">🔥 0 ngày</div><div class="stat-label">Chuỗi liên tiếp</div></div>
-                <div class="stat-box"><div class="stat-num" id="statRestores">0</div><div class="stat-label">Lượt khôi phục chuỗi</div></div>
-                <div class="stat-box"><div class="stat-num" id="statProofs">0</div><div class="stat-label">Minh chứng đã nộp</div></div>
-              </div>
-            </div>
-
-            <div class="bento-tile">
-              <h3 style="margin: 0 0 8px;">🌱 Thử thách & Hình phạt</h3>
-              <div id="challengesList"></div>
-              <div class="row" style="margin-top: 12px;">
-                <button type="button" class="penalty-proof-btn" id="openPenaltyProofBtn" onclick="openPenaltyListModal()">
-                  <span>Danh sách phạt & Minh chứng</span>
-                  <span class="badge-pill" id="openPenaltyBadge" style="margin: 0;">0 chờ</span>
-                </button>
-              </div>
+          <div class="bento-tile">
+            <h3 style="margin: 0 0 10px;">Chỉ số hiện tại</h3>
+            <div class="stats-grid">
+              <div class="stat-box"><div class="stat-num" id="statMinutes">0</div><div class="stat-label">Tổng phút tích lũy</div></div>
+              <div class="stat-box"><div class="stat-num" id="statStreak">🔥 0 ngày</div><div class="stat-label">Chuỗi liên tiếp</div></div>
+              <div class="stat-box"><div class="stat-num" id="statRestores">0</div><div class="stat-label">Lượt khôi phục chuỗi</div></div>
+              <div class="stat-box"><div class="stat-num" id="statProofs">0</div><div class="stat-label">Minh chứng đã nộp</div></div>
             </div>
           </div>
 
           <div class="timer-panel">
             <div class="between" style="margin-bottom: 8px;">
-              <h3 style="margin: 0;">⏱️ Bộ đếm phiên học</h3>
+              <h3 style="margin: 0;">Bộ đếm phiên học</h3>
               <div class="row" style="gap: 6px;">
                 <span class="badge-pill" id="checkinModeBadge" style="margin: 0;">Chọn trực tiếp</span>
                 <button type="button" class="secondary small" onclick="expandFocusOverlay()">Toàn màn hình</button>
@@ -903,7 +867,7 @@
         </div>
 
         <div id="proofSubmissionCard" class="bento-tile hidden" style="margin-bottom: 14px;">
-          <h3 style="margin: 0 0 6px;">📸 Nộp ảnh minh chứng phiên học (Hạn 24h)</h3>
+          <h3 style="margin: 0 0 6px;">Nộp ảnh minh chứng phiên học (Hạn 24h)</h3>
           <p>Có thể chọn 1 hoặc nhiều ảnh cùng lúc để nộp nhanh cho phiên học. Quá 24 giờ chưa nộp ảnh minh chứng sẽ bị ghi nhận hình phạt học tập ngẫu nhiên.</p>
           <div id="proofCountdownBox" style="margin-bottom: 10px;"></div>
           <input id="proofNoteInput" type="text" placeholder="Ghi chú cho phiên học (VD: Xong 15 bài tập hàm số)..." style="margin-bottom: 10px;" />
@@ -912,8 +876,19 @@
           <div id="proofStatus" class="status-msg"></div>
         </div>
 
+        <div class="bento-tile" style="margin-bottom: 14px;">
+          <h3 style="margin: 0 0 8px;">Thử thách & Hình phạt</h3>
+          <div id="challengesList"></div>
+          <div class="row" style="margin-top: 12px;">
+            <button type="button" class="penalty-proof-btn" id="openPenaltyProofBtn" onclick="openPenaltyListModal()">
+              <span>Danh sách phạt & Minh chứng</span>
+              <span class="badge-pill" id="openPenaltyBadge" style="margin: 0;">0 chờ</span>
+            </button>
+          </div>
+        </div>
+
         <div class="bento-tile">
-          <h3 style="margin: 0 0 8px;">🗂️ Lịch sử minh chứng đã nộp</h3>
+          <h3 style="margin: 0 0 8px;">Lịch sử minh chứng đã nộp</h3>
           <div id="proofHistoryList"></div>
         </div>
       </div>
@@ -922,7 +897,7 @@
         <div class="planner-bar">
           <div>
             <div class="between" style="gap: 8px; justify-content: flex-start;">
-              <h3 style="margin: 0;">📝 Kế hoạch nhiệm vụ theo ngày</h3>
+              <h3 style="margin: 0;">Kế hoạch nhiệm vụ theo ngày</h3>
               <span class="badge-pill" id="taskProgressBadge" style="margin: 0;">0 / 0 đã làm (0%)</span>
             </div>
             <div id="taskListHeading" style="font-size: 13px; color: var(--muted); margin-top: 2px;">Nhiệm vụ hôm nay</div>
@@ -969,11 +944,11 @@
       <div id="examsTab" class="card hidden">
         <div id="nearestExamBanner"></div>
 
-        <h3 style="margin-bottom: 8px;">📊 Biểu đồ điểm trung bình qua các kỳ thi</h3>
+        <h3 style="margin-bottom: 8px;">Biểu đồ điểm trung bình qua các kỳ thi</h3>
         <div class="exam-trend-strip" id="examTrendChart"></div>
 
         <div class="exam-create-strip">
-          <h3 style="margin: 0 0 10px;">🎯 Lên lịch kỳ thi mới</h3>
+          <h3 style="margin: 0 0 10px;">Lên lịch kỳ thi mới</h3>
           <div class="row" style="margin-bottom: 10px;">
             <input id="examNameInput" type="text" placeholder="Tên kỳ thi (VD: Giữa kỳ 1, Thi thử...)" style="flex: 2; min-width: 190px;" />
             <input id="examDateInput" type="date" style="flex: 1; min-width: 145px;" />
@@ -997,18 +972,12 @@
 
       <div id="journalTab" class="card hidden">
         <div class="journal-composer">
-          <h3 style="margin: 0 0 10px;">📓 Ghi chép nhật ký & Kỷ niệm</h3>
+          <h3 style="margin: 0 0 10px;">Ghi chép nhật ký & Kỷ niệm</h3>
           <input id="journalTitleInput" type="text" placeholder="Tiêu đề nhật ký hôm nay..." style="margin-bottom: 10px;" />
           <textarea id="journalContentInput" placeholder="Viết cảm nghĩ, bài học hoặc khoảnh khắc đáng nhớ..." style="margin-bottom: 10px;"></textarea>
-          <div class="row" style="margin-bottom: 12px;">
-            <div class="journal-dropzone" style="flex: 1; min-width: 210px;">
-              <label for="journalPhotoInput">📷 Ảnh nhật ký (chọn nhiều ảnh, xoay & cắt khung)</label>
-              <input id="journalPhotoInput" type="file" accept="image/*" multiple />
-            </div>
-            <div class="journal-dropzone" style="flex: 1; min-width: 210px;">
-              <label for="journalVideoInput">🎬 Video nhật ký (chọn nhiều video, xoay & cắt)</label>
-              <input id="journalVideoInput" type="file" accept="video/*" multiple />
-            </div>
+          <div class="journal-dropzone" style="margin-bottom: 12px;">
+            <label for="journalMediaInput">Ảnh & Video nhật ký (chọn nhiều tệp cùng lúc, xoay & cắt khung)</label>
+            <input id="journalMediaInput" type="file" accept="image/*,video/*" multiple />
           </div>
           <button type="button" id="addJournalBtn" onclick="addJournalEntry()">Đăng nhật ký</button>
           <div id="journalStatus" class="status-msg"></div>
@@ -1028,7 +997,7 @@
 
       <div id="boardTab" class="card hidden">
         <div class="between" style="margin-bottom: 8px;">
-          <h3>🏆 Bảng xếp hạng phút học</h3>
+          <h3>Bảng xếp hạng phút học</h3>
           <div class="row">
             <button type="button" class="secondary small" id="toggleAnonBtn" onclick="toggleAnonymousMode()">Ẩn tên</button>
             <button type="button" class="secondary small" onclick="loadLeaderboard()">Làm mới</button>
@@ -1058,22 +1027,7 @@
       </div>
 
       <div id="settingsTab" class="card hidden">
-        <h3>⌨️ Âm thanh gõ phím & Âm lượng</h3>
-        <div class="volume-box">
-          <div class="between" style="margin-bottom: 8px;">
-            <label for="volumeSlider" style="margin: 0; font-size: 13.5px;">Âm lượng tiếng gõ phím</label>
-            <span class="badge-pill" id="volumePercentBadge" style="margin: 0;">85%</span>
-          </div>
-          <input id="volumeSlider" type="range" min="0" max="100" step="1" value="85" oninput="handleVolumeSliderInput(this.value)" onchange="handleVolumeSliderChange(this.value)" />
-          <div class="row" style="margin-top: 10px;">
-            <button type="button" class="secondary small toggle-on" id="clickSoundToggleBtn" onclick="toggleClickSound()">Tiếng gõ phím: Bật</button>
-            <button type="button" class="secondary small" onclick="playButtonClickSound(true)">Nghe thử tiếng phím</button>
-          </div>
-        </div>
-
-        <hr class="divider" />
-
-        <h3>🎨 Thông tin hiển thị, Chế độ sáng/tối & Màu chủ đạo</h3>
+        <h3>Thông tin hiển thị, Chế độ sáng/tối & Màu chủ đạo</h3>
         <div class="row" style="margin-bottom: 14px; gap: 14px;">
           <div class="avatar-circle lg" id="settingsAvatar">✏️📖</div>
           <div style="flex: 1; min-width: 200px;">
@@ -1144,7 +1098,7 @@
 
         <hr class="divider" />
 
-        <h3>💾 Sao lưu & Khôi phục dữ liệu cá nhân (JSON)</h3>
+        <h3>Sao lưu & Khôi phục dữ liệu cá nhân (JSON)</h3>
         <div class="row" style="margin-bottom: 12px;">
           <button type="button" class="secondary small" onclick="exportUserBackupJson()">Tải bản sao lưu JSON</button>
           <label style="margin: 0; width: auto;">
@@ -1154,7 +1108,7 @@
 
         <hr class="divider" />
 
-        <h3>📱 Mã QR kích hoạt môn học</h3>
+        <h3>Mã QR kích hoạt môn học</h3>
         <div class="row" style="margin-bottom: 12px;">
           <input id="newSubjectNameInput" type="text" placeholder="Tên môn học mới (VD: Vật lý 12, Anh văn...)" style="flex: 2; min-width: 200px;" />
           <button type="button" class="secondary small" onclick="addPersonalSubject()">+ Thêm môn riêng</button>
@@ -1196,7 +1150,7 @@
 
         <hr class="divider" />
 
-        <h3>🔐 Đổi mật khẩu tài khoản</h3>
+        <h3>Đổi mật khẩu tài khoản</h3>
         <p>Nhập mật khẩu hiện tại để xác thực trước khi đặt mật khẩu mới (ít nhất 6 ký tự).</p>
         <div class="row" style="margin-bottom: 10px;">
           <div style="flex: 1; min-width: 190px;">
@@ -1226,7 +1180,7 @@
 
         <hr class="divider" />
 
-        <h3>⚙️ Tài khoản</h3>
+        <h3>Tài khoản</h3>
         <div class="row">
           <button type="button" class="danger small" onclick="handleSignOut()">Đăng xuất</button>
           <button type="button" class="danger small" id="deleteAccountBtn" onclick="handleDeleteAccount()">Xóa tài khoản vĩnh viễn</button>
@@ -1262,8 +1216,6 @@
 
     const PRIMARY_OWNER_EMAIL = "tphuonganhhh@gmail.com";
     const THEME_PREF_STORAGE_KEY = "psh_theme_mode";
-    const CLICK_SOUND_PREF_STORAGE_KEY = "psh_click_sound_enabled";
-    const VOLUME_PREF_STORAGE_KEY = "psh_volume_pct";
     const DEFAULT_LOGO_SVG = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%233b82f6'/><text x='50' y='67' font-size='52' text-anchor='middle' fill='white'>✏️📖</text></svg>";
     const DEFAULT_SHARED_SUBJECTS = [
       { name: "Toán học", code: "TOAN-01" },
@@ -1330,192 +1282,6 @@
       try { localStorage.setItem(key, val); } catch (e) {}
     }
 
-    let clickSoundEnabled = safeStorageGet(CLICK_SOUND_PREF_STORAGE_KEY) !== "false";
-    let volumePercent = Math.max(0, Math.min(100, Number(safeStorageGet(VOLUME_PREF_STORAGE_KEY) ?? 85) || 0));
-
-    let clickAudioCtx = null;
-    let clickMasterGain = null;
-    let keyNoiseBuffer = null;
-    let lastClickSoundAt = 0;
-
-    function getVolumeScale() {
-      const linear = Math.max(0, Math.min(1, volumePercent / 100));
-      if (linear <= 0) return 0;
-      return Math.min(1.6, Math.pow(linear, 0.72) * 1.45);
-    }
-
-    function ensureClickAudioCtx() {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return null;
-      if (!clickAudioCtx) {
-        clickAudioCtx = new AudioCtx();
-        clickMasterGain = clickAudioCtx.createGain();
-        clickMasterGain.gain.value = getVolumeScale();
-        clickMasterGain.connect(clickAudioCtx.destination);
-
-        // Tạo buffer nhiễu ngắn để làm tiếng gõ phím cơ / keycap
-        const len = Math.floor(clickAudioCtx.sampleRate * 0.035);
-        keyNoiseBuffer = clickAudioCtx.createBuffer(1, len, clickAudioCtx.sampleRate);
-        const ch = keyNoiseBuffer.getChannelData(0);
-        for (let i = 0; i < len; i++) {
-          const decay = Math.pow(1 - i / len, 3.2);
-          ch[i] = (Math.random() * 2 - 1) * decay;
-        }
-      }
-      if (clickAudioCtx.state === "suspended") {
-        clickAudioCtx.resume().catch(() => {});
-      }
-      return clickAudioCtx;
-    }
-
-    function syncAudioControlsUI() {
-      const clickBtn = document.getElementById("clickSoundToggleBtn");
-      if (clickBtn) {
-        clickBtn.textContent = clickSoundEnabled ? "Tiếng gõ phím: Bật" : "Tiếng gõ phím: Tắt";
-        clickBtn.classList.toggle("toggle-on", clickSoundEnabled);
-      }
-      const slider = document.getElementById("volumeSlider");
-      if (slider && Number(slider.value) !== volumePercent) {
-        slider.value = String(volumePercent);
-      }
-      const badge = document.getElementById("volumePercentBadge");
-      if (badge) {
-        badge.textContent = `${volumePercent}%`;
-      }
-      if (clickMasterGain && clickAudioCtx) {
-        clickMasterGain.gain.setTargetAtTime(getVolumeScale(), clickAudioCtx.currentTime, 0.02);
-      }
-    }
-
-    // Tổng hợp âm thanh gõ phím cơ (transient keycap + thân phím thock nhẹ)
-    function playButtonClickSound(forceTest = false) {
-      if (!forceTest && !clickSoundEnabled) return;
-      if (volumePercent <= 0) return;
-      const nowMs = Date.now();
-      if (!forceTest && nowMs - lastClickSoundAt < 45) return;
-      lastClickSoundAt = nowMs;
-
-      const ctx = ensureClickAudioCtx();
-      if (!ctx || !clickMasterGain) return;
-
-      const startPlay = () => {
-        if (ctx.state !== "running") return;
-        const t = ctx.currentTime;
-        const jitter = (Math.random() - 0.5) * 0.14;
-        const amp = Math.min(0.95, Math.max(0.12, (volumePercent / 100) * 0.85));
-
-        // 1. Tiếng chạm đáy phím ("thock" trầm ấm ngắn)
-        const bodyOsc = ctx.createOscillator();
-        const bodyGain = ctx.createGain();
-        bodyOsc.type = "triangle";
-        const basePitch = 195 * Math.pow(2, jitter);
-        bodyOsc.frequency.setValueAtTime(basePitch * 1.35, t);
-        bodyOsc.frequency.exponentialRampToValueAtTime(basePitch * 0.52, t + 0.032);
-
-        bodyGain.gain.setValueAtTime(0.0001, t);
-        bodyGain.gain.linearRampToValueAtTime(amp * 0.72, t + 0.002);
-        bodyGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.036);
-
-        bodyOsc.connect(bodyGain);
-        bodyGain.connect(clickMasterGain);
-        bodyOsc.start(t);
-        bodyOsc.stop(t + 0.04);
-
-        // 2. Tiếng "tách" của switch & nhựa keycap
-        if (keyNoiseBuffer) {
-          const noiseSrc = ctx.createBufferSource();
-          noiseSrc.buffer = keyNoiseBuffer;
-
-          const filter = ctx.createBiquadFilter();
-          filter.type = "bandpass";
-          filter.frequency.setValueAtTime(2400 * Math.pow(2, jitter * 1.2), t);
-          filter.Q.setValueAtTime(1.8, t);
-
-          const noiseGain = ctx.createGain();
-          noiseGain.gain.setValueAtTime(0.0001, t);
-          noiseGain.gain.linearRampToValueAtTime(amp * 0.88, t + 0.0015);
-          noiseGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.024);
-
-          noiseSrc.connect(filter);
-          filter.connect(noiseGain);
-          noiseGain.connect(clickMasterGain);
-          noiseSrc.start(t);
-          noiseSrc.stop(t + 0.032);
-
-          noiseSrc.onended = () => {
-            try { noiseSrc.disconnect(); filter.disconnect(); noiseGain.disconnect(); } catch (e) {}
-          };
-        }
-
-        bodyOsc.onended = () => {
-          try { bodyOsc.disconnect(); bodyGain.disconnect(); } catch (e) {}
-        };
-      };
-
-      if (ctx.state === "suspended") {
-        ctx.resume().then(startPlay).catch(() => {});
-      } else {
-        startPlay();
-      }
-    }
-
-    function playSessionCompleteChime() {
-      if (volumePercent <= 0) return;
-      const ctx = ensureClickAudioCtx();
-      if (!ctx || !clickMasterGain) return;
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      const run = () => {
-        if (ctx.state !== "running") return;
-        const base = ctx.currentTime;
-        notes.forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const env = ctx.createGain();
-          osc.type = "sine";
-          const startAt = base + idx * 0.11;
-          osc.frequency.setValueAtTime(freq, startAt);
-          const peak = Math.min(0.75, Math.max(0.12, (volumePercent / 100) * 0.65));
-          env.gain.setValueAtTime(0.0001, startAt);
-          env.gain.linearRampToValueAtTime(peak, startAt + 0.02);
-          env.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.36);
-          osc.connect(env);
-          env.connect(clickMasterGain);
-          osc.start(startAt);
-          osc.stop(startAt + 0.38);
-          osc.onended = () => {
-            try { osc.disconnect(); env.disconnect(); } catch (e) {}
-          };
-        });
-      };
-      if (ctx.state === "suspended") ctx.resume().then(run).catch(() => {});
-      else run();
-    }
-
-    function handleVolumeSliderInput(val) {
-      volumePercent = Math.max(0, Math.min(100, Number(val) || 0));
-      safeStorageSet(VOLUME_PREF_STORAGE_KEY, String(volumePercent));
-      syncAudioControlsUI();
-    }
-
-    function handleVolumeSliderChange(val) {
-      handleVolumeSliderInput(val);
-      if (volumePercent > 0) {
-        playButtonClickSound(true);
-      }
-    }
-
-    function toggleClickSound() {
-      clickSoundEnabled = !clickSoundEnabled;
-      safeStorageSet(CLICK_SOUND_PREF_STORAGE_KEY, String(clickSoundEnabled));
-      syncAudioControlsUI();
-      if (clickSoundEnabled) playButtonClickSound(true);
-    }
-
-    document.addEventListener("click", (e) => {
-      const btn = e.target.closest("button");
-      if (!btn || btn.disabled) return;
-      playButtonClickSound(false);
-    }, { passive: true });
-
     document.addEventListener("keydown", (e) => {
       if (focusOverlayOpen) {
         if (e.key === "Escape") {
@@ -1526,9 +1292,6 @@
           togglePauseResumeFromFocus();
           return;
         }
-      }
-      if (!e.repeat && e.target?.tagName === "BUTTON" && !e.target.disabled) {
-        playButtonClickSound(false);
       }
     });
 
@@ -1541,8 +1304,6 @@
         }
       }
     });
-
-    syncAudioControlsUI();
 
     function resolveEffectiveTheme(mode) {
       if (mode === "dark") return "dark";
@@ -2551,18 +2312,19 @@
       const uploaded = [];
       for (let i = 0; i < files.length; i++) {
         const rawFile = files[i];
+        const fileKind = kind || (String(rawFile.type || "").startsWith("video/") ? "video" : "image");
         const info = files.length > 1 ? `${i + 1}/${files.length}` : "";
         if (typeof onProgress === "function") onProgress(i + 1, files.length, "chỉnh sửa");
-        const edited = await openMediaCropTrimModal(rawFile, kind, null, info);
+        const edited = await openMediaCropTrimModal(rawFile, fileKind, null, info);
         if (!edited) {
           throw new Error("Đã hủy thao tác chỉnh sửa.");
         }
         const finalFile = edited.file || rawFile;
         if (typeof onProgress === "function") onProgress(i + 1, files.length, "tải lên");
-        const url = await uploadMediaToCloudinary(finalFile, kind, edited.transform || "");
-        if (url) uploaded.push(url);
+        const url = await uploadMediaToCloudinary(finalFile, fileKind, edited.transform || "");
+        if (url) uploaded.push({ url, kind: fileKind });
       }
-      return uploaded;
+      return uploaded.map(x => x.url);
     }
 
     function togglePasswordVisibility(inputId, btn) {
@@ -2672,7 +2434,6 @@
       if (tabId === "examsTab") renderExams();
       if (tabId === "journalTab") renderJournals();
       if (tabId === "settingsTab") {
-        syncAudioControlsUI();
         renderSubjectQrCards();
         renderSiteLogo();
         syncThemeButtonsAndSelect();
@@ -3181,7 +2942,6 @@
       renderAvatarBadge(document.getElementById("settingsAvatar"), userState.displayName, userState.avatarUrl);
       renderSiteLogo();
 
-      syncAudioControlsUI();
       syncAnonymousUI();
       applyThemeMode(userState.themeMode);
       applyThemeColor(userState.themeColor || "#3b82f6");
@@ -3486,8 +3246,6 @@
         alert("Bạn chưa học đủ 1 phút nên chưa cộng thêm phút tích lũy.");
         return;
       }
-
-      playSessionCompleteChime();
 
       userState.totalMinutes = Number(userState.totalMinutes || 0) + credited;
       userState.completedSessions = Number(userState.completedSessions || 0) + 1;
@@ -3895,32 +3653,38 @@
     async function addJournalEntry() {
       const title = document.getElementById("journalTitleInput").value.trim() || "Nhật ký học tập";
       const content = document.getElementById("journalContentInput").value.trim();
-      const photoInput = document.getElementById("journalPhotoInput");
-      const videoInput = document.getElementById("journalVideoInput");
+      const mediaInput = document.getElementById("journalMediaInput");
       const statusEl = document.getElementById("journalStatus");
       const btn = document.getElementById("addJournalBtn");
 
-      const photoFiles = photoInput.files;
-      const videoFiles = videoInput.files;
+      const selectedFiles = Array.from(mediaInput?.files || []);
 
-      if (!content && (!photoFiles || !photoFiles.length) && (!videoFiles || !videoFiles.length)) {
+      if (!content && !selectedFiles.length) {
         statusEl.textContent = "Hãy nhập nội dung hoặc chọn ít nhất 1 ảnh/video trước khi lưu.";
         return;
       }
 
       btn.disabled = true;
       try {
-        const photoUrls = (photoFiles && photoFiles.length)
-          ? await processFilesWithEditorAndUpload(photoFiles, "image", (idx, total, stage) => {
-              statusEl.textContent = `Đang ${stage} ảnh nhật ký ${idx}/${total}...`;
-            })
-          : [];
+        const photoUrls = [];
+        const videoUrls = [];
 
-        const videoUrls = (videoFiles && videoFiles.length)
-          ? await processFilesWithEditorAndUpload(videoFiles, "video", (idx, total, stage) => {
-              statusEl.textContent = `Đang ${stage} video nhật ký ${idx}/${total}...`;
-            })
-          : [];
+        for (let i = 0; i < selectedFiles.length; i++) {
+          const rawFile = selectedFiles[i];
+          const isVid = String(rawFile.type || "").startsWith("video/") || /\.(mp4|mov|webm|m4v|avi|mkv)$/i.test(rawFile.name || "");
+          const kind = isVid ? "video" : "image";
+          const info = selectedFiles.length > 1 ? `${i + 1}/${selectedFiles.length}` : "";
+          statusEl.textContent = `Đang chỉnh sửa ${isVid ? "video" : "ảnh"} ${info || "1/1"}...`;
+          const edited = await openMediaCropTrimModal(rawFile, kind, null, info);
+          if (!edited) throw new Error("Đã hủy thao tác chỉnh sửa.");
+          const finalFile = edited.file || rawFile;
+          statusEl.textContent = `Đang tải lên ${isVid ? "video" : "ảnh"} ${info || "1/1"}...`;
+          const url = await uploadMediaToCloudinary(finalFile, kind, edited.transform || "");
+          if (url) {
+            if (isVid) videoUrls.push(url);
+            else photoUrls.push(url);
+          }
+        }
 
         userState.journals.unshift({
           id: "j_" + Date.now(),
@@ -3937,8 +3701,7 @@
         renderJournals();
         document.getElementById("journalTitleInput").value = "";
         document.getElementById("journalContentInput").value = "";
-        photoInput.value = "";
-        videoInput.value = "";
+        if (mediaInput) mediaInput.value = "";
         statusEl.textContent = `Đã đăng nhật ký thành công (${photoUrls.length} ảnh, ${videoUrls.length} video)!`;
       } catch (err) {
         statusEl.textContent = "Lỗi khi lưu nhật ký: " + err.message;
