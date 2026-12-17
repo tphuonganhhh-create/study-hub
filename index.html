@@ -8,7 +8,7 @@
   <title>Personal Study Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Charmonman:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link id="dynamic-favicon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%233b82f6'/><text x='50' y='67' font-size='52' text-anchor='middle' fill='white'>✏️📖</text></svg>" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%233b82f6'/><text x='50' y='67' font-size='52' text-anchor='middle' fill='white'>✏️📖</text></svg>" />
   <style>
@@ -196,9 +196,9 @@
     }
 
     .profile-hero-info h2 {
-      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-      font-weight: 600;
-      font-size: clamp(18px, 4.6vw, 24px);
+      font-family: "Charmonman", "Plus Jakarta Sans", cursive, sans-serif;
+      font-weight: 700;
+      font-size: clamp(22px, 5vw, 30px);
       line-height: 1.25;
       margin: 0 0 3px 0;
       white-space: nowrap;
@@ -220,25 +220,28 @@
     .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 
     h1 {
-      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      font-family: "Charmonman", "Plus Jakarta Sans", cursive, sans-serif;
       margin: 0 0 6px 0;
-      font-size: 27px;
-      letter-spacing: -0.015em;
-      font-weight: 600;
+      font-size: 34px;
+      letter-spacing: 0;
+      font-weight: 700;
+      line-height: 1.2;
     }
     h2 {
-      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      font-family: "Charmonman", "Plus Jakarta Sans", cursive, sans-serif;
       margin: 0 0 4px 0;
-      font-size: 20px;
-      letter-spacing: -0.015em;
-      font-weight: 600;
+      font-size: 25px;
+      letter-spacing: 0;
+      font-weight: 700;
+      line-height: 1.25;
     }
     h3 {
-      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      font-family: "Charmonman", "Plus Jakarta Sans", cursive, sans-serif;
       margin: 0 0 10px 0;
-      font-size: 16.5px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0;
+      line-height: 1.25;
     }
 
     p { margin: 0 0 12px 0; color: var(--muted); font-size: 14px; font-weight: 400; }
@@ -549,9 +552,9 @@
       box-shadow: 0 2.5px 0 color-mix(in srgb, var(--border) 65%, transparent);
     }
     .stat-num {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
-      font-size: 21px; font-weight: 500; color: var(--text);
-      letter-spacing: -0.015em; font-variant-numeric: tabular-nums;
+      font-family: "Charmonman", "Plus Jakarta Sans", cursive, sans-serif;
+      font-size: 25px; font-weight: 700; color: var(--text);
+      line-height: 1.15; font-variant-numeric: tabular-nums;
     }
     .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; font-weight: 400; }
 
@@ -585,11 +588,12 @@
     }
 
     .timer-display {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-family: "Charmonman", "Plus Jakarta Sans", cursive, sans-serif;
       display: block;
       text-align: center;
-      font-size: clamp(42px, 7.2vw, 54px);
-      font-weight: 500;
+      font-size: clamp(46px, 7.6vw, 60px);
+      font-weight: 700;
+      line-height: 1.15;
       font-variant-numeric: tabular-nums;
       color: var(--primary);
       margin: 10px 0 14px;
@@ -597,7 +601,6 @@
       border-radius: 22px;
       background: var(--surface-subtle);
       border: 2px dashed color-mix(in srgb, var(--primary) 42%, var(--border));
-      letter-spacing: -0.015em;
     }
     [data-theme="dark"] .timer-display {
       color: var(--primary-pastel);
@@ -640,9 +643,9 @@
     }
 
     .focus-timer-display {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
-      font-size: clamp(54px, 14vw, 88px); font-weight: 500; font-variant-numeric: tabular-nums;
-      color: var(--primary); line-height: 1.05; margin: 14px 0 20px; letter-spacing: -0.015em;
+      font-family: "Charmonman", "Plus Jakarta Sans", cursive, sans-serif;
+      font-size: clamp(60px, 14vw, 96px); font-weight: 700; font-variant-numeric: tabular-nums;
+      color: var(--primary); line-height: 1.1; margin: 14px 0 20px;
     }
     [data-theme="dark"] .focus-timer-display {
       color: var(--primary-pastel);
@@ -1298,8 +1301,8 @@
       const el = document.getElementById("welcomeTitle");
       if (!el) return;
       el.style.fontSize = "";
-      const maxPx = window.innerWidth <= 480 ? 17 : 22;
-      const minPx = 12;
+      const maxPx = window.innerWidth <= 480 ? 22 : 28;
+      const minPx = 15;
       let size = maxPx;
       el.style.fontSize = size + "px";
       while (el.scrollWidth > el.clientWidth && size > minPx) {
