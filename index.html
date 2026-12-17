@@ -9,67 +9,67 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link id="dynamic-favicon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='26' fill='%232563eb'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>📚</text></svg>" />
-  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='26' fill='%232563eb'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>📚</text></svg>" />
+  <link id="dynamic-favicon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%233b82f6'/><text x='50' y='67' font-size='52' text-anchor='middle' fill='white'>✏️📖</text></svg>" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%233b82f6'/><text x='50' y='67' font-size='52' text-anchor='middle' fill='white'>✏️📖</text></svg>" />
   <style>
     :root {
-      --primary: #2563eb;
-      --accent-blend: #f59e0b;
-      --primary-soft: color-mix(in srgb, var(--primary) 12%, #ffffff);
-      --accent-soft: color-mix(in srgb, var(--accent-blend) 14%, #ffffff);
-      --pill-text: color-mix(in srgb, var(--primary) 88%, #0f172a);
+      --primary: #3b82f6;
+      --accent-blend: #fbbf24;
+      --primary-soft: color-mix(in srgb, var(--primary) 13%, #fffdf9);
+      --accent-soft: color-mix(in srgb, var(--accent-blend) 18%, #fffdf9);
+      --pill-text: color-mix(in srgb, var(--primary) 86%, #1e293b);
       --primary-pastel: color-mix(in srgb, var(--primary) 42%, #ffffff);
       --atelier-main: color-mix(in srgb, var(--primary) 16%, transparent);
-      --atelier-secondary: color-mix(in srgb, var(--accent-blend) 16%, transparent);
-      --bg: #eceae2;
-      --surface: #fbfaf6;
-      --surface-subtle: #f1efe7;
+      --atelier-secondary: color-mix(in srgb, var(--accent-blend) 18%, transparent);
+      --bg: #fdf8f2;
+      --surface: #fffefb;
+      --surface-subtle: #f7f1e8;
       --surface-elevated: #ffffff;
-      --text: #0f172a;
-      --muted: #5c667a;
-      --border: #d8d4c8;
-      --danger: #ef4444;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e7decb;
+      --danger: #f43f5e;
       --blur-amount: 0px;
-      --shadow: 0 2px 0 rgba(15, 23, 42, 0.04), 0 10px 24px -18px rgba(15, 23, 42, 0.16);
-      --shadow-hover: 0 6px 0 rgba(15, 23, 42, 0.04), 0 18px 32px -18px rgba(15, 23, 42, 0.22);
+      --shadow: 0 3px 0 color-mix(in srgb, var(--border) 85%, transparent), 0 10px 22px -16px rgba(30, 41, 59, 0.14);
+      --shadow-hover: 0 6px 0 color-mix(in srgb, var(--primary) 22%, var(--border)), 0 16px 28px -16px rgba(30, 41, 59, 0.2);
     }
 
     [data-theme="dark"] {
-      --primary-soft: color-mix(in srgb, var(--primary) 24%, #0a101d);
-      --accent-soft: color-mix(in srgb, var(--accent-blend) 20%, #0a101d);
+      --primary-soft: color-mix(in srgb, var(--primary) 24%, #0f172a);
+      --accent-soft: color-mix(in srgb, var(--accent-blend) 20%, #0f172a);
       --pill-text: #ffffff;
-      --bg: #060a13;
-      --surface: #0d1424;
-      --surface-subtle: #131d33;
-      --surface-elevated: #182540;
+      --bg: #0b1020;
+      --surface: #121a30;
+      --surface-subtle: #18233f;
+      --surface-elevated: #1e2b4d;
       --text: #f8fafc;
-      --muted: #98a8c4;
-      --border: #223252;
-      --shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 12px 26px -14px rgba(0, 0, 0, 0.72);
-      --shadow-hover: 0 6px 0 rgba(0, 0, 0, 0.4), 0 20px 36px -14px rgba(0, 0, 0, 0.85);
+      --muted: #9fb0cc;
+      --border: #27375c;
+      --shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 12px 24px -14px rgba(0, 0, 0, 0.68);
+      --shadow-hover: 0 6px 0 rgba(0, 0, 0, 0.42), 0 18px 34px -14px rgba(0, 0, 0, 0.82);
     }
 
     :root[data-light-primary="true"] {
       --primary-soft: color-mix(in srgb, var(--primary) 42%, var(--surface-subtle));
-      --pill-text: #111827;
+      --pill-text: #1e293b;
     }
 
     :root[data-light-primary="true"] button,
     :root[data-light-primary="true"] .tab-btn.active,
     :root[data-light-primary="true"] .badge-pill.owner {
-      color: #111827;
+      color: #1e293b;
       text-shadow: none;
       border: 1.5px solid color-mix(in srgb, var(--accent-blend) 55%, #94a3b8);
     }
 
     :root[data-light-primary="true"] .timer-display,
     :root[data-light-primary="true"] .focus-timer-display {
-      color: #111827;
+      color: #1e293b;
     }
 
     :root[data-light-primary="true"] button.toggle-on {
-      background: color-mix(in srgb, var(--accent-blend) 24%, var(--surface)) !important;
-      color: #111827 !important;
+      background: color-mix(in srgb, var(--accent-blend) 26%, var(--surface)) !important;
+      color: #1e293b !important;
       border: 1.5px solid var(--accent-blend) !important;
     }
 
@@ -81,14 +81,13 @@
 
     * { box-sizing: border-box; }
 
+    /* Nền chấm bi vở học tập nhẹ nhàng */
     body {
       margin: 0;
       font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: var(--bg);
-      background-image:
-        linear-gradient(to right, color-mix(in srgb, var(--border) 38%, transparent) 1px, transparent 1px),
-        linear-gradient(to bottom, color-mix(in srgb, var(--border) 38%, transparent) 1px, transparent 1px);
-      background-size: 28px 28px;
+      background-image: radial-gradient(color-mix(in srgb, var(--primary) 16%, var(--border)) 1.15px, transparent 1.15px);
+      background-size: 22px 22px;
       color: var(--text);
       line-height: 1.55;
       min-height: 100vh;
@@ -108,8 +107,8 @@
       left: -20%;
       right: -20%;
       height: 36vh;
-      filter: blur(54px);
-      opacity: 0.75;
+      filter: blur(56px);
+      opacity: 0.72;
       transform: translate3d(0, 0, 0);
       will-change: transform;
     }
@@ -150,13 +149,12 @@
       padding: 20px 16px 84px;
     }
 
-    /* Bento Card: sắc nét, viền rõ, khoảng cách thoáng */
     .card {
       position: relative;
       overflow: hidden;
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 22px;
+      border: 1.5px solid var(--border);
+      border-radius: 26px;
       padding: 22px;
       margin-bottom: 14px;
       box-shadow: var(--shadow);
@@ -197,7 +195,7 @@
       width: 100%;
       margin-top: 12px;
       padding-top: 12px;
-      border-top: 1px solid var(--border);
+      border-top: 1.5px dashed var(--border);
     }
 
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
@@ -216,7 +214,7 @@
 
     input, select, textarea {
       width: 100%; padding: 10.5px 14px;
-      border: 1.5px solid var(--border); border-radius: 14px;
+      border: 1.5px solid var(--border); border-radius: 16px;
       font-size: 14px; font-family: inherit;
       background: var(--surface-subtle); color: var(--text);
       transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
@@ -242,33 +240,33 @@
     textarea { min-height: 94px; resize: vertical; }
 
     button {
-      border: none; border-radius: 14px; padding: 10px 18px;
+      border: none; border-radius: 16px; padding: 10px 18px;
       font-size: 13.5px; font-weight: 700; cursor: pointer;
       font-family: inherit;
       background: var(--primary);
       color: #ffffff;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-      box-shadow: 0 3px 0 color-mix(in srgb, var(--primary) 68%, #000000);
+      box-shadow: 0 3.5px 0 color-mix(in srgb, var(--primary) 65%, #000000);
       transition: transform 0.12s ease, opacity 0.14s ease, box-shadow 0.14s ease;
     }
 
     button:hover:not(:disabled) {
-      transform: translateY(-1px);
-      box-shadow: 0 5px 0 color-mix(in srgb, var(--primary) 68%, #000000);
+      transform: translateY(-1.5px);
+      box-shadow: 0 5px 0 color-mix(in srgb, var(--primary) 65%, #000000);
     }
-    button:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 color-mix(in srgb, var(--primary) 68%, #000000); }
+    button:active:not(:disabled) { transform: translateY(1.5px); box-shadow: 0 1px 0 color-mix(in srgb, var(--primary) 65%, #000000); }
     button:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
 
     button.secondary {
       background: var(--surface-elevated); color: var(--text);
       text-shadow: none;
-      border: 1.5px solid var(--border); box-shadow: 0 2px 0 color-mix(in srgb, var(--border) 70%, transparent);
+      border: 1.5px solid var(--border); box-shadow: 0 2.5px 0 color-mix(in srgb, var(--border) 80%, transparent);
     }
     [data-theme="dark"] button.secondary {
-      background: #131f38;
+      background: #16223e;
       color: #ffffff;
-      border-color: #2b3d63;
-      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+      border-color: #2d416b;
+      box-shadow: 0 2.5px 0 rgba(0, 0, 0, 0.5);
     }
     button.secondary:hover:not(:disabled) {
       background: var(--primary-soft);
@@ -279,11 +277,11 @@
       display: inline-flex; align-items: center; gap: 8px;
       background: var(--accent-soft); color: var(--text);
       text-shadow: none;
-      border: 1.5px solid color-mix(in srgb, var(--accent-blend) 60%, var(--border));
-      padding: 10px 18px; border-radius: 14px; font-weight: 700; box-shadow: none;
+      border: 1.5px solid color-mix(in srgb, var(--accent-blend) 65%, var(--border));
+      padding: 10px 18px; border-radius: 16px; font-weight: 700; box-shadow: 0 2.5px 0 color-mix(in srgb, var(--accent-blend) 35%, transparent);
     }
     button.penalty-proof-btn:hover:not(:disabled) {
-      background: var(--accent-blend); color: #ffffff; border-color: var(--accent-blend);
+      background: var(--accent-blend); color: #1e293b; border-color: var(--accent-blend);
     }
 
     button.toggle-on {
@@ -296,21 +294,21 @@
 
     button.danger {
       background: color-mix(in srgb, var(--danger) 12%, var(--surface-elevated));
-      color: #dc2626; text-shadow: none;
+      color: #e11d48; text-shadow: none;
       border: 1.5px solid color-mix(in srgb, var(--danger) 35%, transparent);
       box-shadow: none;
     }
     [data-theme="dark"] button.danger {
-      background: rgba(239, 68, 68, 0.22);
+      background: rgba(244, 63, 94, 0.22);
       color: #ffffff;
-      border-color: rgba(248, 113, 113, 0.45);
+      border-color: rgba(251, 113, 133, 0.45);
     }
-    button.small { padding: 7px 13px; font-size: 12.5px; border-radius: 12px; }
+    button.small { padding: 7px 13px; font-size: 12.5px; border-radius: 13px; }
 
-    /* Lưới Bento riêng cho tab Phiên học trên màn hình rộng */
-    .bento-study-grid {
+    /* Bố cục bàn học: Chỉ số hiện tại đứng trước Bộ đếm phiên học */
+    .cute-desk-top {
       display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
+      grid-template-columns: 0.92fr 1.08fr;
       gap: 14px;
       align-items: start;
       margin-bottom: 14px;
@@ -322,20 +320,20 @@
     }
     .bento-tile {
       background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: 18px;
+      border: 1.5px solid var(--border);
+      border-radius: 22px;
       padding: 16px;
     }
     @media (max-width: 820px) {
-      .bento-study-grid {
+      .cute-desk-top {
         grid-template-columns: 1fr;
       }
     }
 
     .volume-box {
       background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: 18px;
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
       padding: 15px 16px;
       margin-bottom: 16px;
     }
@@ -344,10 +342,10 @@
       display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
       background: var(--surface-subtle);
       border: 1.5px solid var(--border);
-      border-radius: 18px; padding: 16px 18px; margin-bottom: 14px;
+      border-radius: 20px; padding: 16px 18px; margin-bottom: 14px;
     }
     .planner-progress-wrap {
-      width: 100%; height: 10px; border-radius: 999px;
+      width: 100%; height: 11px; border-radius: 999px;
       background: var(--border); overflow: hidden; margin-top: 8px;
     }
     .planner-progress-fill {
@@ -357,13 +355,13 @@
     }
     .planner-quick-add {
       background: var(--surface-subtle);
-      border: 1.5px dashed color-mix(in srgb, var(--primary) 36%, var(--border));
-      border-radius: 18px; padding: 16px;
+      border: 1.5px dashed color-mix(in srgb, var(--primary) 42%, var(--border));
+      border-radius: 20px; padding: 16px;
     }
     .task-item {
       display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-      padding: 14px 16px; border: 1px solid var(--border); border-left: 5px solid var(--primary);
-      border-radius: 16px; background: var(--surface-elevated); margin-top: 10px;
+      padding: 14px 16px; border: 1.5px solid var(--border); border-left: 5px solid var(--primary);
+      border-radius: 18px; background: var(--surface-elevated); margin-top: 10px;
     }
     .task-item.done { border-left-color: #22c55e; background: var(--surface-subtle); opacity: 0.9; }
     .task-title.done { text-decoration: line-through; color: var(--muted); }
@@ -385,10 +383,10 @@
     .exam-create-strip {
       background: var(--surface-subtle);
       border: 1.5px solid var(--border);
-      border-radius: 18px; padding: 16px;
+      border-radius: 20px; padding: 16px;
     }
     .exam-card {
-      border: 1px solid var(--border); border-radius: 18px; padding: 18px;
+      border: 1.5px solid var(--border); border-radius: 20px; padding: 18px;
       margin-top: 14px; background: var(--surface-elevated);
     }
     .exam-avg-pill {
@@ -402,19 +400,19 @@
       display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px;
     }
     .exam-score-chip {
-      background: var(--surface-subtle); border: 1px solid var(--border);
-      border-radius: 14px; padding: 12px 14px;
+      background: var(--surface-subtle); border: 1.5px solid var(--border);
+      border-radius: 16px; padding: 12px 14px;
     }
     .exam-mistake-box {
-      margin-top: 12px; padding: 14px; border-radius: 14px;
+      margin-top: 12px; padding: 14px; border-radius: 16px;
       background: var(--surface-subtle);
-      border: 1px solid color-mix(in srgb, var(--danger) 28%, var(--border));
+      border: 1.5px solid color-mix(in srgb, var(--danger) 28%, var(--border));
     }
 
     .exam-trend-strip {
       display: flex; gap: 12px; align-items: flex-end; overflow-x: auto;
       padding: 14px 16px; margin-bottom: 14px;
-      background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 18px;
+      background: var(--surface-subtle); border: 1.5px solid var(--border); border-radius: 20px;
       min-height: 128px;
     }
     .exam-trend-col {
@@ -422,7 +420,7 @@
       min-width: 76px; height: 98px; gap: 4px;
     }
     .exam-trend-bar {
-      width: 26px; border-radius: 8px 8px 4px 4px;
+      width: 26px; border-radius: 10px 10px 5px 5px;
       background: var(--primary);
       min-height: 8px;
     }
@@ -431,29 +429,29 @@
       display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; margin-bottom: 14px;
     }
     .subject-stat-chip {
-      background: var(--surface-subtle); border: 1px solid var(--border);
-      border-radius: 14px; padding: 12px 14px;
+      background: var(--surface-subtle); border: 1.5px solid var(--border);
+      border-radius: 16px; padding: 12px 14px;
     }
 
     .journal-composer {
       background: var(--surface-subtle);
       border: 1.5px solid var(--border);
-      border-radius: 18px; padding: 16px;
+      border-radius: 20px; padding: 16px;
     }
     .journal-dropzone {
-      border: 1.5px dashed color-mix(in srgb, var(--primary) 36%, var(--border));
-      border-radius: 14px; padding: 12px 14px; background: var(--surface-elevated);
+      border: 1.5px dashed color-mix(in srgb, var(--primary) 42%, var(--border));
+      border-radius: 16px; padding: 12px 14px; background: var(--surface-elevated);
     }
     .journal-filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .journal-chip-btn {
-      padding: 6px 14px; font-size: 12px; border-radius: 12px;
+      padding: 6px 14px; font-size: 12px; border-radius: 13px;
       background: var(--surface-elevated); color: var(--muted); border: 1.5px solid var(--border); box-shadow: none; text-shadow: none;
     }
     .journal-chip-btn.active {
       background: var(--primary); color: #ffffff; border-color: var(--primary);
     }
     .journal-entry-card {
-      border: 1px solid var(--border); border-radius: 18px; padding: 16px;
+      border: 1.5px solid var(--border); border-radius: 20px; padding: 16px;
       margin-top: 14px; background: var(--surface-elevated);
     }
     .journal-date-ribbon {
@@ -473,15 +471,15 @@
     }
     .badge-pill.owner {
       background: var(--accent-blend);
-      color: #111827;
+      color: #1e293b;
       border-color: transparent;
       text-shadow: none;
     }
 
     .proof-pending-item {
       display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-      padding: 12px 14px; border-radius: 14px;
-      border: 1px solid var(--border); background: var(--surface-elevated);
+      padding: 12px 14px; border-radius: 16px;
+      border: 1.5px solid var(--border); background: var(--surface-elevated);
       margin-bottom: 8px;
     }
     .proof-pending-item.active-proof {
@@ -491,19 +489,18 @@
       font-variant-numeric: tabular-nums; font-weight: 800; color: var(--pill-text);
     }
 
-    /* Thanh điều hướng kiểu Bento Dock gọn sắc */
     .tabs {
       display: flex; gap: 6px; overflow-x: auto; padding: 6px;
       margin-bottom: 14px;
       background: var(--surface-elevated);
       border: 1.5px solid var(--border);
-      border-radius: 18px; box-shadow: var(--shadow); scrollbar-width: none;
+      border-radius: 20px; box-shadow: var(--shadow); scrollbar-width: none;
     }
     .tabs::-webkit-scrollbar { display: none; }
 
     .tab-btn {
       background: transparent; color: var(--muted); white-space: nowrap; text-shadow: none;
-      border-radius: 13px; padding: 9px 14px; box-shadow: none;
+      border-radius: 14px; padding: 9px 14px; box-shadow: none;
     }
     [data-theme="dark"] .tab-btn { color: #cbd5e1; }
     .tab-btn:hover { background: var(--surface-subtle); color: var(--text); box-shadow: none; transform: none; }
@@ -511,18 +508,18 @@
       background: var(--primary);
       color: #ffffff;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-      box-shadow: 0 2px 0 color-mix(in srgb, var(--primary) 68%, #000000);
+      box-shadow: 0 2.5px 0 color-mix(in srgb, var(--primary) 65%, #000000);
     }
 
     .password-wrap { position: relative; display: flex; align-items: center; width: 100%; }
     .password-wrap input { padding-right: 54px; }
     .eye-btn {
       position: absolute; right: 6px; background: transparent; text-shadow: none;
-      color: var(--muted); padding: 6px 10px; font-size: 12.5px; border-radius: 10px; box-shadow: none;
+      color: var(--muted); padding: 6px 10px; font-size: 12.5px; border-radius: 11px; box-shadow: none;
     }
 
     .color-swatch {
-      width: 32px; height: 32px; border-radius: 10px;
+      width: 32px; height: 32px; border-radius: 11px;
       border: 2.5px solid var(--surface-elevated); box-shadow: 0 0 0 1.5px #94a3b8; padding: 0;
     }
     .color-swatch.active { box-shadow: 0 0 0 2.5px var(--text); transform: scale(1.06); }
@@ -531,20 +528,19 @@
     .stat-box {
       position: relative;
       background: var(--surface-elevated);
-      border: 1px solid var(--border); border-radius: 16px; padding: 14px;
+      border: 1.5px solid var(--border); border-radius: 18px; padding: 13px 14px;
       overflow: hidden;
     }
-    .stat-num { font-size: 22px; font-weight: 800; color: var(--text); letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+    .stat-num { font-size: 21px; font-weight: 800; color: var(--text); letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
     .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; font-weight: 600; }
 
-    /* Khung đồng hồ dạng thẻ nổi bật */
     .timer-panel {
       position: relative;
       overflow: hidden;
       isolation: isolate;
       background: var(--surface-elevated);
       border: 1.5px solid var(--border);
-      border-radius: 18px;
+      border-radius: 22px;
       padding: 18px;
     }
 
@@ -555,7 +551,7 @@
       z-index: -1;
       pointer-events: none;
       filter: blur(32px);
-      background: linear-gradient(105deg, transparent 20%, color-mix(in srgb, var(--primary) 13%, transparent) 45%, color-mix(in srgb, var(--accent-blend) 13%, transparent) 65%, transparent 85%);
+      background: linear-gradient(105deg, transparent 20%, color-mix(in srgb, var(--primary) 13%, transparent) 45%, color-mix(in srgb, var(--accent-blend) 15%, transparent) 65%, transparent 85%);
       animation: panelAtelierWash 28s ease-in-out infinite alternate;
     }
 
@@ -575,9 +571,9 @@
       color: var(--primary);
       margin: 10px 0 14px;
       padding: 12px 16px;
-      border-radius: 16px;
+      border-radius: 18px;
       background: var(--surface-subtle);
-      border: 1px solid var(--border);
+      border: 1.5px solid var(--border);
       letter-spacing: -0.03em;
     }
     [data-theme="dark"] .timer-display {
@@ -604,7 +600,7 @@
       width: 100%; max-width: 520px;
       background: var(--surface-elevated);
       border: 1.5px solid var(--border);
-      border-radius: 24px; padding: 28px 22px; box-shadow: var(--shadow-hover);
+      border-radius: 26px; padding: 28px 22px; box-shadow: var(--shadow-hover);
     }
 
     .focus-box::before {
@@ -632,14 +628,14 @@
     .mini-timer-fab {
       position: fixed; right: 16px; bottom: 16px; z-index: 940;
       display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px;
-      border-radius: 16px; background: var(--surface-elevated); color: var(--text); text-shadow: none;
+      border-radius: 18px; background: var(--surface-elevated); color: var(--text); text-shadow: none;
       border: 1.5px solid var(--primary); box-shadow: var(--shadow-hover); font-weight: 700;
     }
 
-    .divider { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+    .divider { border: none; border-top: 1.5px dashed var(--border); margin: 18px 0; }
 
     .logo-square {
-      width: 50px; height: 50px; border-radius: 15px;
+      width: 50px; height: 50px; border-radius: 17px;
       background: var(--primary-soft); color: var(--pill-text);
       border: 1.5px solid var(--border); display: grid; place-items: center;
       font-weight: 800; font-size: 22px; overflow: hidden; flex-shrink: 0;
@@ -647,39 +643,39 @@
     .logo-square img { width: 100%; height: 100%; object-fit: cover; }
 
     .journal-item {
-      border: 1px solid var(--border); border-radius: 16px; padding: 14px;
-      margin-top: 12px; background: var(--surface-subtle);
+      border: 1.5px solid var(--border); border-radius: 18px; padding: 14px;
+      margin-top: 12px; background: var(--surface-elevated);
     }
 
     .media-preview { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-    .media-preview img { width: 100%; max-height: 360px; object-fit: cover; border-radius: 14px; display: block; cursor: zoom-in; border: 1px solid var(--border); }
-    .media-preview video { width: 100%; max-height: 360px; border-radius: 14px; display: block; background: #090d16; border: 1px solid var(--border); }
+    .media-preview img { width: 100%; max-height: 360px; object-fit: cover; border-radius: 16px; display: block; cursor: zoom-in; border: 1.5px solid var(--border); }
+    .media-preview video { width: 100%; max-height: 360px; border-radius: 16px; display: block; background: #090d16; border: 1.5px solid var(--border); }
 
     .anon-name { filter: blur(var(--blur-amount)); }
     .status-msg { font-size: 13px; margin-top: 8px; color: var(--muted); min-height: 18px; }
 
-    .notice-banner { border-radius: 14px; padding: 12px 15px; margin-bottom: 12px; border: 1px solid var(--border); background: var(--surface-subtle); }
-    .notice-banner.danger { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
-    [data-theme="dark"] .notice-banner.danger { background: rgba(127, 29, 29, 0.35); border-color: rgba(248, 113, 113, 0.45); color: #ffffff; }
+    .notice-banner { border-radius: 16px; padding: 12px 15px; margin-bottom: 12px; border: 1.5px solid var(--border); background: var(--surface-subtle); }
+    .notice-banner.danger { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
+    [data-theme="dark"] .notice-banner.danger { background: rgba(159, 18, 57, 0.35); border-color: rgba(251, 113, 133, 0.45); color: #ffffff; }
     .notice-banner.ok { background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 32%, var(--border)); color: var(--text); }
 
     .avatar-circle {
-      width: 54px; height: 54px; border-radius: 16px;
+      width: 56px; height: 56px; border-radius: 18px;
       background: var(--primary-soft); color: var(--pill-text);
       border: 2px solid var(--primary); display: grid; place-items: center;
       font-weight: 800; font-size: 18px; overflow: hidden; flex-shrink: 0;
     }
-    .avatar-circle.lg { width: 72px; height: 72px; font-size: 22px; border-radius: 20px; }
+    .avatar-circle.lg { width: 72px; height: 72px; font-size: 22px; border-radius: 22px; }
     .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
 
     .chart-7d {
       display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end;
       height: 142px; padding: 14px 12px 10px; margin-bottom: 12px;
-      background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 18px;
+      background: var(--surface-subtle); border: 1.5px solid var(--border); border-radius: 20px;
     }
     .chart-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
     .chart-bar {
-      width: 100%; max-width: 24px; border-radius: 8px 8px 4px 4px;
+      width: 100%; max-width: 24px; border-radius: 10px 10px 5px 5px;
       background: var(--primary);
       min-height: 6px;
     }
@@ -688,17 +684,17 @@
     .rank-badge {
       display: inline-grid; place-items: center;
       min-width: 34px; height: 26px; padding: 0 8px;
-      border-radius: 10px; font-weight: 800; font-size: 12px;
+      border-radius: 11px; font-weight: 800; font-size: 12px;
       background: var(--surface-subtle); color: var(--text); border: 1px solid var(--border);
     }
-    .rank-badge.top-1 { background: #f59e0b; color: #111827; border-color: transparent; }
-    .rank-badge.top-2 { background: #cbd5e1; color: #111827; border-color: transparent; }
-    .rank-badge.top-3 { background: #d97706; color: #ffffff; border-color: transparent; }
+    .rank-badge.top-1 { background: #fbbf24; color: #1e293b; border-color: transparent; }
+    .rank-badge.top-2 { background: #cbd5e1; color: #1e293b; border-color: transparent; }
+    .rank-badge.top-3 { background: #f59e0b; color: #ffffff; border-color: transparent; }
 
-    .qr-card { background: #fff; color: #0f172a; border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
+    .qr-card { background: #fff; color: #1e293b; border: 1.5px solid var(--border); border-radius: 18px; padding: 14px; margin-bottom: 10px; }
     .qr-holder { display: flex; justify-content: center; margin-top: 8px; }
 
-    .crop-stage { position: relative; display: inline-block; max-width: 100%; background: #090d16; border-radius: 14px; overflow: hidden; user-select: none; touch-action: none; }
+    .crop-stage { position: relative; display: inline-block; max-width: 100%; background: #090d16; border-radius: 16px; overflow: hidden; user-select: none; touch-action: none; }
     .crop-stage img, .crop-stage video { display: block; max-width: 100%; max-height: 46vh; width: auto; height: auto; }
     .crop-box { position: absolute; border: 2px solid #ffffff; box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.52); cursor: move; }
     .crop-handle { position: absolute; right: -6px; bottom: -6px; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); border: 2px solid #fff; cursor: nwse-resize; }
@@ -709,10 +705,10 @@
     th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 800; }
 
     .lightbox { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.88); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
-    .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 14px; }
+    .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 16px; }
 
     .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 950; }
-    .modal-panel { width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; background: var(--surface-elevated); border: 1.5px solid var(--border); border-radius: 22px; padding: 22px; box-shadow: var(--shadow-hover); }
+    .modal-panel { width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; background: var(--surface-elevated); border: 1.5px solid var(--border); border-radius: 26px; padding: 22px; box-shadow: var(--shadow-hover); }
   </style>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -755,15 +751,15 @@
     <section id="authSection" class="card hero-header-card auth-box">
       <div class="between" style="margin-bottom: 12px;">
         <div class="row" style="margin-bottom: 0;">
-          <div class="logo-square" id="authLogoBox">📚</div>
+          <div class="logo-square" id="authLogoBox">✏️📖</div>
           <span class="badge-pill" id="authBrandBadge" style="margin-bottom: 0;">Personal Study Hub</span>
         </div>
         <div class="row" style="gap: 6px; margin-bottom: 0;">
           <button type="button" class="secondary small" id="authThemeQuickBtn" onclick="quickToggleThemeMode()">Tối</button>
         </div>
       </div>
-      <h1 id="authHeading">Chào mừng trở lại</h1>
-      <p>Đăng nhập tài khoản học tập để giữ chuỗi phiên học, ảnh minh chứng, kỳ thi và nhật ký ảnh/video.</p>
+      <h1 id="authHeading">Góc học tập nhỏ xinh</h1>
+      <p>Đăng nhập để giữ chuỗi ngày chăm chỉ, ảnh minh chứng, kỳ thi và nhật ký ảnh/video.</p>
 
       <div id="registerNickWrap" class="hidden" style="margin-bottom: 12px;">
         <label for="authNickname">Biệt danh</label>
@@ -799,10 +795,10 @@
     <section id="appSection" class="hidden">
       <div class="card hero-header-card">
         <div class="profile-hero-top">
-          <div class="avatar-circle" id="headerAvatar">📚</div>
+          <div class="avatar-circle" id="headerAvatar">✏️📖</div>
           <div class="profile-hero-info">
             <div class="row" style="gap: 6px; margin-bottom: 4px;">
-              <span class="badge-pill" id="headerBadge" style="margin-bottom: 0;">Học tập đều đặn · 🔥 0d</span>
+              <span class="badge-pill" id="headerBadge" style="margin-bottom: 0;">Góc học tập · 🔥 0d</span>
               <span class="badge-pill owner hidden" id="ownerBadge" style="margin-bottom: 0;">👑 CHỦ</span>
             </div>
             <h2 id="welcomeTitle">Xin chào</h2>
@@ -816,7 +812,7 @@
       </div>
 
       <div id="onboardingCard" class="card hidden">
-        <h3>Thiết lập lần đầu: Vai trò & Cách kích hoạt môn học</h3>
+        <h3>Thiết lập góc học tập đầu tiên</h3>
         <p>Chọn vai trò học tập và cách kích hoạt môn học khi bắt đầu phiên. Bạn luôn có thể đổi lại ở tab Cài đặt.</p>
         <div class="row" style="margin-bottom: 14px;">
           <button type="button" id="roleHsBtn" onclick="pickOnboardingRole('Học sinh')">Học sinh</button>
@@ -829,7 +825,7 @@
       </div>
 
       <div class="tabs" id="mainTabs">
-        <button type="button" class="tab-btn active" data-tab="studyTab" onclick="switchTab('studyTab', this)">Phiên học & Minh chứng</button>
+        <button type="button" class="tab-btn active" data-tab="studyTab" onclick="switchTab('studyTab', this)">Bàn học & Minh chứng</button>
         <button type="button" class="tab-btn" data-tab="dailyTasksTab" onclick="switchTab('dailyTasksTab', this)">Nhiệm vụ hằng ngày</button>
         <button type="button" class="tab-btn" data-tab="examsTab" onclick="switchTab('examsTab', this)">Thi cử & Lỗi sai</button>
         <button type="button" class="tab-btn" data-tab="journalTab" onclick="switchTab('journalTab', this)">Nhật ký ảnh / video</button>
@@ -840,10 +836,34 @@
       <div id="studyTab" class="card">
         <div id="studyAlerts"></div>
 
-        <div class="bento-study-grid">
+        <!-- Chỉ số hiện tại đặt TRƯỚC Bộ đếm phiên học -->
+        <div class="cute-desk-top">
+          <div class="bento-col-stack">
+            <div class="bento-tile">
+              <h3 style="margin: 0 0 10px;">✨ Chỉ số hiện tại</h3>
+              <div class="stats-grid">
+                <div class="stat-box"><div class="stat-num" id="statMinutes">0</div><div class="stat-label">Tổng phút tích lũy</div></div>
+                <div class="stat-box"><div class="stat-num" id="statStreak">🔥 0 ngày</div><div class="stat-label">Chuỗi liên tiếp</div></div>
+                <div class="stat-box"><div class="stat-num" id="statRestores">0</div><div class="stat-label">Lượt khôi phục chuỗi</div></div>
+                <div class="stat-box"><div class="stat-num" id="statProofs">0</div><div class="stat-label">Minh chứng đã nộp</div></div>
+              </div>
+            </div>
+
+            <div class="bento-tile">
+              <h3 style="margin: 0 0 8px;">🌱 Thử thách & Hình phạt</h3>
+              <div id="challengesList"></div>
+              <div class="row" style="margin-top: 12px;">
+                <button type="button" class="penalty-proof-btn" id="openPenaltyProofBtn" onclick="openPenaltyListModal()">
+                  <span>Danh sách phạt & Minh chứng</span>
+                  <span class="badge-pill" id="openPenaltyBadge" style="margin: 0;">0 chờ</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div class="timer-panel">
             <div class="between" style="margin-bottom: 8px;">
-              <h3 style="margin: 0;">Bộ đếm phiên học</h3>
+              <h3 style="margin: 0;">⏱️ Bộ đếm phiên học</h3>
               <div class="row" style="gap: 6px;">
                 <span class="badge-pill" id="checkinModeBadge" style="margin: 0;">Chọn trực tiếp</span>
                 <button type="button" class="secondary small" onclick="expandFocusOverlay()">Toàn màn hình</button>
@@ -883,33 +903,10 @@
             </div>
             <div id="timerHintStatus" class="status-msg" style="text-align: center;">Đếm theo thời gian thực kể cả khi tắt web/điện thoại. Chỉ cộng phút khi đủ ít nhất 1 phút thực tế.</div>
           </div>
-
-          <div class="bento-col-stack">
-            <div class="bento-tile">
-              <h3 style="margin: 0 0 10px;">Chỉ số hiện tại</h3>
-              <div class="stats-grid">
-                <div class="stat-box"><div class="stat-num" id="statMinutes">0</div><div class="stat-label">Tổng phút tích lũy</div></div>
-                <div class="stat-box"><div class="stat-num" id="statStreak">🔥 0 ngày</div><div class="stat-label">Chuỗi liên tiếp</div></div>
-                <div class="stat-box"><div class="stat-num" id="statRestores">0</div><div class="stat-label">Lượt khôi phục chuỗi</div></div>
-                <div class="stat-box"><div class="stat-num" id="statProofs">0</div><div class="stat-label">Minh chứng đã nộp</div></div>
-              </div>
-            </div>
-
-            <div class="bento-tile">
-              <h3 style="margin: 0 0 8px;">Thử thách & Hình phạt</h3>
-              <div id="challengesList"></div>
-              <div class="row" style="margin-top: 12px;">
-                <button type="button" class="penalty-proof-btn" id="openPenaltyProofBtn" onclick="openPenaltyListModal()">
-                  <span>Danh sách phạt & Minh chứng</span>
-                  <span class="badge-pill" id="openPenaltyBadge" style="margin: 0;">0 chờ</span>
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
 
         <div id="proofSubmissionCard" class="bento-tile hidden" style="margin-bottom: 14px;">
-          <h3 style="margin: 0 0 6px;">Nộp ảnh minh chứng phiên học (Hạn 24h)</h3>
+          <h3 style="margin: 0 0 6px;">📸 Nộp ảnh minh chứng phiên học (Hạn 24h)</h3>
           <p>Có thể chọn 1 hoặc nhiều ảnh cùng lúc để nộp nhanh cho phiên học. Quá 24 giờ chưa nộp ảnh minh chứng sẽ bị ghi nhận hình phạt học tập ngẫu nhiên.</p>
           <div id="proofCountdownBox" style="margin-bottom: 10px;"></div>
           <input id="proofNoteInput" type="text" placeholder="Ghi chú cho phiên học (VD: Xong 15 bài tập hàm số)..." style="margin-bottom: 10px;" />
@@ -919,7 +916,7 @@
         </div>
 
         <div class="bento-tile">
-          <h3 style="margin: 0 0 8px;">Lịch sử minh chứng đã nộp</h3>
+          <h3 style="margin: 0 0 8px;">🗂️ Lịch sử minh chứng đã nộp</h3>
           <div id="proofHistoryList"></div>
         </div>
       </div>
@@ -928,7 +925,7 @@
         <div class="planner-bar">
           <div>
             <div class="between" style="gap: 8px; justify-content: flex-start;">
-              <h3 style="margin: 0;">Kế hoạch nhiệm vụ theo ngày</h3>
+              <h3 style="margin: 0;">📝 Kế hoạch nhiệm vụ theo ngày</h3>
               <span class="badge-pill" id="taskProgressBadge" style="margin: 0;">0 / 0 đã làm (0%)</span>
             </div>
             <div id="taskListHeading" style="font-size: 13px; color: var(--muted); margin-top: 2px;">Nhiệm vụ hôm nay</div>
@@ -975,11 +972,11 @@
       <div id="examsTab" class="card hidden">
         <div id="nearestExamBanner"></div>
 
-        <h3 style="margin-bottom: 8px;">Biểu đồ điểm trung bình qua các kỳ thi</h3>
+        <h3 style="margin-bottom: 8px;">📊 Biểu đồ điểm trung bình qua các kỳ thi</h3>
         <div class="exam-trend-strip" id="examTrendChart"></div>
 
         <div class="exam-create-strip">
-          <h3 style="margin: 0 0 10px;">Lên lịch kỳ thi mới</h3>
+          <h3 style="margin: 0 0 10px;">🎯 Lên lịch kỳ thi mới</h3>
           <div class="row" style="margin-bottom: 10px;">
             <input id="examNameInput" type="text" placeholder="Tên kỳ thi (VD: Giữa kỳ 1, Thi thử...)" style="flex: 2; min-width: 190px;" />
             <input id="examDateInput" type="date" style="flex: 1; min-width: 145px;" />
@@ -1003,7 +1000,7 @@
 
       <div id="journalTab" class="card hidden">
         <div class="journal-composer">
-          <h3 style="margin: 0 0 10px;">Ghi chép nhật ký & Kỷ niệm</h3>
+          <h3 style="margin: 0 0 10px;">📓 Ghi chép nhật ký & Kỷ niệm</h3>
           <input id="journalTitleInput" type="text" placeholder="Tiêu đề nhật ký hôm nay..." style="margin-bottom: 10px;" />
           <textarea id="journalContentInput" placeholder="Viết cảm nghĩ, bài học hoặc khoảnh khắc đáng nhớ..." style="margin-bottom: 10px;"></textarea>
           <div class="row" style="margin-bottom: 12px;">
@@ -1034,7 +1031,7 @@
 
       <div id="boardTab" class="card hidden">
         <div class="between" style="margin-bottom: 8px;">
-          <h3>Bảng xếp hạng phút học</h3>
+          <h3>🏆 Bảng xếp hạng phút học</h3>
           <div class="row">
             <button type="button" class="secondary small" id="toggleAnonBtn" onclick="toggleAnonymousMode()">Ẩn tên</button>
             <button type="button" class="secondary small" onclick="loadLeaderboard()">Làm mới</button>
@@ -1064,7 +1061,7 @@
       </div>
 
       <div id="settingsTab" class="card hidden">
-        <h3>Âm thanh bấm nút & Âm lượng</h3>
+        <h3>🔊 Âm thanh bấm nút & Âm lượng</h3>
         <div class="volume-box">
           <div class="between" style="margin-bottom: 8px;">
             <label for="volumeSlider" style="margin: 0; font-size: 13.5px;">Âm lượng tiếng bấm nút</label>
@@ -1079,9 +1076,9 @@
 
         <hr class="divider" />
 
-        <h3>Thông tin hiển thị, Chế độ sáng/tối & Màu chủ đạo</h3>
+        <h3>🎨 Thông tin hiển thị, Chế độ sáng/tối & Màu chủ đạo</h3>
         <div class="row" style="margin-bottom: 14px; gap: 14px;">
-          <div class="avatar-circle lg" id="settingsAvatar">📚</div>
+          <div class="avatar-circle lg" id="settingsAvatar">✏️📖</div>
           <div style="flex: 1; min-width: 200px;">
             <label for="avatarFileInput">Ảnh đại diện (tải qua Cloudinary)</label>
             <input id="avatarFileInput" type="file" accept="image/*" onchange="handleAvatarUpload(event)" />
@@ -1123,25 +1120,25 @@
         <div style="margin-bottom: 14px;">
           <label>1. Màu chủ đạo (nút, đồng hồ & dải loang chính)</label>
           <div class="row" id="colorSwatches" style="margin-top: 6px;">
-            <button type="button" class="color-swatch active" data-color="#2563eb" style="background: #2563eb;" onclick="selectThemeColor('#2563eb', this)" aria-label="Xanh dương"></button>
-            <button type="button" class="color-swatch" data-color="#0d9488" style="background: #0d9488;" onclick="selectThemeColor('#0d9488', this)" aria-label="Xanh ngọc"></button>
-            <button type="button" class="color-swatch" data-color="#7c3aed" style="background: #7c3aed;" onclick="selectThemeColor('#7c3aed', this)" aria-label="Tím"></button>
-            <button type="button" class="color-swatch" data-color="#db2777" style="background: #db2777;" onclick="selectThemeColor('#db2777', this)" aria-label="Hồng"></button>
-            <button type="button" class="color-swatch" data-color="#ea580c" style="background: #ea580c;" onclick="selectThemeColor('#ea580c', this)" aria-label="Cam"></button>
+            <button type="button" class="color-swatch active" data-color="#3b82f6" style="background: #3b82f6;" onclick="selectThemeColor('#3b82f6', this)" aria-label="Xanh dương"></button>
+            <button type="button" class="color-swatch" data-color="#14b8a6" style="background: #14b8a6;" onclick="selectThemeColor('#14b8a6', this)" aria-label="Xanh ngọc"></button>
+            <button type="button" class="color-swatch" data-color="#8b5cf6" style="background: #8b5cf6;" onclick="selectThemeColor('#8b5cf6', this)" aria-label="Tím"></button>
+            <button type="button" class="color-swatch" data-color="#ec4899" style="background: #ec4899;" onclick="selectThemeColor('#ec4899', this)" aria-label="Hồng"></button>
+            <button type="button" class="color-swatch" data-color="#f97316" style="background: #f97316;" onclick="selectThemeColor('#f97316', this)" aria-label="Cam"></button>
             <button type="button" class="color-swatch" data-color="#ffffff" style="background: #ffffff;" onclick="selectThemeColor('#ffffff', this)" aria-label="Trắng"></button>
-            <input id="customColorPicker" type="color" value="#2563eb" style="width: 42px; height: 32px; padding: 2px; border-radius: 10px;" oninput="selectThemeColor(this.value, null)" aria-label="Màu chủ đạo tùy chỉnh" />
+            <input id="customColorPicker" type="color" value="#3b82f6" style="width: 42px; height: 32px; padding: 2px; border-radius: 11px;" oninput="selectThemeColor(this.value, null)" aria-label="Màu chủ đạo tùy chỉnh" />
           </div>
         </div>
 
         <div style="margin-bottom: 16px;">
           <label>2. Màu loang phụ (pha cùng màu chủ đạo trên dải ánh sáng nền)</label>
           <div class="row" id="accentSwatches" style="margin-top: 6px;">
-            <button type="button" class="color-swatch active" data-accent="#f59e0b" style="background: #f59e0b;" onclick="selectAccentColor('#f59e0b', this)" aria-label="Hổ phách"></button>
-            <button type="button" class="color-swatch" data-accent="#06b6d4" style="background: #06b6d4;" onclick="selectAccentColor('#06b6d4', this)" aria-label="Ngọc lam"></button>
-            <button type="button" class="color-swatch" data-accent="#a855f7" style="background: #a855f7;" onclick="selectAccentColor('#a855f7', this)" aria-label="Tím oải hương"></button>
-            <button type="button" class="color-swatch" data-accent="#f43f5e" style="background: #f43f5e;" onclick="selectAccentColor('#f43f5e', this)" aria-label="Hồng san hô"></button>
-            <button type="button" class="color-swatch" data-accent="#10b981" style="background: #10b981;" onclick="selectAccentColor('#10b981', this)" aria-label="Xanh bạc hà"></button>
-            <input id="customAccentPicker" type="color" value="#f59e0b" style="width: 42px; height: 32px; padding: 2px; border-radius: 10px;" oninput="selectAccentColor(this.value, null)" aria-label="Màu loang phụ tùy chỉnh" />
+            <button type="button" class="color-swatch active" data-accent="#fbbf24" style="background: #fbbf24;" onclick="selectAccentColor('#fbbf24', this)" aria-label="Hổ phách"></button>
+            <button type="button" class="color-swatch" data-accent="#22d3ee" style="background: #22d3ee;" onclick="selectAccentColor('#22d3ee', this)" aria-label="Ngọc lam"></button>
+            <button type="button" class="color-swatch" data-accent="#c084fc" style="background: #c084fc;" onclick="selectAccentColor('#c084fc', this)" aria-label="Tím oải hương"></button>
+            <button type="button" class="color-swatch" data-accent="#fb7185" style="background: #fb7185;" onclick="selectAccentColor('#fb7185', this)" aria-label="Hồng san hô"></button>
+            <button type="button" class="color-swatch" data-accent="#34d399" style="background: #34d399;" onclick="selectAccentColor('#34d399', this)" aria-label="Xanh bạc hà"></button>
+            <input id="customAccentPicker" type="color" value="#fbbf24" style="width: 42px; height: 32px; padding: 2px; border-radius: 11px;" oninput="selectAccentColor(this.value, null)" aria-label="Màu loang phụ tùy chỉnh" />
           </div>
         </div>
 
@@ -1150,7 +1147,7 @@
 
         <hr class="divider" />
 
-        <h3>Sao lưu & Khôi phục dữ liệu cá nhân (JSON)</h3>
+        <h3>💾 Sao lưu & Khôi phục dữ liệu cá nhân (JSON)</h3>
         <div class="row" style="margin-bottom: 12px;">
           <button type="button" class="secondary small" onclick="exportUserBackupJson()">Tải bản sao lưu JSON</button>
           <label style="margin: 0; width: auto;">
@@ -1160,7 +1157,7 @@
 
         <hr class="divider" />
 
-        <h3>Mã QR kích hoạt môn học</h3>
+        <h3>📱 Mã QR kích hoạt môn học</h3>
         <div class="row" style="margin-bottom: 12px;">
           <input id="newSubjectNameInput" type="text" placeholder="Tên môn học mới (VD: Vật lý 12, Anh văn...)" style="flex: 2; min-width: 200px;" />
           <button type="button" class="secondary small" onclick="addPersonalSubject()">+ Thêm môn riêng</button>
@@ -1175,7 +1172,7 @@
           <div style="margin-bottom: 14px;">
             <label style="margin-bottom: 8px;">Logo web (chỉ dành cho 👑 Chủ · Favicon & Icon ghim màn hình)</label>
             <div class="row" style="gap: 14px;">
-              <div class="logo-square" id="ownerLogoPreview">📚</div>
+              <div class="logo-square" id="ownerLogoPreview">✏️📖</div>
               <div style="flex: 1; min-width: 210px;">
                 <input id="siteLogoFileInput" type="file" accept="image/*" onchange="handleSiteLogoUpload(event)" />
               </div>
@@ -1202,7 +1199,7 @@
 
         <hr class="divider" />
 
-        <h3>Đổi mật khẩu tài khoản</h3>
+        <h3>🔐 Đổi mật khẩu tài khoản</h3>
         <p>Nhập mật khẩu hiện tại để xác thực trước khi đặt mật khẩu mới (ít nhất 6 ký tự).</p>
         <div class="row" style="margin-bottom: 10px;">
           <div style="flex: 1; min-width: 190px;">
@@ -1232,7 +1229,7 @@
 
         <hr class="divider" />
 
-        <h3>Tài khoản</h3>
+        <h3>⚙️ Tài khoản</h3>
         <div class="row">
           <button type="button" class="danger small" onclick="handleSignOut()">Đăng xuất</button>
           <button type="button" class="danger small" id="deleteAccountBtn" onclick="handleDeleteAccount()">Xóa tài khoản vĩnh viễn</button>
@@ -1270,7 +1267,7 @@
     const THEME_PREF_STORAGE_KEY = "psh_theme_mode";
     const CLICK_SOUND_PREF_STORAGE_KEY = "psh_click_sound_enabled";
     const VOLUME_PREF_STORAGE_KEY = "psh_volume_pct";
-    const DEFAULT_LOGO_SVG = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='26' fill='%232563eb'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white'>📚</text></svg>";
+    const DEFAULT_LOGO_SVG = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%233b82f6'/><text x='50' y='67' font-size='52' text-anchor='middle' fill='white'>✏️📖</text></svg>";
     const DEFAULT_SHARED_SUBJECTS = [
       { name: "Toán học", code: "TOAN-01" },
       { name: "Tiếng Anh", code: "ANH-02" },
@@ -1663,8 +1660,8 @@
         avatarUrl: "",
         learnerType: "",
         checkinMethod: "",
-        themeColor: "#2563eb",
-        accentColor: "#f59e0b",
+        themeColor: "#3b82f6",
+        accentColor: "#fbbf24",
         themeMode: safeStorageGet(THEME_PREF_STORAGE_KEY) || "light",
         anonymousBoard: false,
         totalMinutes: 0,
@@ -2115,7 +2112,7 @@
 
       const authBox = document.getElementById("authLogoBox");
       const ownerBox = document.getElementById("ownerLogoPreview");
-      const htmlContent = url ? `<img src="${escapeHtml(url)}" alt="Logo web" />` : "📚";
+      const htmlContent = url ? `<img src="${escapeHtml(url)}" alt="Logo web" />` : "✏️📖";
       if (authBox) authBox.innerHTML = htmlContent;
       if (ownerBox) ownerBox.innerHTML = htmlContent;
     }
@@ -2201,7 +2198,7 @@
             <button type="button" class="secondary small" onclick="resetCropBox()">Toàn khung</button>
           </div>
 
-          <div style="text-align: center; margin-bottom: 12px; padding: 6px; background: var(--surface-subtle); border-radius: 14px; border: 1px solid var(--border);">
+          <div style="text-align: center; margin-bottom: 12px; padding: 6px; background: var(--surface-subtle); border-radius: 16px; border: 1.5px solid var(--border);">
             <div class="crop-stage" id="cropStage">
               ${isVideo
                 ? `<video id="cropMediaEl" src="${objectUrl}" controls playsinline preload="metadata"></video>`
@@ -2212,7 +2209,7 @@
           </div>
 
           ${isVideo ? `
-            <div id="videoTrimBox" style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px;">
+            <div id="videoTrimBox" style="background: var(--surface-subtle); border: 1.5px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 12px;">
               <div class="between" style="margin-bottom: 8px;">
                 <strong style="font-size: 13px;">Cắt độ dài video (giữ âm thanh)</strong>
                 <span id="trimDurationLabel" style="font-size: 12px; color: var(--muted);">Đang tải thời lượng...</span>
@@ -2554,7 +2551,7 @@
     function toggleAuthMode() {
       isSignUpMode = !isSignUpMode;
       document.getElementById("registerNickWrap").classList.toggle("hidden", !isSignUpMode);
-      document.getElementById("authHeading").textContent = isSignUpMode ? "Tạo tài khoản mới" : "Chào mừng trở lại";
+      document.getElementById("authHeading").textContent = isSignUpMode ? "Tạo tài khoản mới" : "Góc học tập nhỏ xinh";
       document.getElementById("signInBtn").textContent = isSignUpMode ? "Tạo tài khoản" : "Đăng nhập";
       document.getElementById("toggleSignUpBtn").textContent = isSignUpMode ? "Đã có tài khoản" : "Đăng ký";
       document.getElementById("authStatus").textContent = "";
@@ -2659,7 +2656,7 @@
     }
 
     function applyThemeColor(color) {
-      const validColor = /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#2563eb";
+      const validColor = /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#3b82f6";
       userState.themeColor = validColor;
       document.documentElement.style.setProperty("--primary", validColor);
       if (isLightHexColor(validColor)) {
@@ -2681,7 +2678,7 @@
     }
 
     function applyAccentColor(color) {
-      const validColor = /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#f59e0b";
+      const validColor = /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#fbbf24";
       userState.accentColor = validColor;
       document.documentElement.style.setProperty("--accent-blend", validColor);
       const picker = document.getElementById("customAccentPicker");
@@ -2729,7 +2726,7 @@
       if (avatarUrl && /^https?:\/\//i.test(avatarUrl)) {
         el.innerHTML = `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(name)}" />`;
       } else {
-        el.textContent = (String(name || "📚").trim().charAt(0) || "📚").toUpperCase();
+        el.textContent = (String(name || "✏️").trim().charAt(0) || "✏️").toUpperCase();
       }
     }
 
@@ -3125,7 +3122,7 @@
       if (!Array.isArray(userState.penaltyHistory)) userState.penaltyHistory = [];
       if (!userState.displayName) userState.displayName = (currentUser.email || "Học viên").split("@")[0];
       if (!userState.themeMode) userState.themeMode = safeStorageGet(THEME_PREF_STORAGE_KEY) || "light";
-      if (!userState.accentColor) userState.accentColor = "#f59e0b";
+      if (!userState.accentColor) userState.accentColor = "#fbbf24";
 
       userState.timer = {
         running: Boolean(userState.timer?.running),
@@ -3162,8 +3159,8 @@
       syncAudioControlsUI();
       syncAnonymousUI();
       applyThemeMode(userState.themeMode);
-      applyThemeColor(userState.themeColor || "#2563eb");
-      applyAccentColor(userState.accentColor || "#f59e0b");
+      applyThemeColor(userState.themeColor || "#3b82f6");
+      applyAccentColor(userState.accentColor || "#fbbf24");
 
       updateStatsUI();
       renderProofSubmissionSection();
@@ -4188,8 +4185,8 @@
       userState.themeMode = document.getElementById("themeModeSelect").value || "light";
 
       applyThemeMode(userState.themeMode);
-      applyThemeColor(userState.themeColor || "#2563eb");
-      applyAccentColor(userState.accentColor || "#f59e0b");
+      applyThemeColor(userState.themeColor || "#3b82f6");
+      applyAccentColor(userState.accentColor || "#fbbf24");
 
       document.getElementById("welcomeTitle").textContent = `Xin chào, ${userState.displayName}`;
       fitWelcomeTitleSize();
