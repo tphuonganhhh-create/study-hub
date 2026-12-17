@@ -8,7 +8,7 @@
   <title>Personal Study Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link id="dynamic-favicon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%233b82f6'/><text x='50' y='67' font-size='52' text-anchor='middle' fill='white'>✏️📖</text></svg>" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%233b82f6'/><text x='50' y='67' font-size='52' text-anchor='middle' fill='white'>✏️📖</text></svg>" />
   <style>
@@ -86,6 +86,7 @@
     body {
       margin: 0;
       font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-weight: 400;
       background-color: var(--bg);
       background-image:
         linear-gradient(to right, color-mix(in srgb, var(--primary) 9%, transparent) 1px, transparent 1px),
@@ -195,27 +196,14 @@
     }
 
     .profile-hero-info h2 {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      font-weight: 600;
       font-size: clamp(18px, 4.6vw, 24px);
       line-height: 1.25;
       margin: 0 0 3px 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-    }
-
-    .desk-vibe-strip {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--pill-text);
-      background: var(--primary-soft);
-      border: 1px dashed color-mix(in srgb, var(--primary) 45%, var(--border));
-      padding: 4px 12px;
-      border-radius: 999px;
-      margin-bottom: 10px;
     }
 
     .profile-hero-actions {
@@ -232,38 +220,38 @@
     .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 
     h1 {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
       margin: 0 0 6px 0;
-      font-size: 28px;
+      font-size: 27px;
       letter-spacing: -0.015em;
-      font-weight: 700;
+      font-weight: 600;
     }
     h2 {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
       margin: 0 0 4px 0;
-      font-size: 21px;
+      font-size: 20px;
       letter-spacing: -0.015em;
-      font-weight: 700;
+      font-weight: 600;
     }
     h3 {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
       margin: 0 0 10px 0;
-      font-size: 17px;
+      font-size: 16.5px;
       font-weight: 600;
       letter-spacing: -0.01em;
     }
 
-    p { margin: 0 0 12px 0; color: var(--muted); font-size: 14px; }
+    p { margin: 0 0 12px 0; color: var(--muted); font-size: 14px; font-weight: 400; }
 
     label {
-      display: block; font-size: 12px; font-weight: 700;
-      color: var(--text); opacity: 0.92; margin-bottom: 6px;
+      display: block; font-size: 12px; font-weight: 500;
+      color: var(--text); opacity: 0.9; margin-bottom: 6px;
     }
 
     input, select, textarea {
       width: 100%; padding: 10.5px 14px;
       border: 1.5px solid var(--border); border-radius: 17px;
-      font-size: 14px; font-family: inherit;
+      font-size: 14px; font-weight: 400; font-family: inherit;
       background: var(--surface-subtle); color: var(--text);
       transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
     }
@@ -279,7 +267,7 @@
 
     button {
       border: none; border-radius: 18px; padding: 10px 18px;
-      font-size: 13.5px; font-weight: 700; cursor: pointer;
+      font-size: 13.5px; font-weight: 500; cursor: pointer;
       font-family: inherit;
       background: var(--primary);
       color: #ffffff;
@@ -316,7 +304,7 @@
       background: var(--accent-soft); color: var(--text);
       text-shadow: none;
       border: 1.5px solid color-mix(in srgb, var(--accent-blend) 65%, var(--border));
-      padding: 10px 18px; border-radius: 18px; font-weight: 700; box-shadow: 0 3px 0 color-mix(in srgb, var(--accent-blend) 40%, transparent);
+      padding: 10px 18px; border-radius: 18px; font-weight: 500; box-shadow: 0 3px 0 color-mix(in srgb, var(--accent-blend) 40%, transparent);
     }
     button.penalty-proof-btn:hover:not(:disabled) {
       background: var(--accent-blend); color: #1e293b; border-color: var(--accent-blend);
@@ -392,7 +380,7 @@
     .task-item.done { border-left-color: #22c55e; background: var(--surface-subtle); opacity: 0.9; }
     .task-title.done { text-decoration: line-through; color: var(--muted); }
     .task-tag {
-      display: inline-block; font-size: 11px; font-weight: 700;
+      display: inline-block; font-size: 11px; font-weight: 500;
       padding: 2px 10px; border-radius: 999px;
       background: var(--primary-soft); color: var(--pill-text); margin-left: 6px;
     }
@@ -417,7 +405,7 @@
       box-shadow: 0 3px 0 color-mix(in srgb, var(--border) 60%, transparent);
     }
     .exam-avg-pill {
-      padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 13px;
+      padding: 6px 14px; border-radius: 999px; font-weight: 600; font-size: 13px;
       font-variant-numeric: tabular-nums;
       background: var(--accent-soft);
       color: var(--text);
@@ -483,7 +471,7 @@
       box-shadow: 0 3px 0 color-mix(in srgb, var(--border) 60%, transparent);
     }
     .journal-date-ribbon {
-      display: inline-block; font-size: 11px; font-weight: 700;
+      display: inline-block; font-size: 11px; font-weight: 500;
       padding: 3px 12px; border-radius: 999px;
       background: var(--primary-soft); color: var(--pill-text); margin-bottom: 6px;
     }
@@ -495,7 +483,7 @@
       padding: 4px 12px; border-radius: 999px;
       background: var(--primary-soft); color: var(--pill-text);
       border: 1.5px solid color-mix(in srgb, var(--primary) 36%, var(--border));
-      font-size: 12px; font-weight: 700; margin-bottom: 10px;
+      font-size: 12px; font-weight: 500; margin-bottom: 10px;
     }
     .badge-pill.owner {
       background: var(--accent-blend);
@@ -514,7 +502,7 @@
       border-color: var(--primary); background: var(--primary-soft);
     }
     .proof-countdown-clock {
-      font-variant-numeric: tabular-nums; font-weight: 800; color: var(--pill-text);
+      font-variant-numeric: tabular-nums; font-weight: 600; color: var(--pill-text);
     }
 
     .tabs {
@@ -562,10 +550,10 @@
     }
     .stat-num {
       font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
-      font-size: 22px; font-weight: 700; color: var(--text);
-      letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+      font-size: 21px; font-weight: 500; color: var(--text);
+      letter-spacing: -0.015em; font-variant-numeric: tabular-nums;
     }
-    .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+    .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; font-weight: 400; }
 
     .timer-panel {
       position: relative;
@@ -601,7 +589,7 @@
       display: block;
       text-align: center;
       font-size: clamp(42px, 7.2vw, 54px);
-      font-weight: 700;
+      font-weight: 500;
       font-variant-numeric: tabular-nums;
       color: var(--primary);
       margin: 10px 0 14px;
@@ -609,7 +597,7 @@
       border-radius: 22px;
       background: var(--surface-subtle);
       border: 2px dashed color-mix(in srgb, var(--primary) 42%, var(--border));
-      letter-spacing: -0.02em;
+      letter-spacing: -0.015em;
     }
     [data-theme="dark"] .timer-display {
       color: var(--primary-pastel);
@@ -653,8 +641,8 @@
 
     .focus-timer-display {
       font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
-      font-size: clamp(54px, 14vw, 88px); font-weight: 700; font-variant-numeric: tabular-nums;
-      color: var(--primary); line-height: 1.05; margin: 14px 0 20px; letter-spacing: -0.02em;
+      font-size: clamp(54px, 14vw, 88px); font-weight: 500; font-variant-numeric: tabular-nums;
+      color: var(--primary); line-height: 1.05; margin: 14px 0 20px; letter-spacing: -0.015em;
     }
     [data-theme="dark"] .focus-timer-display {
       color: var(--primary-pastel);
@@ -665,7 +653,7 @@
       position: fixed; right: 16px; bottom: 16px; z-index: 940;
       display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px;
       border-radius: 999px; background: var(--surface-elevated); color: var(--text); text-shadow: none;
-      border: 2px solid var(--primary); box-shadow: var(--shadow-hover); font-weight: 700;
+      border: 2px solid var(--primary); box-shadow: var(--shadow-hover); font-weight: 500;
     }
 
     .divider { border: none; border-top: 2px dashed var(--border); margin: 18px 0; }
@@ -674,7 +662,7 @@
       width: 52px; height: 52px; border-radius: 18px;
       background: var(--accent-soft); color: var(--text);
       border: 2px solid var(--border); display: grid; place-items: center;
-      font-weight: 800; font-size: 22px; overflow: hidden; flex-shrink: 0;
+      font-weight: 600; font-size: 22px; overflow: hidden; flex-shrink: 0;
       box-shadow: 0 3px 0 color-mix(in srgb, var(--border) 75%, transparent);
     }
     .logo-square img { width: 100%; height: 100%; object-fit: cover; }
@@ -689,7 +677,7 @@
     .media-preview video { width: 100%; max-height: 360px; border-radius: 18px; display: block; background: #090d16; border: 1.5px solid var(--border); }
 
     .anon-name { filter: blur(var(--blur-amount)); }
-    .status-msg { font-size: 13px; margin-top: 8px; color: var(--muted); min-height: 18px; }
+    .status-msg { font-size: 13px; margin-top: 8px; color: var(--muted); min-height: 18px; font-weight: 400; }
 
     .notice-banner { border-radius: 18px; padding: 12px 15px; margin-bottom: 12px; border: 1.5px solid var(--border); background: var(--surface-subtle); }
     .notice-banner.danger { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
@@ -700,7 +688,7 @@
       width: 58px; height: 58px; border-radius: 20px;
       background: var(--primary-soft); color: var(--pill-text);
       border: 2px solid var(--primary); display: grid; place-items: center;
-      font-weight: 800; font-size: 18px; overflow: hidden; flex-shrink: 0;
+      font-weight: 600; font-size: 18px; overflow: hidden; flex-shrink: 0;
       box-shadow: 0 3px 0 color-mix(in srgb, var(--primary) 28%, var(--border));
     }
     .avatar-circle.lg { width: 74px; height: 74px; font-size: 22px; border-radius: 24px; }
@@ -717,12 +705,12 @@
       background: linear-gradient(180deg, var(--primary), var(--accent-blend));
       min-height: 6px;
     }
-    .chart-lbl { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 700; }
+    .chart-lbl { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 500; }
 
     .rank-badge {
       display: inline-grid; place-items: center;
       min-width: 34px; height: 26px; padding: 0 8px;
-      border-radius: 12px; font-weight: 800; font-size: 12px;
+      border-radius: 12px; font-weight: 600; font-size: 12px;
       background: var(--surface-subtle); color: var(--text); border: 1px solid var(--border);
     }
     .rank-badge.top-1 { background: #fbbf24; color: #1e293b; border-color: transparent; }
@@ -740,7 +728,7 @@
     .hidden { display: none !important; }
     table { width: 100%; border-collapse: collapse; }
     th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); font-size: 14px; font-variant-numeric: tabular-nums; }
-    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 800; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
 
     .lightbox { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.88); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
     .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 18px; }
@@ -767,7 +755,7 @@
         <span class="badge-pill" id="focusLockBadge" style="margin: 0;">Đang chạy tới khi hoàn thành</span>
         <button type="button" class="secondary small" onclick="minimizeFocusOverlay()">Thu nhỏ xem web</button>
       </div>
-      <div id="focusSubjectLabel" style="font-size: 18px; font-weight: 800; margin-top: 8px;">Phiên học</div>
+      <div id="focusSubjectLabel" style="font-size: 18px; font-weight: 600; margin-top: 8px;">Phiên học</div>
       <div id="focusElapsedLabel" style="font-size: 13px; color: var(--muted);">Đã học: 0 phút 00 giây</div>
 
       <div class="focus-timer-display" id="focusTimerDisplay">25:00</div>
@@ -787,7 +775,6 @@
 
   <div class="container">
     <section id="authSection" class="card hero-header-card auth-box">
-      <div class="desk-vibe-strip">Bàn học sticker · ✏️ 📖 📐 ✨</div>
       <div class="between" style="margin-bottom: 12px;">
         <div class="row" style="margin-bottom: 0;">
           <div class="logo-square" id="authLogoBox">✏️📖</div>
@@ -833,7 +820,6 @@
 
     <section id="appSection" class="hidden">
       <div class="card hero-header-card">
-        <div class="desk-vibe-strip">Góc học tập sticker · ✏️ 📖 📐 ✨</div>
         <div class="profile-hero-top">
           <div class="avatar-circle" id="headerAvatar">✏️📖</div>
           <div class="profile-hero-info">
@@ -1024,7 +1010,7 @@
         </div>
 
         <div class="between" style="margin-top: 14px;">
-          <span style="font-size: 13px; color: var(--muted); font-weight: 700;">Bộ lọc sổ tay lỗi sai</span>
+          <span style="font-size: 13px; color: var(--muted); font-weight: 500;">Bộ lọc sổ tay lỗi sai</span>
           <select id="mistakeFilterSelect" onchange="renderExams()" style="width: auto; padding: 7px 14px; font-size: 13px;">
             <option value="all">Lỗi sai: Tất cả</option>
             <option value="undone">Lỗi sai: Chưa ôn</option>
@@ -1684,7 +1670,7 @@
         return `
           <div class="task-item ${isDone ? "done" : ""}">
             <div style="flex: 1; min-width: 200px;">
-              <div class="task-title ${isDone ? "done" : ""}" style="font-weight: 600; font-size: 15px;">
+              <div class="task-title ${isDone ? "done" : ""}" style="font-weight: 500; font-size: 15px;">
                 ${escapeHtml(t.title)}
                 ${t.subject ? `<span class="task-tag">${escapeHtml(t.subject)}</span>` : ""}
               </div>
@@ -3673,7 +3659,7 @@
               ${(ex.subjects || []).map(s => `
                 <div class="exam-score-chip">
                   <div style="font-size: 12px; color: var(--muted);">${escapeHtml(s.name)}</div>
-                  <div style="font-size: 17px; font-weight: 800; margin: 2px 0;">${s.score} <span style="font-size: 12px; font-weight: 500; color: var(--muted);">điểm</span></div>
+                  <div style="font-size: 17px; font-weight: 600; margin: 2px 0;">${s.score} <span style="font-size: 12px; font-weight: 400; color: var(--muted);">điểm</span></div>
                   <div class="row" style="gap: 4px; margin-top: 6px;">
                     <button type="button" class="secondary small" style="padding: 4px 8px; font-size: 11px;" onclick="editExamScore('${escapeJs(ex.id)}', '${escapeJs(s.id)}')">Sửa</button>
                     <button type="button" class="danger small" style="padding: 4px 8px; font-size: 11px;" onclick="deleteExamScore('${escapeJs(ex.id)}', '${escapeJs(s.id)}')">Xóa</button>
@@ -3683,7 +3669,7 @@
             </div>
 
             <div class="exam-mistake-box">
-              <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px;">Sổ tay lỗi sai kỳ thi</div>
+              <div style="font-size: 13px; font-weight: 500; margin-bottom: 8px;">Sổ tay lỗi sai kỳ thi</div>
               <div class="row">
                 <input id="errTxt_${escapeHtml(ex.id)}" type="text" placeholder="Lỗi sai / câu cần ôn..." style="flex: 2; min-width: 150px;" />
                 <input id="errFix_${escapeHtml(ex.id)}" type="text" placeholder="Cách sửa / lưu ý..." style="flex: 2; min-width: 140px;" />
@@ -3865,7 +3851,7 @@
             <div class="between">
               <span class="journal-date-ribbon">${escapeHtml(j.createdAt || "")} · ${escapeHtml(mediaTag)}</span>
             </div>
-            <div style="font-size: 16px; font-weight: 700;">${escapeHtml(j.title)}</div>
+            <div style="font-size: 16px; font-weight: 500;">${escapeHtml(j.title)}</div>
             <p style="margin-top: 6px; color: var(--text); white-space: pre-wrap;">${escapeHtml(j.content)}</p>
             ${photoHtml}
             ${videoHtml}
@@ -3928,7 +3914,7 @@
       grid.innerHTML = sorted.map(([subj, mins]) => `
         <div class="subject-stat-chip">
           <div style="font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(subj)}</div>
-          <div style="font-size: 17px; font-weight: 800; margin-top: 2px;">${mins} <span style="font-size: 12px; font-weight: 600; color: var(--muted);">phút</span></div>
+          <div style="font-size: 17px; font-weight: 600; margin-top: 2px;">${mins} <span style="font-size: 12px; font-weight: 400; color: var(--muted);">phút</span></div>
         </div>
       `).join("");
     }
