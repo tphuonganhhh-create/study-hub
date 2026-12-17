@@ -13,6 +13,7 @@
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%233b82f6'/><text x='50' y='67' font-size='52' text-anchor='middle' fill='white'>✏️📖</text></svg>" />
   <style>
     :root {
+      --tab-font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --primary: #3b82f6;
       --accent-blend: #fbbf24;
       --primary-soft: color-mix(in srgb, var(--primary) 13%, #fffef9);
@@ -83,9 +84,10 @@
 
     * { box-sizing: border-box; }
 
+    html,
     body {
       margin: 0;
-      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: var(--tab-font-family);
       background-color: var(--bg);
       background-image:
         radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 42%),
@@ -97,6 +99,8 @@
       line-height: 1.58;
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
     }
 
     :focus-visible {
@@ -205,28 +209,13 @@
     }
 
     .profile-hero-info h2 {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-family: var(--tab-font-family);
       font-size: clamp(18px, 4.6vw, 24px);
       line-height: 1.25;
       margin: 0 0 3px 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-    }
-
-    .desk-vibe-strip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
-      font-weight: 700;
-      letter-spacing: 0.01em;
-      color: var(--pill-text);
-      background: var(--primary-soft);
-      border: 1px dashed color-mix(in srgb, var(--primary) 42%, var(--border));
-      padding: 4px 12px;
-      border-radius: 999px;
-      margin-bottom: 10px;
     }
 
     .profile-hero-actions {
@@ -243,7 +232,7 @@
     .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 
     h1 {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-family: var(--tab-font-family);
       margin: 0 0 6px 0;
       font-size: 28px;
       letter-spacing: -0.015em;
@@ -251,7 +240,7 @@
       line-height: 1.2;
     }
     h2 {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-family: var(--tab-font-family);
       margin: 0 0 4px 0;
       font-size: 21px;
       letter-spacing: -0.015em;
@@ -259,7 +248,7 @@
       line-height: 1.25;
     }
     h3 {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-family: var(--tab-font-family);
       margin: 0 0 10px 0;
       font-size: 17px;
       font-weight: 600;
@@ -277,7 +266,7 @@
     input, select, textarea {
       width: 100%; padding: 10.5px 14px;
       border: 1.5px solid var(--border); border-radius: 16px;
-      font-size: 14px; font-family: inherit;
+      font-size: 14px; font-family: var(--tab-font-family);
       background: var(--surface-subtle); color: var(--text);
       transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     }
@@ -294,7 +283,7 @@
     button {
       border: none; border-radius: 16px; padding: 10px 17px;
       font-size: 13.5px; font-weight: 700; cursor: pointer;
-      font-family: inherit;
+      font-family: var(--tab-font-family);
       background: var(--primary);
       color: #ffffff;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
@@ -599,7 +588,7 @@
       box-shadow: 0 2px 0 color-mix(in srgb, var(--border) 60%, transparent);
     }
     .stat-num {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-family: var(--tab-font-family);
       font-size: 22px; font-weight: 700; color: var(--text);
       letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
     }
@@ -616,7 +605,7 @@
     }
 
     .timer-display {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-family: var(--tab-font-family);
       display: block;
       text-align: center;
       font-size: clamp(42px, 7.2vw, 54px);
@@ -650,7 +639,7 @@
     }
 
     .focus-timer-display {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-family: var(--tab-font-family);
       font-size: clamp(54px, 14vw, 88px); font-weight: 700; font-variant-numeric: tabular-nums;
       color: var(--primary); line-height: 1.05; margin: 14px 0 20px; letter-spacing: -0.02em;
     }
@@ -784,7 +773,6 @@
 
   <div class="container">
     <section id="authSection" class="card hero-header-card auth-box">
-      <div class="desk-vibe-strip">Bàn học sticker · ✏️ 📖 📐 ✨</div>
       <div class="between" style="margin-bottom: 12px;">
         <div class="row" style="margin-bottom: 0;">
           <div class="logo-square" id="authLogoBox">✏️📖</div>
@@ -830,7 +818,6 @@
 
     <section id="appSection" class="hidden">
       <div class="card hero-header-card">
-        <div class="desk-vibe-strip">Góc học tập sticker · ✏️ 📖 📐 ✨</div>
         <div class="profile-hero-top">
           <div class="avatar-circle" id="headerAvatar">✏️📖</div>
           <div class="profile-hero-info">
