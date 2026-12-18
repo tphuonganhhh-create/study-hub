@@ -2629,6 +2629,10 @@
         userState.streakRestores += diffW * 2;
       }
 
+      // Loại bỏ các mục phạt trễ phụ cũ (1 ngày không học chỉ giữ đúng 1 phạt không học)
+      userState.penaltyHistory = userState.penaltyHistory.filter(x => !x || !x.isOverdue);
+
+      // Mỗi ngày không học chỉ tạo đúng 1 hình phạt không học duy nhất
       const yestPenId = "pen_day_" + yesterday;
       const yestPenText = pickRandomPenaltyText();
       if (
@@ -2636,7 +2640,7 @@
         studiedDays.size > 0 &&
         !studiedDays.has(yesterday) &&
         !restoredSet.has(yesterday) &&
-        !userState.penaltyHistory.some(x => x.id === yestPenId)
+        !userState.penaltyHistory.some(x => x && (x.id === yestPenId || x.dayKey === yesterday))
       ) {
         userState.penaltyHistory.unshift({
           id: yestPenId,
@@ -2647,24 +2651,6 @@
           completed: false,
           proofUrl: ""
         });
-      }
-
-      for (const root of userState.penaltyHistory.filter(x => !x.completed && !x.isOverdue)) {
-        const baseDay = root.dayKey || today;
-        const ovdDays = diffDays(today, baseDay);
-        const ovdId = `pen_ovd_${root.id}_${today}`;
-        const ovdPenText = pickRandomPenaltyText();
-        if (ovdPenText && ovdDays >= 1 && !userState.penaltyHistory.some(x => x.id === ovdId)) {
-          userState.penaltyHistory.unshift({
-            id: ovdId,
-            isOverdue: true,
-            reason: `Chưa hoàn thành phạt từ ngày ${baseDay} (trễ ${ovdDays} ngày)`,
-            penalty: ovdPenText,
-            createdAt: new Date().toLocaleString("vi-VN"),
-            completed: false,
-            proofUrl: ""
-          });
-        }
       }
     }
 
@@ -2805,7 +2791,7 @@
     }
 
     function openPenaltyListModal() {
-      const list = userState.penaltyHistory || [];
+      const list = (userState.penaltyHistory || []).filter(p => p && !p.isOverdue);
       document.getElementById("subModalContent").innerHTML = `
         <div class="between" style="margin-bottom: 12px;">
           <h3 style="margin: 0;">Danh sách hình phạt & Nộp ảnh minh chứng</h3>
@@ -2970,7 +2956,12 @@
         startedAt: userState.timer?.startedAt || null
       };
 
+      const prevPenLen = userState.penaltyHistory.length;
       recalculateStreakAndPenalties();
+      if (userState.penaltyHistory.length !== prevPenLen) {
+        saveLocalCache();
+        db.ref(`psh_v2_users/${uid}/penaltyHistory`).set(userState.penaltyHistory).catch(() => {});
+      }
       ensureWatchdogInterval();
       syncOnboardingAndSubjects();
 
