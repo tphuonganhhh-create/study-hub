@@ -3556,10 +3556,32 @@
       renderExams();
     }
 
+    function getExamDaysLeft(examDate) {
+      if (!examDate) return null;
+      return diffDays(examDate, todayKey(0));
+    }
+
+    function getSortedExams(list) {
+      const arr = Array.isArray(list) ? list.slice() : [];
+      return arr.sort((a, b) => {
+        const da = getExamDaysLeft(a.examDate);
+        const db = getExamDaysLeft(b.examDate);
+
+        const groupA = da === null ? 2 : (da >= 0 ? 0 : 1);
+        const groupB = db === null ? 2 : (db >= 0 ? 0 : 1);
+
+        if (groupA !== groupB) return groupA - groupB;
+        if (groupA === 0) return da - db; // Gần nhất -> xa nhất
+        if (groupA === 1) return db - da; // Mới qua nhất -> cũ hơn (vẫn nằm dưới nhóm sắp tới)
+        return String(a.name || "").localeCompare(String(b.name || ""), "vi");
+      });
+    }
+
     function renderExamTrendChart(list) {
       const chart = document.getElementById("examTrendChart");
       if (!chart) return;
-      const withAvg = [...list].reverse().map(ex => {
+      const sorted = getSortedExams(list);
+      const withAvg = sorted.map(ex => {
         const scores = (ex.subjects || []).map(s => Number(s.score)).filter(n => !Number.isNaN(n));
         const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
         return { name: ex.name || "Kỳ thi", avg };
@@ -3587,18 +3609,21 @@
       const el = document.getElementById("examsList");
       const bannerEl = document.getElementById("nearestExamBanner");
       if (!el) return;
-      const list = Array.isArray(userState.exams) ? userState.exams : [];
+
+      const rawList = Array.isArray(userState.exams) ? userState.exams : [];
+      const list = getSortedExams(rawList);
       const mistakeFilter = document.getElementById("mistakeFilterSelect")?.value || "all";
 
       renderExamTrendChart(list);
 
       if (bannerEl) {
-        const upcoming = list
-          .filter(x => x.examDate && diffDays(x.examDate, todayKey(0)) >= 0)
-          .sort((a, b) => diffDays(a.examDate, todayKey(0)) - diffDays(b.examDate, todayKey(0)));
+        const upcoming = list.filter(x => {
+          const d = getExamDaysLeft(x.examDate);
+          return d !== null && d >= 0;
+        });
         if (upcoming.length > 0) {
           const topEx = upcoming[0];
-          const dLeft = diffDays(topEx.examDate, todayKey(0));
+          const dLeft = getExamDaysLeft(topEx.examDate);
           bannerEl.innerHTML = `<div class="notice-banner ok" style="margin-bottom: 12px;"><strong>Kỳ thi gần nhất: ${escapeHtml(topEx.name)}</strong> · ${dLeft === 0 ? "Thi hôm nay!" : `Còn ${dLeft} ngày (${escapeHtml(topEx.examDate)})`}${topEx.note ? ` · ${escapeHtml(topEx.note)}` : ""}</div>`;
         } else {
           bannerEl.innerHTML = "";
@@ -3609,10 +3634,11 @@
         el.innerHTML = "<p style='margin-top: 12px;'>Chưa có kỳ thi nào. Hãy tạo kỳ thi để theo dõi điểm và sổ tay lỗi sai.</p>";
         return;
       }
+
       el.innerHTML = list.map(ex => {
         const scores = (ex.subjects || []).map(s => Number(s.score)).filter(n => !Number.isNaN(n));
         const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2) : "—";
-        const daysLeft = ex.examDate ? diffDays(ex.examDate, todayKey(0)) : null;
+        const daysLeft = getExamDaysLeft(ex.examDate);
         const countdownLabel = daysLeft === null ? ""
           : daysLeft > 0 ? `Còn ${daysLeft} ngày`
           : daysLeft === 0 ? "Hôm nay thi"
