@@ -1712,7 +1712,7 @@
         if (!list.length) return;
         const anyExpired = list.some(p => (Date.now() - new Date(p.createdAt || Date.now()).getTime()) >= 86400000);
         if (anyExpired && currentUser) {
-          saveUserData({ syncBoard: true });
+          saveUserData({ syncBoard: true }).catch(() => {});
         } else {
           updateProofCountdownsOnly();
         }
@@ -1735,7 +1735,7 @@
         (userState.pendingProofs || []).length !== prevPendingCount;
 
       if (changed) {
-        saveUserData({ syncBoard: true });
+        saveUserData({ syncBoard: true }).catch(() => {});
       }
     }
 
@@ -2623,16 +2623,21 @@
       userState.streak = streakCount;
 
       const fullWeeks = Math.floor(streakCount / 7);
-      if (fullWeeks > userState.awardedWeeks.length) {
-        const diffW = fullWeeks - userState.awardedWeeks.length;
-        for (let w = userState.awardedWeeks.length + 1; w <= fullWeeks; w++) userState.awardedWeeks.push(w);
-        userState.streakRestores += diffW * 2;
+      const awardedSet = new Set(userState.awardedWeeks.map(Number).filter(n => Number.isFinite(n) && n > 0));
+      let newlyAwarded = 0;
+      for (let w = 1; w <= fullWeeks; w++) {
+        if (!awardedSet.has(w)) {
+          awardedSet.add(w);
+          newlyAwarded += 1;
+        }
+      }
+      if (newlyAwarded > 0) {
+        userState.awardedWeeks = [...awardedSet].sort((a, b) => a - b);
+        userState.streakRestores += newlyAwarded * 2;
       }
 
-      // Loại bỏ các mục phạt trễ phụ cũ (1 ngày không học chỉ giữ đúng 1 phạt không học)
       userState.penaltyHistory = userState.penaltyHistory.filter(x => !x || !x.isOverdue);
 
-      // Mỗi ngày không học chỉ tạo đúng 1 hình phạt không học duy nhất
       const yestPenId = "pen_day_" + yesterday;
       const yestPenText = pickRandomPenaltyText();
       if (
@@ -3149,10 +3154,7 @@
           const remain = Math.max(0, Math.round((Number(userState.timer.endAt) - Date.now()) / 1000));
           const formatted = formatSeconds(remain);
           document.getElementById("timerDisplay").textContent = formatted;
-          const focusDisp = document.getElementById("focusTimerDisplay");
-          if (focusDisp) focusDisp.textContent = formatted;
-          const miniTime = document.getElementById("miniFocusTime");
-          if (miniTime) miniTime.textContent = formatted;
+          syncFocusAndMiniUI(remain);
           if (remain <= 0) {
             clearInterval(timerInterval);
             completeSession(true);
@@ -3198,7 +3200,12 @@
         startedAt: prev.startedAt || now
       };
       saveLocalCache();
-      if (currentUser) saveUserData({ syncBoard: false });
+      if (currentUser) {
+        saveUserData({ syncBoard: false }).catch(err => {
+          const el = document.getElementById("syncStatus");
+          if (el) el.textContent = "Đang chờ đồng bộ: " + err.message;
+        });
+      }
       syncTimerFromState();
       setFocusOverlayVisible(true);
     }
@@ -3282,7 +3289,7 @@
 
       if (!fullDuration && credited < 1) {
         if (hintEl) hintEl.textContent = "Bạn chưa học đủ 1 phút nên chưa cộng thêm phút tích lũy.";
-        saveUserData({ syncBoard: false });
+        saveUserData({ syncBoard: false }).catch(() => {});
         alert("Bạn chưa học đủ 1 phút nên chưa cộng thêm phút tích lũy.");
         return;
       }
@@ -3301,7 +3308,7 @@
       selectedProofId = newProof.id;
 
       if (hintEl) hintEl.textContent = `Đã cộng ${credited} phút (${subj}). Hãy nộp ảnh minh chứng trong 24h.`;
-      saveUserData({ syncBoard: true });
+      saveUserData({ syncBoard: true }).catch(() => {});
       renderProofSubmissionSection();
       alert(`Hoàn thành phiên học ${credited} phút (${subj})! Hãy nộp ảnh minh chứng trong vòng 24 giờ.`);
     }
@@ -3571,8 +3578,8 @@
         const groupB = db === null ? 2 : (db >= 0 ? 0 : 1);
 
         if (groupA !== groupB) return groupA - groupB;
-        if (groupA === 0) return da - db; // Gần nhất -> xa nhất
-        if (groupA === 1) return db - da; // Mới qua nhất -> cũ hơn (vẫn nằm dưới nhóm sắp tới)
+        if (groupA === 0) return da - db;
+        if (groupA === 1) return db - da;
         return String(a.name || "").localeCompare(String(b.name || ""), "vi");
       });
     }
